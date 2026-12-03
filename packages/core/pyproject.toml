@@ -9,7 +9,6 @@ dependencies = [
 ]
 license = { text = "MIT" }
 authors = [{ name = "Abolfazl Ranjbaran" }]
-readme = "../../README.md"
 keywords = ["persian", "farsi", "weather", "air-quality", "iran", "jalali"]
 
 [build-system]

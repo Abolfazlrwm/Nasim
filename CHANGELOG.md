@@ -2,8 +2,47 @@
 
 All notable changes to NASIM are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is
-[SemVer](https://semver.org/). The project is in private development;
-releases are tagged in the repository (no package registries yet).
+[SemVer](https://semver.org/). Releases are tagged in the repository; the
+project is fully open source (MIT) since v0.2.0.
+
+## [0.2.0] - 2026-12-03
+
+Second milestone of Phase 1: Persian text & Jalali calendar utilities, AQI
+advice and a decision engine — plus the move to full open source.
+
+### Added
+
+- **Fully open source**: the whole project is now under the MIT License
+  (ADR 0006 supersedes the proprietary ADR 0005); the repository is public.
+  Real maintainer contacts in SECURITY.md/PRIVACY.md.
+- `nasim.text_fa`: Persian ↔ ASCII digit conversion (`to_persian_digits`,
+  `to_english_digits` accepting Persian and Arabic-Indic digits), the
+  single home for `normalize_fa` (moved from `nasim.cities`, which now
+  re-exports it), and Persian formatters (`format_temperature_fa` with the
+  Persian decimal mark and «منفی», `format_wind_fa`).
+- `nasim.calendar_fa`: exact Jalali calendar with **zero dependencies** —
+  a careful Python port of the jalaali algorithm (jalaali-js, MIT) including
+  its truncating `div`/`mod` semantics; `JalaliDate` with Persian
+  long/numeric formatting, `JalaliMonth` names, Saturday-first
+  `weekday_fa`, month lengths and leap detection. Verified against known
+  Nowruz anchors, a 21-year daily roundtrip, and out-of-band against
+  `jdatetime` (9,496 consecutive days + 300 leap years, zero disagreement).
+- `nasim.aqi.advice`: `SensitiveGroup` (none/child/elderly/respiratory/
+  heart) and `get_advice()` composing category guidance with group-specific
+  actions for all 30 combinations — every output carries the
+  not-medical-advice disclaimer. `AQICategory` now exposes `summary_fa`
+  and `range_label_fa`.
+- `nasim.decision`: `should_i()` for five everyday activities (outdoor
+  exercise, picnic, laundry drying, window opening, car wash) with a
+  three-level verdict (بله / با احتیاط / نه) and transparent Persian
+  reasons; `what_to_wear()` clothing suggestions from apparent
+  temperature, rain, wind and UV. Rain *now* is a hard no for outdoor
+  activities; forecast rain, moderate heat/cold give caution; storms and
+  extremes are hard blockers.
+
+### Changed
+
+- `nasim-core` version metadata 0.2.0, license metadata MIT.
 
 ## [0.1.0] - 2026-12-03
 
@@ -48,4 +87,5 @@ quality over Open-Meteo.
   poetry/MCP and web layers are future milestones (see README roadmap).
 - No hosting yet; repository stays private and proprietary.
 
+[0.2.0]: https://github.com/Abolfazlrwm/Nasim/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Abolfazlrwm/Nasim/releases/tag/v0.1.0

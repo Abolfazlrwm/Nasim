@@ -1,8 +1,9 @@
 # NOTICE.md — attributions and third-party components
 
-This repository is proprietary (see LICENSE). It bundles or fetches
-third-party data and libraries; their licenses and credits are listed here.
-This file must be kept complete whenever a dependency or data source changes.
+The NASIM source code is MIT-licensed (see LICENSE). This file lists the
+third-party data and libraries NASIM bundles or fetches, with their own
+licenses and credits; MIT covers our code only. It must be kept complete
+whenever a dependency or data source changes.
 
 ## Bundled data
 
@@ -15,6 +16,12 @@ This file must be kept complete whenever a dependency or data source changes.
 | Source | License / terms | Used for |
 | --- | --- | --- |
 | [Open-Meteo](https://open-meteo.com/) forecast & air-quality APIs | Free for non-commercial use; data under CC BY 4.0 (attribution required) | weather, AQI (see docs/data-sources.md) |
+
+## Algorithm credits
+
+| Algorithm | Source | License | Notes |
+| --- | --- | --- | --- |
+| Jalali calendar conversion (`nasim.calendar_fa`) | [jalaali-js](https://github.com/jalaali/jalaali-js) by Behrang Noruzi Niya & contributors | MIT | Careful Python port including its truncating `div`/`mod` semantics; tested against Nowruz anchors and cross-validated against `jdatetime` |
 
 ## Python dependencies
 

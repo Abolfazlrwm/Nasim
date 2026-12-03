@@ -5,7 +5,16 @@ and is an *estimate from a chemistry-transport model*, not a ground
 station reading. Outputs always carry that disclaimer.
 """
 
+from nasim.aqi.advice import AQIAdvice, SensitiveGroup, get_advice
 from nasim.aqi.categories import AQICategory, category_for_aqi
 from nasim.aqi.models import AirQuality, Pollutant
 
-__all__ = ["AQICategory", "AirQuality", "Pollutant", "category_for_aqi"]
+__all__ = [
+    "AQIAdvice",
+    "AQICategory",
+    "AirQuality",
+    "Pollutant",
+    "SensitiveGroup",
+    "category_for_aqi",
+    "get_advice",
+]

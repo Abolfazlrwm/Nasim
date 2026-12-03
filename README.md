@@ -12,11 +12,11 @@ matched to the weather and mood. One core, several doors:
 3. a multi-user website (PWA) — Phase 2,
 4. later Windows/mobile wrappers around the PWA.
 
-> Status: **v0.1.0 — core foundation** (cities, weather & AQI providers).
-> Roadmap: [CHANGELOG.md](CHANGELOG.md). The repository is **private** and
-> proprietary; see [LICENSE](LICENSE).
+> Status: **v0.2.0 — core foundation + Persian text/calendar + advice &
+> decision engine**. Roadmap: [CHANGELOG.md](CHANGELOG.md). License: **MIT
+> (fully open source)** — see [LICENSE](LICENSE).
 
-## What's inside (v0.1.0)
+## What's inside (v0.2.0)
 
 - **`nasim.cities`** — 211 Iranian cities (all 31 provinces) with Persian +
   English names, coordinates, populations (GeoNames, CC BY 4.0) and a fuzzy
@@ -28,7 +28,20 @@ matched to the weather and mood. One core, several doors:
 - **`nasim.aqi`** — US-EPA AQI categories with Persian names, EPA palette
   colors, dominant-pollutant detection via per-pollutant sub-indices, and the
   Open-Meteo air-quality provider. Every output is honestly labeled as a
-  **model estimate**, not a ground-station reading.
+  **model estimate**, not a ground-station reading. `get_advice()` adds
+  group-specific guidance (children, elderly, respiratory and heart
+  patients) — always with the not-medical-advice disclaimer.
+- **`nasim.decision`** — `should_i(forecast, activity)` for everyday
+  activities (ورزش بیرون، پیک‌نیک، خشک کردن لباس، باز کردن پنجره، شستن ماشین)
+  with a three-level verdict (بله / با احتیاط / نه) and transparent Persian
+  reasons; `what_to_wear()` clothing suggestions.
+- **`nasim.calendar_fa`** — exact Jalali calendar with **zero dependencies**:
+  Gregorian ↔ Jalali conversion (jalaali algorithm, verified against known
+  Nowruz dates and cross-checked day-by-day), Persian month/weekday names,
+  «۱۲ آذر ۱۴۰۵» formatting, leap years.
+- **`nasim.text_fa`** — Persian/Arabic-Indic digit conversion, `normalize_fa`
+  (single home for Persian text folding) and small formatters for
+  temperatures and wind in Persian.
 - **`nasim.cache`** — `Cache` protocol with a thread-safe in-memory TTL
   implementation (Redis/DB backends arrive with Phase 2).
 - **`nasim.errors`** — typed error hierarchy where every error carries a safe
@@ -39,7 +52,7 @@ matched to the weather and mood. One core, several doors:
 Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone https://github.com/Abolfazlrwm/Nasim.git   # private repo
+git clone https://github.com/Abolfazlrwm/Nasim.git
 cd nasim
 uv sync                # one-command setup (workspace + dev tools)
 uv run pytest          # one-command test
@@ -97,14 +110,19 @@ CI runs on every push/PR (ruff, mypy, pytest with coverage, pip-audit).
 | Milestone | Scope |
 | --- | --- |
 | v0.1.0 ✅ | scaffold + CI + cities + weather & AQI (Open-Meteo) |
-| v0.2.0 | `text_fa`, `calendar_fa` (Jalali), AQI advice, decision engine (`should_i`, `what_to_wear`) |
+| v0.2.0 ✅ | fully open source (MIT) · `text_fa`, `calendar_fa` (Jalali), AQI advice, decision engine (`should_i`, `what_to_wear`) |
 | v0.3.0 | poetry: Hafez dataset, fal, search, poem-of-the-day, weather→poem |
 | v0.4.0 | MCP server with all Phase-1 tools, prompts, resources |
-| v0.5.0 | `daily_brief`, `compare_cities`, full docs, packaging (Phase 1 complete) |
+| v0.5.0 | `daily_brief`, `compare_cities`, full docs, packaging/PyPI (Phase 1 complete) |
 | v0.6.0+ | FastAPI + web PWA + auth (Phase 2), alerts (Phase 3) |
 
 ## License
 
-Proprietary — all rights reserved; the repository stays private. The plan is
-to dual-license later (core under MIT/Apache-2.0, hosted service and brand
-closed): see [docs/decisions/0005-licensing-plan.md](docs/decisions/0005-licensing-plan.md).
+MIT — free to use, modify and distribute, including commercially. See
+[LICENSE](LICENSE). The licensing history and decision:
+[docs/decisions/0006-full-open-source-mit.md](docs/decisions/0006-full-open-source-mit.md).
+Bundled third-party data keeps its own licenses and attribution
+([NOTICE.md](NOTICE.md)).
+
+Maintainer: Abolfazl Ranjbaran — abolfazlranjbaran.dev@gmail.com ·
+Telegram [@Abolfazl_rwm](https://t.me/Abolfazl_rwm)

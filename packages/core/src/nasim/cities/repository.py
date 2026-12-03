@@ -5,7 +5,6 @@ from __future__ import annotations
 import difflib
 import json
 from importlib import resources
-from typing import Any
 
 from nasim.cities.models import City
 from nasim.cities.normalize import normalize_fa
@@ -26,6 +25,7 @@ class CityRepository:
 
     def __init__(self, cities: list[City]) -> None:
         self._cities = cities
+        self._by_id: dict[int, City] = {city.id: city for city in cities}
         self._by_normalized: dict[str, list[City]] = {}
         for city in cities:
             for norm in {
@@ -88,7 +88,7 @@ class CityRepository:
             if city.id not in best or score > best[city.id]:
                 best[city.id] = score
         ranked = sorted(
-            ((s, c) for c, s in best.items()),
+            ((score, self._by_id[city_id]) for city_id, score in best.items()),
             key=lambda pair: (-pair[0], -pair[1].population),
         )
         return [city for _, city in ranked[:limit]]

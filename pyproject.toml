@@ -1,0 +1,46 @@
+[project]
+name = "nasim"
+version = "0.1.0"
+description = "NASIM (نسیم) — Persian weather, air quality & Hafez — for people and AI."
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=5.0",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "pip-audit>=2.7",
+]
+
+[tool.uv]
+# Virtual root of the uv workspace: no installable package at the root.
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "N", "UP", "B", "C4", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["nasim"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["packages/core/src"]
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["packages/core/tests"]
+# Live-service checks are opt-in: run with `pytest -m integration`.
+addopts = "-m 'not integration'"
+markers = [
+    "integration: tests that call live external services (opt-in, never run in CI)",
+]

@@ -1,0 +1,17 @@
+NASIM (نسیم) — Persian weather, air quality & Hafez — for people and AI.
+
+Copyright (c) 2026 the NASIM project owner (GitHub: Abolfazlrwm). All rights reserved.
+
+This software and its source code are PROPRIETARY and PRIVATE. No license is
+granted to copy, modify, distribute, sublicense, sell, or use this software,
+in whole or in part, except by explicit written permission of the copyright
+holder.
+
+The repository is private and unlicensed for redistribution. A future version
+of the core library ("nasim-core") may be released under a permissive open
+source license (MIT or Apache-2.0); the hosted service, brand and product
+assets are intended to remain proprietary. See docs/decisions/ for the
+licensing plan.
+
+Third-party data bundled or fetched by this software is covered by its own
+license and attribution; see NOTICE.md and packages/core/src/nasim/data/ATTRIBUTION.

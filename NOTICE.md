@@ -17,6 +17,12 @@ whenever a dependency or data source changes.
 | --- | --- | --- |
 | [Open-Meteo](https://open-meteo.com/) forecast & air-quality APIs | Free for non-commercial use; data under CC BY 4.0 (attribution required) | weather, AQI (see docs/data-sources.md) |
 
+## Algorithm credits
+
+| Algorithm | Source | License | Notes |
+| --- | --- | --- | --- |
+| Jalali calendar conversion (`nasim.calendar_fa`) | [jalaali-js](https://github.com/jalaali/jalaali-js) by Behrang Noruzi Niya & contributors | MIT | Careful Python port including its truncating `div`/`mod` semantics; tested against Nowruz anchors and cross-validated against `jdatetime` |
+
 ## Python dependencies
 
 | Package | License |

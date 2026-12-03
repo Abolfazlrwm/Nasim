@@ -46,7 +46,6 @@ def should_i(forecast: WeatherForecast, activity: Activity) -> Recommendation:
     wind = current.wind_kmh
     humidity = current.humidity_pct
     cloud = current.cloud_cover_pct if current.cloud_cover_pct is not None else 0.0
-    condition = current.condition
 
     if activity is Activity.OUTDOOR_EXERCISE:
         return _exercise(wet_now, storm_now, precip_today, pop_today, feels, temp, wind)
@@ -61,9 +60,7 @@ def should_i(forecast: WeatherForecast, activity: Activity) -> Recommendation:
     raise ValueError(f"unknown activity: {activity}")  # pragma: no cover
 
 
-def _recommend(
-    activity: Activity, reasons: list[str], *, hard: bool
-) -> Recommendation:
+def _recommend(activity: Activity, reasons: list[str], *, hard: bool) -> Recommendation:
     verdict = Verdict.NO if hard else (Verdict.CAUTION if reasons else Verdict.YES)
     return Recommendation(activity=activity, verdict=verdict, reasons_fa=reasons)
 

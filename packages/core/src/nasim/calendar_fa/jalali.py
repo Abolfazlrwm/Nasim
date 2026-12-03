@@ -19,8 +19,26 @@ MIN_JALALI_YEAR = 1178
 MAX_JALALI_YEAR = 1633
 
 _BREAKS = (
-    -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1637,
-    2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178,
+    -61,
+    9,
+    38,
+    199,
+    426,
+    686,
+    756,
+    818,
+    1111,
+    1181,
+    1210,
+    1637,
+    2060,
+    2097,
+    2192,
+    2262,
+    2324,
+    2394,
+    2456,
+    3178,
 )
 
 
@@ -70,8 +88,17 @@ class JalaliMonth(Enum):
 
 
 _MONTH_NAMES_FA = {
-    1: "فروردین", 2: "اردیبهشت", 3: "خرداد", 4: "تیر", 5: "مرداد",
-    6: "شهریور", 7: "مهر", 8: "آبان", 9: "آذر", 10: "دی", 11: "بهمن",
+    1: "فروردین",
+    2: "اردیبهشت",
+    3: "خرداد",
+    4: "تیر",
+    5: "مرداد",
+    6: "شهریور",
+    7: "مهر",
+    8: "آبان",
+    9: "آذر",
+    10: "دی",
+    11: "بهمن",
     12: "اسفند",
 }
 
@@ -94,12 +121,10 @@ class JalaliDate:
 
     def format_fa(self, style: str = "long") -> str:
         """Format in Persian: «۱۲ آذر ۱۴۰۵» (long) or «۱۴۰۵/۰۹/۱۲» (numeric)."""
-        from nasim.text_fa import to_persian_digits  # noqa: PLC0415 (no cycle at import)
+        from nasim.text_fa import to_persian_digits
 
         if style == "numeric":
-            return to_persian_digits(
-                f"{self.year:04d}/{self.month:02d}/{self.day:02d}"
-            )
+            return to_persian_digits(f"{self.year:04d}/{self.month:02d}/{self.day:02d}")
         if style == "long":
             month_name = JalaliMonth.from_number(self.month).label_fa
             return to_persian_digits(f"{self.day} {month_name} {self.year}")

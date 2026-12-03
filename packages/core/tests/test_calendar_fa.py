@@ -23,17 +23,15 @@ class TestKnownAnchors:
     @pytest.mark.parametrize(
         ("gregorian", "jalali"),
         [
-            (date(2024, 3, 20), (1403, 1, 1)),   # Nowruz 1403
-            (date(2025, 3, 21), (1404, 1, 1)),   # Nowruz 1404
-            (date(2026, 3, 21), (1405, 1, 1)),   # Nowruz 1405
+            (date(2024, 3, 20), (1403, 1, 1)),  # Nowruz 1403
+            (date(2025, 3, 21), (1404, 1, 1)),  # Nowruz 1404
+            (date(2026, 3, 21), (1405, 1, 1)),  # Nowruz 1405
             (date(2026, 12, 3), (1405, 9, 12)),  # today-ish anchor
-            (date(2025, 3, 20), (1403, 12, 30)), # 1403 is leap -> Esfand 30
-            (date(2024, 12, 21), (1403, 10, 1)), # Yalda night 1403
+            (date(2025, 3, 20), (1403, 12, 30)),  # 1403 is leap -> Esfand 30
+            (date(2024, 12, 21), (1403, 10, 1)),  # Yalda night 1403
         ],
     )
-    def test_gregorian_to_jalali(
-        self, gregorian: date, jalali: tuple[int, int, int]
-    ) -> None:
+    def test_gregorian_to_jalali(self, gregorian: date, jalali: tuple[int, int, int]) -> None:
         result = gregorian_to_jalali(gregorian)
         assert (result.year, result.month, result.day) == jalali
 
@@ -47,9 +45,7 @@ class TestKnownAnchors:
             ((1403, 12, 30), date(2025, 3, 20)),
         ],
     )
-    def test_jalali_to_gregorian(
-        self, jalali: tuple[int, int, int], gregorian: date
-    ) -> None:
+    def test_jalali_to_gregorian(self, jalali: tuple[int, int, int], gregorian: date) -> None:
         assert jalali_to_gregorian(*jalali) == gregorian
 
 
@@ -64,7 +60,7 @@ class TestRoundtrip:
             current += timedelta(days=1)
 
     def test_jalali_roundtrip_via_jdn(self) -> None:
-        from nasim.calendar_fa.jalali import _d2j, _g2d  # noqa: PLC0415
+        from nasim.calendar_fa.jalali import _d2j, _g2d
 
         current = date(2010, 1, 1)
         end = date(2030, 12, 31)
@@ -118,10 +114,7 @@ class TestNamesAndFormatting:
         assert gregorian_to_jalali(date(2026, 12, 3)).format_fa() == "۱۲ آذر ۱۴۰۵"
 
     def test_format_fa_numeric(self) -> None:
-        assert (
-            gregorian_to_jalali(date(2026, 12, 3)).format_fa(style="numeric")
-            == "۱۴۰۵/۰۹/۱۲"
-        )
+        assert gregorian_to_jalali(date(2026, 12, 3)).format_fa(style="numeric") == "۱۴۰۵/۰۹/۱۲"
 
     def test_format_fa_unknown_style(self) -> None:
         with pytest.raises(ValueError, match="style"):

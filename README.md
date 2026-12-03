@@ -16,7 +16,7 @@ matched to the weather and mood. One core, several doors:
 > decision engine**. Roadmap: [CHANGELOG.md](CHANGELOG.md). License: **MIT
 > (fully open source)** — see [LICENSE](LICENSE).
 
-## What's inside (v0.1.0)
+## What's inside (v0.2.0)
 
 - **`nasim.cities`** — 211 Iranian cities (all 31 provinces) with Persian +
   English names, coordinates, populations (GeoNames, CC BY 4.0) and a fuzzy
@@ -28,7 +28,20 @@ matched to the weather and mood. One core, several doors:
 - **`nasim.aqi`** — US-EPA AQI categories with Persian names, EPA palette
   colors, dominant-pollutant detection via per-pollutant sub-indices, and the
   Open-Meteo air-quality provider. Every output is honestly labeled as a
-  **model estimate**, not a ground-station reading.
+  **model estimate**, not a ground-station reading. `get_advice()` adds
+  group-specific guidance (children, elderly, respiratory and heart
+  patients) — always with the not-medical-advice disclaimer.
+- **`nasim.decision`** — `should_i(forecast, activity)` for everyday
+  activities (ورزش بیرون، پیک‌نیک، خشک کردن لباس، باز کردن پنجره، شستن ماشین)
+  with a three-level verdict (بله / با احتیاط / نه) and transparent Persian
+  reasons; `what_to_wear()` clothing suggestions.
+- **`nasim.calendar_fa`** — exact Jalali calendar with **zero dependencies**:
+  Gregorian ↔ Jalali conversion (jalaali algorithm, verified against known
+  Nowruz dates and cross-checked day-by-day), Persian month/weekday names,
+  «۱۲ آذر ۱۴۰۵» formatting, leap years.
+- **`nasim.text_fa`** — Persian/Arabic-Indic digit conversion, `normalize_fa`
+  (single home for Persian text folding) and small formatters for
+  temperatures and wind in Persian.
 - **`nasim.cache`** — `Cache` protocol with a thread-safe in-memory TTL
   implementation (Redis/DB backends arrive with Phase 2).
 - **`nasim.errors`** — typed error hierarchy where every error carries a safe
@@ -39,7 +52,7 @@ matched to the weather and mood. One core, several doors:
 Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone https://github.com/Abolfazlrwm/Nasim.git   # private repo
+git clone https://github.com/Abolfazlrwm/Nasim.git
 cd nasim
 uv sync                # one-command setup (workspace + dev tools)
 uv run pytest          # one-command test

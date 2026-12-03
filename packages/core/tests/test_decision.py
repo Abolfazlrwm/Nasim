@@ -55,8 +55,12 @@ def make_forecast(
         uv_index_max=uv,
     )
     return WeatherForecast(
-        lat=35.7, lon=51.4, timezone="Asia/Tehran", current=current,
-        daily=[daily], provider="test",
+        lat=35.7,
+        lon=51.4,
+        timezone="Asia/Tehran",
+        current=current,
+        daily=[daily],
+        provider="test",
         fetched_at="2026-12-03T10:30:00Z",  # type: ignore[arg-type]
     )
 

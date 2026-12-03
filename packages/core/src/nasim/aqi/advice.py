@@ -60,9 +60,9 @@ _GROUP_ACTIONS_FA: dict[SensitiveGroup, dict[AQICategory, str]] = {
     SensitiveGroup.NONE: {},  # category summary suffices
     SensitiveGroup.CHILD: {
         AQICategory.GOOD: "شرایط بازی در فضای باز مناسب است.",
-        AQICategory.MODERATE: "برای بازی‌های طولانی و شدید بیرون مشکلی نیست، ولی اگر سرفه یا تنگی نفس دیدید بازی را کوتاه کنید.",
+        AQICategory.MODERATE: "برای بازی‌های طولانی و شدید بیرون مشکلی نیست، ولی اگر سرفه یا تنگی نفس دیدید بازی را کوتاه کنید.",  # noqa: E501
         AQICategory.USG: "بازی‌های طولانی و پرتحرک بیرون را کوتاه‌تر و سبک‌تر کنید.",
-        AQICategory.UNHEALTHY: "فعالیت پرتحرک بیرون (ورزش، دویدن) لازم نیست؛ بازی آرام indoors یا سایه بهتر است.",
+        AQICategory.UNHEALTHY: "فعالیت پرتحرک بیرون (ورزش، دویدن) لازم نیست؛ بازی آرام داخل خانه یا سایه بهتر است.",  # noqa: E501
         AQICategory.VERY_UNHEALTHY: "بچه‌ها را بیرون نبرید؛ بازی در خانه.",
         AQICategory.HAZARDOUS: "بچه‌ها به‌هیچ‌وجه بیرون نروند؛ پنجره‌ها بسته بماند.",
     },
@@ -76,17 +76,17 @@ _GROUP_ACTIONS_FA: dict[SensitiveGroup, dict[AQICategory, str]] = {
     },
     SensitiveGroup.RESPIRATORY: {
         AQICategory.GOOD: "شرایط برای فعالیت روزمره و ورزش سبک مناسب است.",
-        AQICategory.MODERATE: "اسپری/داروی خود را در دسترس داشته باشید؛ در صورت تنگی نفس فعالیت را قطع کنید.",
-        AQICategory.USG: "از فعالیت طولانی و شدید بیرون پرهیز کنید؛ اسپری نجات را همراه داشته باشید.",
-        AQICategory.UNHEALTHY: "بیرون نروید؛ پنجره‌ها را ببندید و در صورت بروز علائم طبق نقش درمان عمل کنید.",
-        AQICategory.VERY_UNHEALTHY: "داخل ساختمان بمانید؛ اگر علائم تشدید شد فوراً با پزشک تماس بگیرید.",
-        AQICategory.HAZARDOUS: "شرایط اورژانسی است؛ داخل بمانید و در صورت علائم فوراً اورژانس را خبر کنید.",
+        AQICategory.MODERATE: "اسپری/داروی خود را در دسترس داشته باشید؛ در صورت تنگی نفس فعالیت را قطع کنید.",  # noqa: E501
+        AQICategory.USG: "از فعالیت طولانی و شدید بیرون پرهیز کنید؛ اسپری نجات را همراه داشته باشید.",  # noqa: E501
+        AQICategory.UNHEALTHY: "بیرون نروید؛ پنجره‌ها را ببندید و در صورت بروز علائم طبق نقش درمان عمل کنید.",  # noqa: E501
+        AQICategory.VERY_UNHEALTHY: "داخل ساختمان بمانید؛ اگر علائم تشدید شد فوراً با پزشک تماس بگیرید.",  # noqa: E501
+        AQICategory.HAZARDOUS: "شرایط اورژانسی است؛ داخل بمانید و در صورت علائم فوراً اورژانس را خبر کنید.",  # noqa: E501
     },
     SensitiveGroup.HEART: {
         AQICategory.GOOD: "فعالیت معمول روزانه اشکالی ندارد.",
         AQICategory.MODERATE: "فعالیت معمول ادامه دارد؛ در صورت درد قفسه سینه توقف کنید.",
-        AQICategory.USG: "از فعالیت سنگین بیرون پرهیز کنید؛ علائمی مثل تنگی نفس یا تپش قلب را جدی بگیرید.",
-        AQICategory.UNHEALTHY: "فعالیت بیرون لازم نیست؛ در صورت بروز علائم فوراً با پزشک تماس بگیرید.",
+        AQICategory.USG: "از فعالیت سنگین بیرون پرهیز کنید؛ علائمی مثل تنگی نفس یا تپش قلب را جدی بگیرید.",  # noqa: E501
+        AQICategory.UNHEALTHY: "فعالیت بیرون لازم نیست؛ در صورت بروز علائم فوراً با پزشک تماس بگیرید.",  # noqa: E501
         AQICategory.VERY_UNHEALTHY: "در خانه بمانید و برنامه درمان را دقیق ادامه دهید.",
         AQICategory.HAZARDOUS: "وضعیت خطرناک است؛ بیرون نروید و در صورت علائم اورژانس را خبر کنید.",
     },

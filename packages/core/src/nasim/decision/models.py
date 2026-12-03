@@ -54,6 +54,4 @@ class Recommendation(BaseModel):
 
     activity: Activity
     verdict: Verdict
-    reasons_fa: list[str] = Field(
-        description="Human-readable Persian reasons; empty only for YES"
-    )
+    reasons_fa: list[str] = Field(description="Human-readable Persian reasons; empty only for YES")

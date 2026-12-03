@@ -78,7 +78,7 @@ class TestAdvice:
     def test_every_category_has_group_lines_for_all_groups(self, category: AQICategory) -> None:
         # All non-NONE groups must have a dedicated line for every category,
         # so composition never silently degrades to the generic text.
-        from nasim.aqi.advice import _GROUP_ACTIONS_FA  # noqa: PLC0415
+        from nasim.aqi.advice import _GROUP_ACTIONS_FA
 
         for group in ALL_GROUPS:
             if group is SensitiveGroup.NONE:

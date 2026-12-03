@@ -12,9 +12,9 @@
 3. وب‌سایت چندکاربره (PWA) — فاز ۲،
 4. بعداً اپ ویندوز و موبایل به‌صورت پوسته‌ی همان PWA.
 
-> وضعیت: **v0.1.0 — پایه‌ی هسته** (شهرها، تأمین‌کنندگان آب‌وهوا و کیفیت هوا).
-> نقشه‌ی راه: [CHANGELOG.md](CHANGELOG.md). مخزن **خصوصی** است؛ بخش
-> [LICENSE](LICENSE) را ببینید.
+> وضعیت: **v0.2.0 — پایه‌ی هسته + متن/تقویم فارسی + توصیه و موتور تصمیم**.
+> نقشه‌ی راه: [CHANGELOG.md](CHANGELOG.md). مجوز: **MIT (کاملاً اوپن‌سورس)**
+> — [LICENSE](LICENSE) را ببینید.
 
 ## چه چیزهایی داخل است (v0.1.0)
 
@@ -97,14 +97,18 @@ CI روی هر push/PR اجرا می‌شود (ruff، mypy، pytest با پوش�
 | مایلستون | دامنه |
 | --- | --- |
 | v0.1.0 ✅ | اسکلت + CI + شهرها + آب‌وهوا و AQI (Open-Meteo) |
-| v0.2.0 | `text_fa`، `calendar_fa` (تقویم جلالی)، توصیه‌ی AQI، موتور تصمیم (`should_i`، `what_to_wear`) |
+| v0.2.0 ✅ | کامل اوپن‌سورس (MIT) · `text_fa`، `calendar_fa` (تقویم جلالی)، توصیه‌ی AQI، موتور تصمیم (`should_i`، `what_to_wear`) |
 | v0.3.0 | شعر: داده‌ی حافظ، فال، جست‌وجو، شعر روز، شعر هماهنگ با هوا |
 | v0.4.0 | سرور MCP با همه‌ی ابزارهای فاز ۱، promptها و resourceها |
-| v0.5.0 | `daily_brief`، `compare_cities`، مستندات کامل، بسته‌بندی (پایان فاز ۱) |
+| v0.5.0 | `daily_brief`، `compare_cities`، مستندات کامل، بسته‌بندی/PyPI (پایان فاز ۱) |
 | v0.6.0 به بعد | FastAPI + وب PWA + احراز هویت (فاز ۲)، هشدارها (فاز ۳) |
 
 ## مجوز
 
-اختصاصی — همه‌ی حقوق محفوظ است و مخزن خصوصی می‌ماند. برنامه‌ی آینده دوجداره
-کردن مجوز است (هسته با MIT/Apache-2.0، سرویس میزبان و برند بسته):
-[docs/decisions/0005-licensing-plan.md](docs/decisions/0005-licensing-plan.md).
+MIT — استفاده، تغییر و انتشار آزاد است، از جمله استفاده‌ی تجاری.
+[LICENSE](LICENSE) را ببینید؛ تاریخچه و تصمیم:
+[docs/decisions/0006-full-open-source-mit.md](docs/decisions/0006-full-open-source-mit.md).
+داده‌های شخص ثالث مجوز و attribution خودشان را دارند ([NOTICE.md](NOTICE.md)).
+
+نگهدارنده: ابوالفضل رنجبران — abolfazlranjbaran.dev@gmail.com · تلگرام
+[@Abolfazl_rwm](https://t.me/Abolfazl_rwm)

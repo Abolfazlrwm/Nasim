@@ -1,8 +1,9 @@
 # NOTICE.md — attributions and third-party components
 
-This repository is proprietary (see LICENSE). It bundles or fetches
-third-party data and libraries; their licenses and credits are listed here.
-This file must be kept complete whenever a dependency or data source changes.
+The NASIM source code is MIT-licensed (see LICENSE). This file lists the
+third-party data and libraries NASIM bundles or fetches, with their own
+licenses and credits; MIT covers our code only. It must be kept complete
+whenever a dependency or data source changes.
 
 ## Bundled data
 

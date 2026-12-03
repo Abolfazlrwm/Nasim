@@ -43,5 +43,7 @@ When accounts arrive (Phase 2, Supabase Postgres + Auth):
 
 ## Contact
 
-Questions or deletion requests (once accounts exist): see SECURITY.md for
-the contact channel — it also serves privacy requests.
+Questions or deletion requests (once accounts exist): email
+**abolfazlranjbaran.dev@gmail.com** or Telegram
+**[@Abolfazl_rwm](https://t.me/Abolfazl_rwm)** — these channels also serve
+privacy requests; see SECURITY.md for vulnerability reports.

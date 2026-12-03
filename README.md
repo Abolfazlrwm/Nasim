@@ -12,9 +12,9 @@ matched to the weather and mood. One core, several doors:
 3. a multi-user website (PWA) — Phase 2,
 4. later Windows/mobile wrappers around the PWA.
 
-> Status: **v0.1.0 — core foundation** (cities, weather & AQI providers).
-> Roadmap: [CHANGELOG.md](CHANGELOG.md). The repository is **private** and
-> proprietary; see [LICENSE](LICENSE).
+> Status: **v0.2.0 — core foundation + Persian text/calendar + advice &
+> decision engine**. Roadmap: [CHANGELOG.md](CHANGELOG.md). License: **MIT
+> (fully open source)** — see [LICENSE](LICENSE).
 
 ## What's inside (v0.1.0)
 
@@ -97,14 +97,19 @@ CI runs on every push/PR (ruff, mypy, pytest with coverage, pip-audit).
 | Milestone | Scope |
 | --- | --- |
 | v0.1.0 ✅ | scaffold + CI + cities + weather & AQI (Open-Meteo) |
-| v0.2.0 | `text_fa`, `calendar_fa` (Jalali), AQI advice, decision engine (`should_i`, `what_to_wear`) |
+| v0.2.0 ✅ | fully open source (MIT) · `text_fa`, `calendar_fa` (Jalali), AQI advice, decision engine (`should_i`, `what_to_wear`) |
 | v0.3.0 | poetry: Hafez dataset, fal, search, poem-of-the-day, weather→poem |
 | v0.4.0 | MCP server with all Phase-1 tools, prompts, resources |
-| v0.5.0 | `daily_brief`, `compare_cities`, full docs, packaging (Phase 1 complete) |
+| v0.5.0 | `daily_brief`, `compare_cities`, full docs, packaging/PyPI (Phase 1 complete) |
 | v0.6.0+ | FastAPI + web PWA + auth (Phase 2), alerts (Phase 3) |
 
 ## License
 
-Proprietary — all rights reserved; the repository stays private. The plan is
-to dual-license later (core under MIT/Apache-2.0, hosted service and brand
-closed): see [docs/decisions/0005-licensing-plan.md](docs/decisions/0005-licensing-plan.md).
+MIT — free to use, modify and distribute, including commercially. See
+[LICENSE](LICENSE). The licensing history and decision:
+[docs/decisions/0006-full-open-source-mit.md](docs/decisions/0006-full-open-source-mit.md).
+Bundled third-party data keeps its own licenses and attribution
+([NOTICE.md](NOTICE.md)).
+
+Maintainer: Abolfazl Ranjbaran — abolfazlranjbaran.dev@gmail.com ·
+Telegram [@Abolfazl_rwm](https://t.me/Abolfazl_rwm)

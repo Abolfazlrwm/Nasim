@@ -1,6 +1,7 @@
 # ADR 0005 — Licensing plan (proprietary now, dual-license later)
 
-- Status: accepted
+- Status: **superseded by [ADR 0006](0006-full-open-source-mit.md)** (full
+  MIT open source, 2026-12-03) — kept for history
 - Date: 2026-12-03
 - Scope: licensing
 

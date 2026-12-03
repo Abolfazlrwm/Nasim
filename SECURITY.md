@@ -2,13 +2,11 @@
 
 ## Reporting a vulnerability
 
-**Please do not open a public issue for security problems** (the repository
-is private, but the rule still applies to any future mirrors/forks).
+**Please do not open a public issue for security problems.** Report
+privately to the maintainer:
 
-Contact: **TODO(owner): provide a preferred email or private channel** — the
-repository owner has not designated a public contact address yet. Until then,
-open a private message to the repository owner on GitHub
-(`Abolfazlrwm`) or email via the GitHub-provided contact if enabled.
+- Email: **abolfazlranjbaran.dev@gmail.com**
+- Telegram: **[@Abolfazl_rwm](https://t.me/Abolfazl_rwm)**
 
 Include: what the vulnerability is, how to reproduce it, the affected
 version, and (if possible) a suggested fix. You will get an acknowledgment
@@ -18,7 +16,8 @@ within a reasonable time and a fix or mitigation plan.
 
 | Version | Supported |
 | --- | --- |
-| v0.1.x | yes (current) |
+| v0.2.x | yes (current) |
+| v0.1.x | security fixes only |
 | < 0.1.0 | no |
 
 ## Security engineering rules (enforced in CI and review)

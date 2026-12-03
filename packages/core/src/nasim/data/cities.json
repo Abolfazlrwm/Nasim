@@ -1,0 +1,2123 @@
+{
+ "meta": {
+  "name": "nasim cities dataset",
+  "version": 1,
+  "source": "GeoNames cities15000 dump (download.geonames.org)",
+  "license": "CC BY 4.0",
+  "coords_and_population_source": "GeoNames (geonameid kept as id)",
+  "persian_names": "curated by the NASIM project",
+  "min_population": 40000
+ },
+ "cities": [
+  {
+   "id": 112931,
+   "name_fa": "تهران",
+   "name_en": "Tehran",
+   "province_fa": "تهران",
+   "province_en": "Tehran",
+   "lat": 35.69439,
+   "lon": 51.42151,
+   "population": 7153309
+  },
+  {
+   "id": 124665,
+   "name_fa": "مشهد",
+   "name_en": "Mashhad",
+   "province_fa": "خراسان رضوی",
+   "province_en": "Razavi Khorasan",
+   "lat": 36.29807,
+   "lon": 59.60567,
+   "population": 2307177
+  },
+  {
+   "id": 418863,
+   "name_fa": "اصفهان",
+   "name_en": "Isfahan",
+   "province_fa": "اصفهان",
+   "province_en": "Isfahan",
+   "lat": 32.65246,
+   "lon": 51.67462,
+   "population": 1547164
+  },
+  {
+   "id": 128747,
+   "name_fa": "کرج",
+   "name_en": "Karaj",
+   "province_fa": "البرز",
+   "province_en": "Alborz Province",
+   "lat": 35.83266,
+   "lon": 50.99155,
+   "population": 1448075
+  },
+  {
+   "id": 113646,
+   "name_fa": "تبریز",
+   "name_en": "Tabriz",
+   "province_fa": "آذربایجان شرقی",
+   "province_en": "East Azerbaijan",
+   "lat": 38.08,
+   "lon": 46.2919,
+   "population": 1424641
+  },
+  {
+   "id": 115019,
+   "name_fa": "شیراز",
+   "name_en": "Shiraz",
+   "province_fa": "فارس",
+   "province_en": "Fars",
+   "lat": 29.61031,
+   "lon": 52.53113,
+   "population": 1249942
+  },
+  {
+   "id": 119208,
+   "name_fa": "قم",
+   "name_en": "Qom",
+   "province_fa": "قم",
+   "province_en": "Qom Province",
+   "lat": 34.6401,
+   "lon": 50.8764,
+   "population": 900000
+  },
+  {
+   "id": 144448,
+   "name_fa": "اهواز",
+   "name_en": "Ahvaz",
+   "province_fa": "خوزستان",
+   "province_en": "Khuzestan",
+   "lat": 31.31901,
+   "lon": 48.6842,
+   "population": 841145
+  },
+  {
+   "id": 128226,
+   "name_fa": "کرمانشاه",
+   "name_en": "Kermanshah",
+   "province_fa": "کرمانشاه",
+   "province_en": "Kermanshah Province",
+   "lat": 34.31417,
+   "lon": 47.065,
+   "population": 621100
+  },
+  {
+   "id": 118743,
+   "name_fa": "رشت",
+   "name_en": "Rasht",
+   "province_fa": "گیلان",
+   "province_en": "Gilan Province",
+   "lat": 37.27611,
+   "lon": 49.58862,
+   "population": 594590
+  },
+  {
+   "id": 128234,
+   "name_fa": "کرمان",
+   "name_en": "Kerman",
+   "province_fa": "کرمان",
+   "province_en": "Kerman",
+   "lat": 30.28321,
+   "lon": 57.07879,
+   "population": 577514
+  },
+  {
+   "id": 121801,
+   "name_fa": "ارومیه",
+   "name_en": "Orumiyeh",
+   "province_fa": "آذربایجان غربی",
+   "province_en": "West Azerbaijan",
+   "lat": 37.55274,
+   "lon": 45.07605,
+   "population": 577307
+  },
+  {
+   "id": 1159301,
+   "name_fa": "زاهدان",
+   "name_en": "Zahedan",
+   "province_fa": "سیستان و بلوچستان",
+   "province_en": "Sistan and Baluchestan",
+   "lat": 29.4963,
+   "lon": 60.8629,
+   "population": 551980
+  },
+  {
+   "id": 132144,
+   "name_fa": "همدان",
+   "name_en": "Hamadan",
+   "province_fa": "همدان",
+   "province_en": "Hamadan Province",
+   "lat": 34.79922,
+   "lon": 48.51456,
+   "population": 528256
+  },
+  {
+   "id": 143127,
+   "name_fa": "اراک",
+   "name_en": "Arak",
+   "province_fa": "مرکزی",
+   "province_en": "Markazi",
+   "lat": 34.09493,
+   "lon": 49.69809,
+   "population": 503647
+  },
+  {
+   "id": 111822,
+   "name_fa": "یزد",
+   "name_en": "Yazd",
+   "province_fa": "یزد",
+   "province_en": "South Khorasan",
+   "lat": 31.89722,
+   "lon": 54.3675,
+   "population": 477905
+  },
+  {
+   "id": 449504,
+   "name_fa": "اسلامشهر",
+   "name_en": "Eslamshahr",
+   "province_fa": "تهران",
+   "province_en": "Tehran",
+   "lat": 35.55222,
+   "lon": 51.23504,
+   "population": 450000
+  },
+  {
+   "id": 143083,
+   "name_fa": "اردبیل",
+   "name_en": "Ardabil",
+   "province_fa": "اردبیل",
+   "province_en": "Ardabil Province",
+   "lat": 38.2498,
+   "lon": 48.2933,
+   "population": 410753
+  },
+  {
+   "id": 111453,
+   "name_fa": "زنجان",
+   "name_en": "Zanjan",
+   "province_fa": "زنجان",
+   "province_en": "Zanjan",
+   "lat": 36.67642,
+   "lon": 48.49628,
+   "population": 357471
+  },
+  {
+   "id": 141681,
+   "name_fa": "بندرعباس",
+   "name_en": "Bandar Abbas",
+   "province_fa": "هرمزگان",
+   "province_en": "Hormozgan",
+   "lat": 27.1865,
+   "lon": 56.2808,
+   "population": 352173
+  },
+  {
+   "id": 117574,
+   "name_fa": "سنندج",
+   "name_en": "Sanandaj",
+   "province_fa": "کردستان",
+   "province_en": "Kurdistan Province",
+   "lat": 35.31495,
+   "lon": 46.99883,
+   "population": 349176
+  },
+  {
+   "id": 119505,
+   "name_fa": "قزوین",
+   "name_en": "Qazvin",
+   "province_fa": "قزوین",
+   "province_en": "Qazvin Province",
+   "lat": 36.26877,
+   "lon": 50.0041,
+   "population": 333635
+  },
+  {
+   "id": 127319,
+   "name_fa": "خرمشهر",
+   "name_en": "Khorramshahr",
+   "province_fa": "خوزستان",
+   "province_en": "Khuzestan",
+   "lat": 30.44079,
+   "lon": 48.18428,
+   "population": 330606
+  },
+  {
+   "id": 127349,
+   "name_fa": "خرم‌آباد",
+   "name_en": "Khorramabad",
+   "province_fa": "لرستان",
+   "province_en": "Lorestan Province",
+   "lat": 33.48778,
+   "lon": 48.35583,
+   "population": 329825
+  },
+  {
+   "id": 143860,
+   "name_fa": "شهریار",
+   "name_en": "Shahriar",
+   "province_fa": "تهران",
+   "province_en": "Tehran",
+   "lat": 35.65884,
+   "lon": 51.05775,
+   "population": 309607
+  },
+  {
+   "id": 120292,
+   "name_fa": "قدس",
+   "name_en": "Qods",
+   "province_fa": "تهران",
+   "province_en": "Tehran",
+   "lat": 35.7214,
+   "lon": 51.109,
+   "population": 309605
+  },
+  {
+   "id": 128476,
+   "name_fa": "کاشان",
+   "name_en": "Kashan",
+   "province_fa": "اصفهان",
+   "province_en": "Isfahan",
+   "lat": 33.98237,
+   "lon": 51.42769,
+   "population": 304487
+  },
+  {
+   "id": 418710,
+   "name_fa": "خمینی‌شهر",
+   "name_en": "Khomeyni Shahr",
+   "province_fa": "اصفهان",
+   "province_en": "Isfahan",
+   "lat": 32.6856,
+   "lon": 51.53609,
+   "population": 277334
+  },
+  {
+   "id": 136256,
+   "name_fa": "دزفول",
+   "name_en": "Dezful",
+   "province_fa": "خوزستان",
+   "province_en": "Khuzestan",
+   "lat": 32.38114,
+   "lon": 48.40581,
+   "population": 264709
+  },
+  {
+   "id": 124877,
+   "name_fa": "مراغه",
+   "name_en": "Maragheh",
+   "province_fa": "آذربایجان شرقی",
+   "province_en": "East Azerbaijan",
+   "lat": 37.39206,
+   "lon": 46.23909,
+   "population": 262604
+  },
+  {
+   "id": 116996,
+   "name_fa": "ساری",
+   "name_en": "Sari",
+   "province_fa": "مازندران",
+   "province_en": "Mazandaran",
+   "lat": 36.56332,
+   "lon": 53.06009,
+   "population": 255396
+  },
+  {
+   "id": 140044,
+   "name_fa": "بروجرد",
+   "name_en": "Borujerd",
+   "province_fa": "لرستان",
+   "province_en": "Lorestan Province",
+   "lat": 33.8973,
+   "lon": 48.7516,
+   "population": 251958
+  },
+  {
+   "id": 32767,
+   "name_fa": "قرچک",
+   "name_en": "Qarchak",
+   "province_fa": "تهران",
+   "province_en": "Tehran",
+   "lat": 35.42873,
+   "lon": 51.57757,
+   "population": 251834
+  },
+  {
+   "id": 132892,
+   "name_fa": "گرگان",
+   "name_en": "Gorgan",
+   "province_fa": "گلستان",
+   "province_en": "Golestan",
+   "lat": 36.8427,
+   "lon": 54.44391,
+   "population": 244937
+  },
+  {
+   "id": 118063,
+   "name_fa": "سبزوار",
+   "name_en": "Sabzevar",
+   "province_fa": "خراسان رضوی",
+   "province_en": "Razavi Khorasan",
+   "lat": 36.2126,
+   "lon": 57.68191,
+   "population": 243700
+  },
+  {
+   "id": 32900,
+   "name_fa": "گلستان",
+   "name_en": "Golestan",
+   "province_fa": "تهران",
+   "province_en": "Tehran",
+   "lat": 35.5183,
+   "lon": 51.1819,
+   "population": 240000
+  },
+  {
+   "id": 143534,
+   "name_fa": "آمل",
+   "name_en": "Amol",
+   "province_fa": "مازندران",
+   "province_en": "Mazandaran",
+   "lat": 36.46961,
+   "lon": 52.35072,
+   "population": 237528
+  },
+  {
+   "id": 9478811,
+   "name_fa": "پاکدشت",
+   "name_en": "Pakdasht",
+   "province_fa": "تهران",
+   "province_en": "Tehran",
+   "lat": 35.47854,
+   "lon": 51.6834,
+   "population": 236319
+  },
+  {
+   "id": 418606,
+   "name_fa": "نجف‌آباد",
+   "name_en": "Najafabad",
+   "province_fa": "اصفهان",
+   "province_en": "Isfahan",
+   "lat": 32.63464,
+   "lon": 51.36525,
+   "population": 235281
+  },
+  {
+   "id": 145459,
+   "name_fa": "آبادان",
+   "name_en": "Abadan",
+   "province_fa": "خوزستان",
+   "province_en": "Khuzestan",
+   "lat": 30.3392,
+   "lon": 48.3043,
+   "population": 231476
+  },
+  {
+   "id": 112214,
+   "name_fa": "ورامین",
+   "name_en": "Varamin",
+   "province_fa": "تهران",
+   "province_en": "Tehran",
+   "lat": 35.3242,
+   "lon": 51.6457,
+   "population": 225628
+  },
+  {
+   "id": 122285,
+   "name_fa": "نیشابور",
+   "name_en": "Neyshabur",
+   "province_fa": "خراسان رضوی",
+   "province_en": "Razavi Khorasan",
+   "lat": 36.21329,
+   "lon": 58.79575,
+   "population": 220929
+  },
+  {
+   "id": 116667,
+   "name_fa": "ساوه",
+   "name_en": "Saveh",
+   "province_fa": "مرکزی",
+   "province_en": "Markazi",
+   "lat": 35.0213,
+   "lon": 50.3566,
+   "population": 220762
+  },
+  {
+   "id": 122438,
+   "name_fa": "نظرآباد",
+   "name_en": "Nazarabad",
+   "province_fa": "البرز",
+   "province_en": "Alborz Province",
+   "lat": 35.95411,
+   "lon": 50.60607,
+   "population": 213388
+  },
+  {
+   "id": 120695,
+   "name_fa": "قائم‌شهر",
+   "name_en": "Qa'em Shahr",
+   "province_fa": "مازندران",
+   "province_en": "Mazandaran",
+   "lat": 36.46671,
+   "lon": 52.86762,
+   "population": 204953
+  },
+  {
+   "id": 142363,
+   "name_fa": "بابل",
+   "name_en": "Babol",
+   "province_fa": "مازندران",
+   "province_en": "Mazandaran",
+   "lat": 36.55102,
+   "lon": 52.6786,
+   "population": 202796
+  },
+  {
+   "id": 6672634,
+   "name_fa": "نسیم‌شهر",
+   "name_en": "Nasim Shahr",
+   "province_fa": "تهران",
+   "province_en": "Tehran",
+   "lat": 35.56504,
+   "lon": 51.16332,
+   "population": 200393
+  },
+  {
+   "id": 114259,
+   "name_fa": "سیرجان",
+   "name_en": "Sirjan",
+   "province_fa": "کرمان",
+   "province_en": "Kerman",
+   "lat": 29.45137,
+   "lon": 55.6809,
+   "population": 199704
+  },
+  {
+   "id": 126972,
+   "name_fa": "خوی",
+   "name_en": "Khuy",
+   "province_fa": "آذربایجان غربی",
+   "province_en": "West Azerbaijan",
+   "lat": 38.5503,
+   "lon": 44.9521,
+   "population": 198845
+  },
+  {
+   "id": 140463,
+   "name_fa": "بیرجند",
+   "name_en": "Birjand",
+   "province_fa": "خراسان جنوبی",
+   "province_en": "South Khorasan",
+   "lat": 32.86628,
+   "lon": 59.22114,
+   "population": 196982
+  },
+  {
+   "id": 139889,
+   "name_fa": "بوکان",
+   "name_en": "Bukan",
+   "province_fa": "آذربایجان غربی",
+   "province_en": "West Azerbaijan",
+   "lat": 36.521,
+   "lon": 46.2089,
+   "population": 193501
+  },
+  {
+   "id": 140380,
+   "name_fa": "بجنورد",
+   "name_en": "Bojnurd",
+   "province_fa": "خراسان شمالی",
+   "province_en": "North Khorasan",
+   "lat": 37.47473,
+   "lon": 57.32903,
+   "population": 192041
+  },
+  {
+   "id": 6657205,
+   "name_fa": "فردیس",
+   "name_en": "Fardis",
+   "province_fa": "البرز",
+   "province_en": "Alborz Province",
+   "lat": 35.7555,
+   "lon": 50.9967,
+   "population": 181174
+  },
+  {
+   "id": 417472,
+   "name_fa": "شاهین‌شهر",
+   "name_en": "Shahin Shahr",
+   "province_fa": "اصفهان",
+   "province_en": "Isfahan",
+   "lat": 32.85788,
+   "lon": 51.5529,
+   "population": 173329
+  },
+  {
+   "id": 125185,
+   "name_fa": "ملایر",
+   "name_en": "Malayer",
+   "province_fa": "همدان",
+   "province_en": "Hamadan Province",
+   "lat": 34.30158,
+   "lon": 48.82166,
+   "population": 170237
+  },
+  {
+   "id": 121110,
+   "name_fa": "پیرانشهر",
+   "name_en": "Piranshahr",
+   "province_fa": "آذربایجان غربی",
+   "province_en": "West Azerbaijan",
+   "lat": 36.701,
+   "lon": 45.1413,
+   "population": 168393
+  },
+  {
+   "id": 125446,
+   "name_fa": "مهاباد",
+   "name_en": "Mahabad",
+   "province_fa": "آذربایجان غربی",
+   "province_en": "West Azerbaijan",
+   "lat": 36.7631,
+   "lon": 45.7222,
+   "population": 168393
+  },
+  {
+   "id": 139817,
+   "name_fa": "بوشهر",
+   "name_en": "Bushehr",
+   "province_fa": "بوشهر",
+   "province_en": "Bushehr",
+   "lat": 28.96887,
+   "lon": 50.83657,
+   "population": 165377
+  },
+  {
+   "id": 117392,
+   "name_fa": "سقز",
+   "name_en": "Saqqez",
+   "province_fa": "کردستان",
+   "province_en": "Kurdistan Province",
+   "lat": 36.24992,
+   "lon": 46.2735,
+   "population": 165258
+  },
+  {
+   "id": 135423,
+   "name_fa": "شاهرود",
+   "name_en": "Shahrud",
+   "province_fa": "سمنان",
+   "province_en": "Semnan",
+   "lat": 36.41819,
+   "lon": 54.97628,
+   "population": 165000
+  },
+  {
+   "id": 141663,
+   "name_fa": "بندر ماهشهر",
+   "name_en": "Bandar-e Mahshahr",
+   "province_fa": "خوزستان",
+   "province_en": "Khuzestan",
+   "lat": 30.55655,
+   "lon": 49.18852,
+   "population": 162797
+  },
+  {
+   "id": 132938,
+   "name_fa": "گنبد کاووس",
+   "name_en": "Gonbad-e Kavus",
+   "province_fa": "گلستان",
+   "province_en": "Golestan",
+   "lat": 37.25004,
+   "lon": 55.16721,
+   "population": 151910
+  },
+  {
+   "id": 124721,
+   "name_fa": "مرودشت",
+   "name_en": "Marvdasht",
+   "province_fa": "فارس",
+   "province_en": "Fars",
+   "lat": 29.87407,
+   "lon": 52.80258,
+   "population": 148858
+  },
+  {
+   "id": 118994,
+   "name_fa": "رفسنجان",
+   "name_en": "Rafsanjan",
+   "province_fa": "کرمان",
+   "province_en": "Kerman",
+   "lat": 30.4067,
+   "lon": 55.9939,
+   "population": 147680
+  },
+  {
+   "id": 41548,
+   "name_fa": "کمال‌شهر",
+   "name_en": "Kamalshahr",
+   "province_fa": "البرز",
+   "province_en": "Alborz Province",
+   "lat": 35.86187,
+   "lon": 50.87424,
+   "population": 141669
+  },
+  {
+   "id": 130531,
+   "name_fa": "جهرم",
+   "name_en": "Jahrom",
+   "province_fa": "فارس",
+   "province_en": "Fars",
+   "lat": 28.5,
+   "lon": 53.5605,
+   "population": 141634
+  },
+  {
+   "id": 130802,
+   "name_fa": "ایلام",
+   "name_en": "Ilam",
+   "province_fa": "ایلام",
+   "province_en": "Ilam Province",
+   "lat": 33.6374,
+   "lon": 46.4227,
+   "population": 140940
+  },
+  {
+   "id": 112646,
+   "name_fa": "تربت حیدریه",
+   "name_en": "Torbat-e Heydariyeh",
+   "province_fa": "خراسان رضوی",
+   "province_en": "Razavi Khorasan",
+   "lat": 35.27401,
+   "lon": 59.21949,
+   "population": 140019
+  },
+  {
+   "id": 124778,
+   "name_fa": "مریوان",
+   "name_en": "Marivan",
+   "province_fa": "کردستان",
+   "province_en": "Kurdistan Province",
+   "lat": 35.51829,
+   "lon": 46.18298,
+   "population": 136654
+  },
+  {
+   "id": 143420,
+   "name_fa": "اندیمشک",
+   "name_en": "Andimeshk",
+   "province_fa": "خوزستان",
+   "province_en": "Khuzestan",
+   "lat": 32.4615,
+   "lon": 48.35368,
+   "population": 135116
+  },
+  {
+   "id": 418533,
+   "name_fa": "شهرضا",
+   "name_en": "Shahreza",
+   "province_fa": "اصفهان",
+   "province_en": "Isfahan",
+   "lat": 32.00877,
+   "lon": 51.86407,
+   "population": 134952
+  },
+  {
+   "id": 124085,
+   "name_fa": "میاندوآب",
+   "name_en": "Miandoab",
+   "province_fa": "آذربایجان غربی",
+   "province_en": "West Azerbaijan",
+   "lat": 36.96667,
+   "lon": 46.10961,
+   "population": 134425
+  },
+  {
+   "id": 128447,
+   "name_fa": "کاشمر",
+   "name_en": "Kashmar",
+   "province_fa": "خراسان رضوی",
+   "province_en": "Razavi Khorasan",
+   "lat": 35.23831,
+   "lon": 58.46558,
+   "population": 131517
+  },
+  {
+   "id": 1160939,
+   "name_fa": "ایرانشهر",
+   "name_en": "Iranshahr",
+   "province_fa": "سیستان و بلوچستان",
+   "province_en": "Sistan and Baluchestan",
+   "lat": 27.20245,
+   "lon": 60.68476,
+   "population": 131232
+  },
+  {
+   "id": 6925362,
+   "name_fa": "جیرفت",
+   "name_en": "Jiroft",
+   "province_fa": "کرمان",
+   "province_en": "Kerman",
+   "lat": 28.67806,
+   "lon": 57.74056,
+   "population": 130429
+  },
+  {
+   "id": 115770,
+   "name_fa": "شهرکرد",
+   "name_en": "Shahr-e Kord",
+   "province_fa": "چهارمحال و بختیاری",
+   "province_en": "Chaharmahal and Bakhtiari",
+   "lat": 32.32612,
+   "lon": 50.8572,
+   "population": 129153
+  },
+  {
+   "id": 116402,
+   "name_fa": "سمنان",
+   "name_en": "Semnan",
+   "province_fa": "سمنان",
+   "province_en": "Semnan",
+   "lat": 35.57691,
+   "lon": 53.39205,
+   "population": 124826
+  },
+  {
+   "id": 124862,
+   "name_fa": "مرند",
+   "name_en": "Marand",
+   "province_fa": "آذربایجان شرقی",
+   "province_en": "East Azerbaijan",
+   "lat": 38.4329,
+   "lon": 45.7749,
+   "population": 124191
+  },
+  {
+   "id": 140951,
+   "name_fa": "بهبهان",
+   "name_en": "Behbahan",
+   "province_fa": "خوزستان",
+   "province_en": "Khuzestan",
+   "lat": 30.5959,
+   "lon": 50.2417,
+   "population": 122604
+  },
+  {
+   "id": 6653052,
+   "name_fa": "صدرا",
+   "name_en": "Shahr-e Sadra",
+   "province_fa": "فارس",
+   "province_en": "Fars",
+   "lat": 29.79972,
+   "lon": 52.50215,
+   "population": 122226
+  },
+  {
+   "id": 1113217,
+   "name_fa": "زابل",
+   "name_en": "Zabol",
+   "province_fa": "سیستان و بلوچستان",
+   "province_en": "Sistan and Baluchestan",
+   "lat": 31.0306,
+   "lon": 61.4949,
+   "population": 121989
+  },
+  {
+   "id": 135878,
+   "name_fa": "دورود",
+   "name_en": "Dorud",
+   "province_fa": "لرستان",
+   "province_en": "Lorestan Province",
+   "lat": 33.49218,
+   "lon": 49.0616,
+   "population": 121638
+  },
+  {
+   "id": 400771,
+   "name_fa": "محمدشهر",
+   "name_en": "Mohammad Shahr",
+   "province_fa": "البرز",
+   "province_en": "Alborz Province",
+   "lat": 35.763,
+   "lon": 50.9171,
+   "population": 119418
+  },
+  {
+   "id": 130697,
+   "name_fa": "ایذه",
+   "name_en": "Izeh",
+   "province_fa": "خوزستان",
+   "province_en": "Khuzestan",
+   "lat": 31.83027,
+   "lon": 49.86756,
+   "population": 119399
+  },
+  {
+   "id": 141679,
+   "name_fa": "بندر انزلی",
+   "name_en": "Bandar-e Anzali",
+   "province_fa": "گیلان",
+   "province_en": "Gilan Province",
+   "lat": 37.47318,
+   "lon": 49.45785,
+   "population": 118564
+  },
+  {
+   "id": 6681051,
+   "name_fa": "پردیس",
+   "name_en": "Pardis",
+   "province_fa": "تهران",
+   "province_en": "Tehran",
+   "lat": 35.74687,
+   "lon": 51.81222,
+   "population": 114249
+  },
+  {
+   "id": 128321,
+   "name_fa": "کازرون",
+   "name_en": "Kazerun",
+   "province_fa": "فارس",
+   "province_en": "Fars",
+   "lat": 29.61919,
+   "lon": 51.6535,
+   "population": 112360
+  },
+  {
+   "id": 119115,
+   "name_fa": "قوچان",
+   "name_en": "Quchan",
+   "province_fa": "خراسان رضوی",
+   "province_en": "Razavi Khorasan",
+   "lat": 37.106,
+   "lon": 58.50955,
+   "population": 111752
+  },
+  {
+   "id": 140097,
+   "name_fa": "برازجان",
+   "name_en": "Borazjan",
+   "province_fa": "بوشهر",
+   "province_en": "Bushehr",
+   "lat": 29.2699,
+   "lon": 51.2188,
+   "population": 110567
+  },
+  {
+   "id": 141584,
+   "name_fa": "بانه",
+   "name_en": "Baneh",
+   "province_fa": "کردستان",
+   "province_en": "Kurdistan Province",
+   "lat": 35.9975,
+   "lon": 45.8853,
+   "population": 110218
+  },
+  {
+   "id": 139223,
+   "name_fa": "چالوس",
+   "name_en": "Chalus",
+   "province_fa": "مازندران",
+   "province_en": "Mazandaran",
+   "lat": 36.655,
+   "lon": 51.4204,
+   "population": 107490
+  },
+  {
+   "id": 418943,
+   "name_fa": "بهارستان",
+   "name_en": "Baharestan",
+   "province_fa": "اصفهان",
+   "province_en": "Isfahan",
+   "lat": 32.48814,
+   "lon": 51.77312,
+   "population": 106433
+  },
+  {
+   "id": 124082,
+   "name_fa": "میانه",
+   "name_en": "Mianeh",
+   "province_fa": "آذربایجان شرقی",
+   "province_en": "East Azerbaijan",
+   "lat": 37.421,
+   "lon": 47.715,
+   "population": 106291
+  },
+  {
+   "id": 118367,
+   "name_fa": "رباط‌کریم",
+   "name_en": "Robat Karim",
+   "province_fa": "تهران",
+   "province_en": "Tehran",
+   "lat": 35.4846,
+   "lon": 51.0829,
+   "population": 105393
+  },
+  {
+   "id": 121380,
+   "name_fa": "پارس‌آباد",
+   "name_en": "Parsabad",
+   "province_fa": "اردبیل",
+   "province_en": "Ardabil Province",
+   "lat": 39.6482,
+   "lon": 47.9174,
+   "population": 102996
+  },
+  {
+   "id": 114584,
+   "name_fa": "شوشتر",
+   "name_en": "Shushtar",
+   "province_fa": "خوزستان",
+   "province_en": "Khuzestan",
+   "lat": 32.04972,
+   "lon": 48.84843,
+   "population": 101878
+  },
+  {
+   "id": 126015,
+   "name_fa": "لاهیجان",
+   "name_en": "Lahijan",
+   "province_fa": "گیلان",
+   "province_en": "Gilan Province",
+   "lat": 37.20416,
+   "lon": 50.00919,
+   "population": 101073
+  },
+  {
+   "id": 144616,
+   "name_fa": "اهر",
+   "name_en": "Ahar",
+   "province_fa": "آذربایجان شرقی",
+   "province_en": "East Azerbaijan",
+   "lat": 38.4774,
+   "lon": 47.0699,
+   "population": 100641
+  },
+  {
+   "id": 124620,
+   "name_fa": "مسجدسلیمان",
+   "name_en": "Masjed Soleyman",
+   "province_fa": "خوزستان",
+   "province_en": "Khuzestan",
+   "lat": 31.9364,
+   "lon": 49.3039,
+   "population": 100497
+  },
+  {
+   "id": 1159362,
+   "name_fa": "تربت جام",
+   "name_en": "Torbat-e Jam",
+   "province_fa": "خراسان رضوی",
+   "province_en": "Razavi Khorasan",
+   "lat": 35.244,
+   "lon": 60.6225,
+   "population": 100449
+  },
+  {
+   "id": 141736,
+   "name_fa": "بم",
+   "name_en": "Bam",
+   "province_fa": "کرمان",
+   "province_en": "Kerman",
+   "lat": 29.106,
+   "lon": 58.357,
+   "population": 99268
+  },
+  {
+   "id": 134721,
+   "name_fa": "فسا",
+   "name_en": "Fasa",
+   "province_fa": "فارس",
+   "province_en": "Fars",
+   "lat": 28.9383,
+   "lon": 53.6482,
+   "population": 98061
+  },
+  {
+   "id": 123941,
+   "name_fa": "میناب",
+   "name_en": "Minab",
+   "province_fa": "هرمزگان",
+   "province_en": "Hormozgan",
+   "lat": 27.13104,
+   "lon": 57.08716,
+   "population": 97986
+  },
+  {
+   "id": 6659672,
+   "name_fa": "پرند",
+   "name_en": "Parand",
+   "province_fa": "تهران",
+   "province_en": "Tehran",
+   "lat": 35.47195,
+   "lon": 50.97547,
+   "population": 97464
+  },
+  {
+   "id": 66093,
+   "name_fa": "یاسوج",
+   "name_en": "Yasuj",
+   "province_fa": "کهگیلویه و بویراحمد",
+   "province_en": "Kohgiluyeh and Boyer-Ahmad",
+   "lat": 30.66824,
+   "lon": 51.58796,
+   "population": 96786
+  },
+  {
+   "id": 136014,
+   "name_fa": "دوگنبدان",
+   "name_en": "Dogonbadan",
+   "province_fa": "کهگیلویه و بویراحمد",
+   "province_en": "Kohgiluyeh and Boyer-Ahmad",
+   "lat": 30.3586,
+   "lon": 50.7981,
+   "population": 96728
+  },
+  {
+   "id": 140918,
+   "name_fa": "بهشهر",
+   "name_en": "Behshahr",
+   "province_fa": "مازندران",
+   "province_en": "Mazandaran",
+   "lat": 36.69235,
+   "lon": 53.55262,
+   "population": 94702
+  },
+  {
+   "id": 124210,
+   "name_fa": "مشگین‌شهر",
+   "name_en": "Meshgin Shahr",
+   "province_fa": "اردبیل",
+   "province_en": "Ardabil Province",
+   "lat": 38.399,
+   "lon": 47.682,
+   "population": 90987
+  },
+  {
+   "id": 135175,
+   "name_fa": "اسلام‌آباد غرب",
+   "name_en": "Eslamabad-e Gharb",
+   "province_fa": "کرمانشاه",
+   "province_en": "Kermanshah Province",
+   "lat": 34.1089,
+   "lon": 46.52988,
+   "population": 90559
+  },
+  {
+   "id": 6659981,
+   "name_fa": "محمدیه",
+   "name_en": "Mohammadiyeh",
+   "province_fa": "قزوین",
+   "province_en": "Qazvin Province",
+   "lat": 36.22374,
+   "lon": 50.18247,
+   "population": 90513
+  },
+  {
+   "id": 10570,
+   "name_fa": "الوند",
+   "name_en": "Alvand",
+   "province_fa": "قزوین",
+   "province_en": "Qazvin Province",
+   "lat": 36.1893,
+   "lon": 50.0643,
+   "population": 90000
+  },
+  {
+   "id": 143921,
+   "name_fa": "الیگودرز",
+   "name_en": "Aligudarz",
+   "province_fa": "لرستان",
+   "province_en": "Lorestan Province",
+   "lat": 33.404,
+   "lon": 49.69179,
+   "population": 89268
+  },
+  {
+   "id": 126409,
+   "name_fa": "کوهدشت",
+   "name_en": "Kuhdasht",
+   "province_fa": "لرستان",
+   "province_en": "Lorestan Province",
+   "lat": 33.53335,
+   "lon": 47.60999,
+   "population": 89091
+  },
+  {
+   "id": 418838,
+   "name_fa": "فولادشهر",
+   "name_en": "Fulad Shahr",
+   "province_fa": "اصفهان",
+   "province_en": "Isfahan",
+   "lat": 32.48664,
+   "lon": 51.39673,
+   "population": 88426
+  },
+  {
+   "id": 119161,
+   "name_fa": "قروه",
+   "name_en": "Qorveh",
+   "province_fa": "کردستان",
+   "province_en": "Kurdistan Province",
+   "lat": 35.1664,
+   "lon": 47.80564,
+   "population": 87953
+  },
+  {
+   "id": 140889,
+   "name_fa": "بناب",
+   "name_en": "Bonab",
+   "province_fa": "آذربایجان شرقی",
+   "province_en": "East Azerbaijan",
+   "lat": 37.3404,
+   "lon": 46.0561,
+   "population": 85274
+  },
+  {
+   "id": 8535197,
+   "name_fa": "مهستان",
+   "name_en": "Mehestan",
+   "province_fa": "البرز",
+   "province_en": "Alborz Province",
+   "lat": 35.98907,
+   "lon": 50.74512,
+   "population": 85200
+  },
+  {
+   "id": 114930,
+   "name_fa": "شیروان",
+   "name_en": "Shirvan",
+   "province_fa": "خراسان شمالی",
+   "province_en": "North Khorasan",
+   "lat": 37.39669,
+   "lon": 57.92952,
+   "population": 82790
+  },
+  {
+   "id": 13631338,
+   "name_fa": "سهند",
+   "name_en": "Sahand",
+   "province_fa": "آذربایجان شرقی",
+   "province_en": "East Azerbaijan",
+   "lat": 37.95104,
+   "lon": 46.1103,
+   "population": 82494
+  },
+  {
+   "id": 117656,
+   "name_fa": "سلماس",
+   "name_en": "Salmas",
+   "province_fa": "آذربایجان غربی",
+   "province_en": "West Azerbaijan",
+   "lat": 38.1973,
+   "lon": 44.7653,
+   "population": 81606
+  },
+  {
+   "id": 122698,
+   "name_fa": "نقده",
+   "name_en": "Naqadeh",
+   "province_fa": "آذربایجان غربی",
+   "province_en": "West Azerbaijan",
+   "lat": 36.9553,
+   "lon": 45.388,
+   "population": 81598
+  },
+  {
+   "id": 125897,
+   "name_fa": "لنگرود",
+   "name_en": "Langarud",
+   "province_fa": "گیلان",
+   "province_en": "Gilan Province",
+   "lat": 37.19548,
+   "lon": 50.15263,
+   "population": 79445
+  },
+  {
+   "id": 139879,
+   "name_fa": "بوماهن",
+   "name_en": "Bumahen",
+   "province_fa": "تهران",
+   "province_en": "Tehran",
+   "lat": 35.72972,
+   "lon": 51.86884,
+   "population": 79034
+  },
+  {
+   "id": 8521444,
+   "name_fa": "بندر امام خمینی",
+   "name_en": "Bandar-e Emam Khomeyni",
+   "province_fa": "خوزستان",
+   "province_en": "Khuzestan",
+   "lat": 30.43698,
+   "lon": 49.10288,
+   "population": 78353
+  },
+  {
+   "id": 127403,
+   "name_fa": "خمین",
+   "name_en": "Khomeyn",
+   "province_fa": "مرکزی",
+   "province_en": "Markazi",
+   "lat": 33.63889,
+   "lon": 50.08003,
+   "population": 77425
+  },
+  {
+   "id": 114593,
+   "name_fa": "شوش",
+   "name_en": "Shush",
+   "province_fa": "خوزستان",
+   "province_en": "Khuzestan",
+   "lat": 32.1942,
+   "lon": 48.2436,
+   "population": 77148
+  },
+  {
+   "id": 122915,
+   "name_fa": "نهاوند",
+   "name_en": "Nahavand",
+   "province_fa": "همدان",
+   "province_en": "Hamadan Province",
+   "lat": 34.19088,
+   "lon": 48.37446,
+   "population": 76250
+  },
+  {
+   "id": 118826,
+   "name_fa": "رامهرمز",
+   "name_en": "Ramhormoz",
+   "province_fa": "خوزستان",
+   "province_en": "Khuzestan",
+   "lat": 31.27997,
+   "lon": 49.60351,
+   "population": 74285
+  },
+  {
+   "id": 113491,
+   "name_fa": "تاکستان",
+   "name_en": "Takestan",
+   "province_fa": "قزوین",
+   "province_en": "Qazvin Province",
+   "lat": 36.07057,
+   "lon": 49.69571,
+   "population": 71499
+  },
+  {
+   "id": 137956,
+   "name_fa": "داراب",
+   "name_en": "Darab",
+   "province_fa": "فارس",
+   "province_en": "Fars",
+   "lat": 28.75171,
+   "lon": 54.54065,
+   "population": 70232
+  },
+  {
+   "id": 145034,
+   "name_fa": "ابهر",
+   "name_en": "Abhar",
+   "province_fa": "زنجان",
+   "province_en": "Zanjan",
+   "lat": 36.1468,
+   "lon": 49.218,
+   "population": 69889
+  },
+  {
+   "id": 1160571,
+   "name_fa": "خاش",
+   "name_en": "Khash",
+   "province_fa": "سیستان و بلوچستان",
+   "province_en": "Sistan and Baluchestan",
+   "lat": 28.22107,
+   "lon": 61.21582,
+   "population": 69603
+  },
+  {
+   "id": 418625,
+   "name_fa": "مبارکه",
+   "name_en": "Mobarakeh",
+   "province_fa": "اصفهان",
+   "province_en": "Isfahan",
+   "lat": 32.34612,
+   "lon": 51.50205,
+   "population": 69449
+  },
+  {
+   "id": 138025,
+   "name_fa": "دامغان",
+   "name_en": "Damghan",
+   "province_fa": "سمنان",
+   "province_en": "Semnan",
+   "lat": 36.1679,
+   "lon": 54.34292,
+   "population": 67694
+  },
+  {
+   "id": 121861,
+   "name_fa": "امیدیه",
+   "name_en": "Omidiyeh",
+   "province_fa": "خوزستان",
+   "province_en": "Khuzestan",
+   "lat": 30.76277,
+   "lon": 49.70226,
+   "population": 67427
+  },
+  {
+   "id": 24851,
+   "name_fa": "نورآباد",
+   "name_en": "Nurabad",
+   "province_fa": "لرستان",
+   "province_en": "Lorestan Province",
+   "lat": 34.0734,
+   "lon": 47.9725,
+   "population": 65547
+  },
+  {
+   "id": 134518,
+   "name_fa": "فیروزآباد",
+   "name_en": "Firuzabad",
+   "province_fa": "فارس",
+   "province_en": "Fars",
+   "lat": 28.84459,
+   "lon": 52.57151,
+   "population": 65417
+  },
+  {
+   "id": 143122,
+   "name_fa": "آران و بیدگل",
+   "name_en": "Aran Bidgol",
+   "province_fa": "اصفهان",
+   "province_en": "Isfahan",
+   "lat": 34.05751,
+   "lon": 51.48291,
+   "population": 65404
+  },
+  {
+   "id": 400809,
+   "name_fa": "باقرشهر",
+   "name_en": "Baqershahr",
+   "province_fa": "تهران",
+   "province_en": "Tehran",
+   "lat": 35.53164,
+   "lon": 51.4048,
+   "population": 65388
+  },
+  {
+   "id": 125877,
+   "name_fa": "لار",
+   "name_en": "Lar",
+   "province_fa": "فارس",
+   "province_en": "Fars",
+   "lat": 27.68336,
+   "lon": 54.34172,
+   "population": 62045
+  },
+  {
+   "id": 122397,
+   "name_fa": "نکا",
+   "name_en": "Neka",
+   "province_fa": "مازندران",
+   "province_en": "Mazandaran",
+   "lat": 36.65079,
+   "lon": 53.29905,
+   "population": 60991
+  },
+  {
+   "id": 128847,
+   "name_fa": "بندر کنگان",
+   "name_en": "Bandar-e Kangan",
+   "province_fa": "بوشهر",
+   "province_en": "Bushehr",
+   "lat": 27.83434,
+   "lon": 52.06306,
+   "population": 60187
+  },
+  {
+   "id": 144795,
+   "name_fa": "آبیک",
+   "name_en": "Abyek",
+   "province_fa": "قزوین",
+   "province_en": "Qazvin Province",
+   "lat": 36.03993,
+   "lon": 50.53101,
+   "population": 60107
+  },
+  {
+   "id": 1159713,
+   "name_fa": "سراوان",
+   "name_en": "Saravan",
+   "province_fa": "سیستان و بلوچستان",
+   "province_en": "Sistan and Baluchestan",
+   "lat": 27.37089,
+   "lon": 62.33096,
+   "population": 60014
+  },
+  {
+   "id": 135298,
+   "name_fa": "اسفراین",
+   "name_en": "Esfarayen",
+   "province_fa": "خراسان شمالی",
+   "province_en": "North Khorasan",
+   "lat": 37.07645,
+   "lon": 57.51009,
+   "population": 59490
+  },
+  {
+   "id": 48918,
+   "name_fa": "آباده",
+   "name_en": "Abadeh",
+   "province_fa": "فارس",
+   "province_en": "Fars",
+   "lat": 28.83168,
+   "lon": 53.17276,
+   "population": 59116
+  },
+  {
+   "id": 111421,
+   "name_fa": "زرند",
+   "name_en": "Zarand",
+   "province_fa": "کرمان",
+   "province_en": "Kerman",
+   "lat": 30.81271,
+   "lon": 56.56399,
+   "population": 58983
+  },
+  {
+   "id": 133037,
+   "name_fa": "گلپایگان",
+   "name_en": "Golpayegan",
+   "province_fa": "اصفهان",
+   "province_en": "Isfahan",
+   "lat": 33.4537,
+   "lon": 50.28836,
+   "population": 58936
+  },
+  {
+   "id": 143073,
+   "name_fa": "اردکان",
+   "name_en": "Ardakan",
+   "province_fa": "یزد",
+   "province_en": "South Khorasan",
+   "lat": 32.31001,
+   "lon": 54.01747,
+   "population": 58834
+  },
+  {
+   "id": 131962,
+   "name_fa": "هرسین",
+   "name_en": "Harsin",
+   "province_fa": "کرمانشاه",
+   "province_en": "Kermanshah Province",
+   "lat": 34.2721,
+   "lon": 47.5861,
+   "population": 57647
+  },
+  {
+   "id": 128905,
+   "name_fa": "کامیاران",
+   "name_en": "Kamyaran",
+   "province_fa": "کردستان",
+   "province_en": "Kurdistan Province",
+   "lat": 34.79535,
+   "lon": 46.93682,
+   "population": 57077
+  },
+  {
+   "id": 140046,
+   "name_fa": "بروجن",
+   "name_en": "Borujen",
+   "province_fa": "چهارمحال و بختیاری",
+   "province_en": "Chaharmahal and Bakhtiari",
+   "lat": 31.96523,
+   "lon": 51.2873,
+   "population": 57071
+  },
+  {
+   "id": 121925,
+   "name_fa": "نورآباد",
+   "name_en": "Nurabad",
+   "province_fa": "فارس",
+   "province_en": "Fars",
+   "lat": 30.11405,
+   "lon": 51.52174,
+   "population": 57058
+  },
+  {
+   "id": 136987,
+   "name_fa": "دهدشت",
+   "name_en": "Dehdasht",
+   "province_fa": "کهگیلویه و بویراحمد",
+   "province_en": "Kohgiluyeh and Boyer-Ahmad",
+   "lat": 30.79337,
+   "lon": 50.56508,
+   "population": 57036
+  },
+  {
+   "id": 125188,
+   "name_fa": "ملارد",
+   "name_en": "Malard",
+   "province_fa": "تهران",
+   "province_en": "Tehran",
+   "lat": 35.6659,
+   "lon": 50.9767,
+   "population": 56745
+  },
+  {
+   "id": 126082,
+   "name_fa": "کوت عبدالله",
+   "name_en": "Kut-e 'Abdollah",
+   "province_fa": "خوزستان",
+   "province_en": "Khuzestan",
+   "lat": 31.23917,
+   "lon": 48.65639,
+   "population": 56252
+  },
+  {
+   "id": 418418,
+   "name_fa": "زرین‌شهر",
+   "name_en": "Zarrin Shahr",
+   "province_fa": "اصفهان",
+   "province_en": "Isfahan",
+   "lat": 32.39057,
+   "lon": 51.37654,
+   "population": 55817
+  },
+  {
+   "id": 142872,
+   "name_fa": "اسدآباد",
+   "name_en": "Asadabad",
+   "province_fa": "همدان",
+   "province_en": "Hamadan Province",
+   "lat": 34.78241,
+   "lon": 48.12012,
+   "population": 55703
+  },
+  {
+   "id": 131691,
+   "name_fa": "هشتگرد",
+   "name_en": "Hashtgerd",
+   "province_fa": "البرز",
+   "province_en": "Alborz Province",
+   "lat": 35.962,
+   "lon": 50.6799,
+   "population": 55640
+  },
+  {
+   "id": 114106,
+   "name_fa": "اقبالییه",
+   "name_en": "Eqbaliyeh",
+   "province_fa": "قزوین",
+   "province_en": "Qazvin Province",
+   "lat": 36.23081,
+   "lon": 49.92499,
+   "population": 55066
+  },
+  {
+   "id": 25883,
+   "name_fa": "جوانرود",
+   "name_en": "Javanrud",
+   "province_fa": "کرمانشاه",
+   "province_en": "Kermanshah Province",
+   "lat": 34.8067,
+   "lon": 46.4913,
+   "population": 54354
+  },
+  {
+   "id": 141653,
+   "name_fa": "بندر ترکمن",
+   "name_en": "Bandar-e Torkaman",
+   "province_fa": "گلستان",
+   "province_en": "Golestan",
+   "lat": 36.90124,
+   "lon": 54.07195,
+   "population": 53970
+  },
+  {
+   "id": 138742,
+   "name_fa": "چناران",
+   "name_en": "Chenaran",
+   "province_fa": "خراسان رضوی",
+   "province_en": "Razavi Khorasan",
+   "lat": 36.64546,
+   "lon": 59.12123,
+   "population": 53879
+  },
+  {
+   "id": 120972,
+   "name_fa": "پیشوا",
+   "name_en": "Pishva",
+   "province_fa": "تهران",
+   "province_en": "Tehran",
+   "lat": 35.308,
+   "lon": 51.7267,
+   "population": 53856
+  },
+  {
+   "id": 144038,
+   "name_fa": "علی‌آباد کتول",
+   "name_en": "'Ali Abad-e Katul",
+   "province_fa": "گلستان",
+   "province_en": "Golestan",
+   "lat": 36.91011,
+   "lon": 54.86737,
+   "population": 52838
+  },
+  {
+   "id": 134217,
+   "name_fa": "بندر گناوه",
+   "name_en": "Bandar-e Genaveh",
+   "province_fa": "بوشهر",
+   "province_en": "Bushehr",
+   "lat": 29.5791,
+   "lon": 50.517,
+   "population": 52750
+  },
+  {
+   "id": 6961608,
+   "name_fa": "کهنوج",
+   "name_en": "Kahnuj",
+   "province_fa": "کرمان",
+   "province_en": "Kerman",
+   "lat": 27.94034,
+   "lon": 57.69983,
+   "population": 52624
+  },
+  {
+   "id": 124193,
+   "name_fa": "میبد",
+   "name_en": "Meybod",
+   "province_fa": "یزد",
+   "province_en": "South Khorasan",
+   "lat": 32.25014,
+   "lon": 54.01658,
+   "population": 51874
+  },
+  {
+   "id": 115781,
+   "name_fa": "شهر بابک",
+   "name_en": "Shahr-e Babak",
+   "province_fa": "کرمان",
+   "province_en": "Kerman",
+   "lat": 30.1165,
+   "lon": 55.1186,
+   "population": 51620
+  },
+  {
+   "id": 113508,
+   "name_fa": "تکاب",
+   "name_en": "Takab",
+   "province_fa": "آذربایجان غربی",
+   "province_en": "West Azerbaijan",
+   "lat": 36.4009,
+   "lon": 47.1133,
+   "population": 51541
+  },
+  {
+   "id": 137268,
+   "name_fa": "سوسنگرد",
+   "name_en": "Susangerd",
+   "province_fa": "خوزستان",
+   "province_en": "Khuzestan",
+   "lat": 31.5635,
+   "lon": 48.18958,
+   "population": 51431
+  },
+  {
+   "id": 128831,
+   "name_fa": "کنگاور",
+   "name_en": "Kangavar",
+   "province_fa": "کرمانشاه",
+   "province_en": "Kermanshah Province",
+   "lat": 34.5043,
+   "lon": 47.9653,
+   "population": 51352
+  },
+  {
+   "id": 128008,
+   "name_fa": "خلخال",
+   "name_en": "Khalkhal",
+   "province_fa": "اردبیل",
+   "province_en": "Ardabil Province",
+   "lat": 37.61837,
+   "lon": 48.52928,
+   "population": 51024
+  },
+  {
+   "id": 121795,
+   "name_fa": "اشنویه",
+   "name_en": "Oshnaviyeh",
+   "province_fa": "آذربایجان غربی",
+   "province_en": "West Azerbaijan",
+   "lat": 37.0397,
+   "lon": 45.0983,
+   "population": 50661
+  },
+  {
+   "id": 41210,
+   "name_fa": "خرمدره",
+   "name_en": "Khorramdarreh",
+   "province_fa": "زنجان",
+   "province_en": "Zanjan",
+   "lat": 36.20777,
+   "lon": 49.19527,
+   "population": 50528
+  },
+  {
+   "id": 112422,
+   "name_fa": "تویسرکان",
+   "name_en": "Tuyserkan",
+   "province_fa": "همدان",
+   "province_en": "Hamadan Province",
+   "lat": 34.551,
+   "lon": 48.44353,
+   "population": 50455
+  },
+  {
+   "id": 140521,
+   "name_fa": "بیجار",
+   "name_en": "Bijar",
+   "province_fa": "کردستان",
+   "province_en": "Kurdistan Province",
+   "lat": 35.8668,
+   "lon": 47.60506,
+   "population": 50014
+  },
+  {
+   "id": 113659,
+   "name_fa": "طبس",
+   "name_en": "Tabas",
+   "province_fa": "خراسان جنوبی",
+   "province_en": "South Khorasan",
+   "lat": 33.59586,
+   "lon": 56.92437,
+   "population": 49993
+  },
+  {
+   "id": 41672,
+   "name_fa": "چارباغ",
+   "name_en": "Chaharbagh",
+   "province_fa": "البرز",
+   "province_en": "Alborz Province",
+   "lat": 35.8389,
+   "lon": 50.8481,
+   "population": 48828
+  },
+  {
+   "id": 133964,
+   "name_fa": "گرمسار",
+   "name_en": "Garmsar",
+   "province_fa": "سمنان",
+   "province_en": "Semnan",
+   "lat": 35.21824,
+   "lon": 52.34085,
+   "population": 48672
+  },
+  {
+   "id": 142358,
+   "name_fa": "بابلسر",
+   "name_en": "Babolsar",
+   "province_fa": "مازندران",
+   "province_en": "Mazandaran",
+   "lat": 36.69929,
+   "lon": 52.65011,
+   "population": 48051
+  },
+  {
+   "id": 110831,
+   "name_fa": "آزادشهر",
+   "name_en": "Azadshahr",
+   "province_fa": "گلستان",
+   "province_en": "Golestan",
+   "lat": 37.08641,
+   "lon": 55.17222,
+   "population": 47590
+  },
+  {
+   "id": 118191,
+   "name_fa": "رودسر",
+   "name_en": "Rudsar",
+   "province_fa": "گیلان",
+   "province_en": "Gilan Province",
+   "lat": 37.13696,
+   "lon": 50.29174,
+   "population": 47502
+  },
+  {
+   "id": 142497,
+   "name_fa": "ازنا",
+   "name_en": "Azna",
+   "province_fa": "لرستان",
+   "province_en": "Lorestan Province",
+   "lat": 33.45643,
+   "lon": 49.45646,
+   "population": 47489
+  },
+  {
+   "id": 1161724,
+   "name_fa": "چابهار",
+   "name_en": "Chabahar",
+   "province_fa": "سیستان و بلوچستان",
+   "province_en": "Sistan and Baluchestan",
+   "lat": 25.2919,
+   "lon": 60.643,
+   "population": 47287
+  },
+  {
+   "id": 113860,
+   "name_fa": "صومعه‌سرا",
+   "name_en": "Sowme'eh Sara",
+   "province_fa": "گیلان",
+   "province_en": "Gilan Province",
+   "lat": 37.30134,
+   "lon": 49.31504,
+   "population": 47083
+  },
+  {
+   "id": 125205,
+   "name_fa": "ماکو",
+   "name_en": "Maku",
+   "province_fa": "آذربایجان غربی",
+   "province_en": "West Azerbaijan",
+   "lat": 39.28992,
+   "lon": 44.46035,
+   "population": 46581
+  },
+  {
+   "id": 1159716,
+   "name_fa": "سرخس",
+   "name_en": "Sarakhs",
+   "province_fa": "خراسان رضوی",
+   "province_en": "Razavi Khorasan",
+   "lat": 36.5449,
+   "lon": 61.1577,
+   "population": 46499
+  },
+  {
+   "id": 117111,
+   "name_fa": "سردشت",
+   "name_en": "Sardasht",
+   "province_fa": "آذربایجان غربی",
+   "province_en": "West Azerbaijan",
+   "lat": 36.1552,
+   "lon": 45.4788,
+   "population": 46412
+  },
+  {
+   "id": 136702,
+   "name_fa": "دهلران",
+   "name_en": "Dehloran",
+   "province_fa": "ایلام",
+   "province_en": "Ilam Province",
+   "lat": 32.6941,
+   "lon": 47.2679,
+   "population": 46002
+  },
+  {
+   "id": 122289,
+   "name_fa": "نی‌ریز",
+   "name_en": "Neyriz",
+   "province_fa": "فارس",
+   "province_en": "Fars",
+   "lat": 29.1988,
+   "lon": 54.3278,
+   "population": 45506
+  },
+  {
+   "id": 120931,
+   "name_fa": "سرپل ذهاب",
+   "name_en": "Sarpol-e Zahab",
+   "province_fa": "کرمانشاه",
+   "province_en": "Kermanshah Province",
+   "lat": 34.46109,
+   "lon": 45.86264,
+   "population": 45481
+  },
+  {
+   "id": 142255,
+   "name_fa": "بافق",
+   "name_en": "Bafq",
+   "province_fa": "یزد",
+   "province_en": "South Khorasan",
+   "lat": 31.6035,
+   "lon": 55.40249,
+   "population": 45453
+  },
+  {
+   "id": 113343,
+   "name_fa": "تالش",
+   "name_en": "Hashtpar",
+   "province_fa": "گیلان",
+   "province_en": "Gilan Province",
+   "lat": 37.79658,
+   "lon": 48.90521,
+   "population": 45305
+  },
+  {
+   "id": 117368,
+   "name_fa": "سراب",
+   "name_en": "Sarab",
+   "province_fa": "آذربایجان شرقی",
+   "province_en": "East Azerbaijan",
+   "lat": 37.9408,
+   "lon": 47.5367,
+   "population": 45031
+  },
+  {
+   "id": 142679,
+   "name_fa": "آستانه اشرفیه",
+   "name_en": "Astaneh-ye Ashrafiyeh",
+   "province_fa": "گیلان",
+   "province_en": "Gilan Province",
+   "lat": 37.26318,
+   "lon": 49.94325,
+   "population": 44941
+  },
+  {
+   "id": 6686970,
+   "name_fa": "آذرشهر",
+   "name_en": "Azarshahr",
+   "province_fa": "آذربایجان شرقی",
+   "province_en": "East Azerbaijan",
+   "lat": 37.759,
+   "lon": 45.9783,
+   "population": 44887
+  },
+  {
+   "id": 135355,
+   "name_fa": "اقلید",
+   "name_en": "Eqlid",
+   "province_fa": "فارس",
+   "province_en": "Fars",
+   "lat": 30.89885,
+   "lon": 52.69701,
+   "population": 44341
+  },
+  {
+   "id": 114049,
+   "name_fa": "سنقر",
+   "name_en": "Sonqor",
+   "province_fa": "کرمانشاه",
+   "province_en": "Kermanshah Province",
+   "lat": 34.78187,
+   "lon": 47.59945,
+   "population": 44256
+  },
+  {
+   "id": 122491,
+   "name_fa": "نطنز",
+   "name_en": "Natanz",
+   "province_fa": "اصفهان",
+   "province_en": "Isfahan",
+   "lat": 33.51118,
+   "lon": 51.91808,
+   "population": 43977
+  },
+  {
+   "id": 132961,
+   "name_fa": "گناباد",
+   "name_en": "Gonabad",
+   "province_fa": "خراسان رضوی",
+   "province_en": "Razavi Khorasan",
+   "lat": 34.35287,
+   "lon": 58.68365,
+   "population": 43465
+  },
+  {
+   "id": 1160500,
+   "name_fa": "کنارک",
+   "name_en": "Konarak",
+   "province_fa": "سیستان و بلوچستان",
+   "province_en": "Sistan and Baluchestan",
+   "lat": 25.3604,
+   "lon": 60.3995,
+   "population": 43258
+  },
+  {
+   "id": 125438,
+   "name_fa": "محلات",
+   "name_en": "Mahallat",
+   "province_fa": "مرکزی",
+   "province_en": "Markazi",
+   "lat": 33.91108,
+   "lon": 50.45317,
+   "population": 43245
+  },
+  {
+   "id": 120694,
+   "name_fa": "قائن",
+   "name_en": "Qa'en",
+   "province_fa": "خراسان جنوبی",
+   "province_en": "South Khorasan",
+   "lat": 33.72654,
+   "lon": 59.18439,
+   "population": 42323
+  },
+  {
+   "id": 120954,
+   "name_fa": "پلدشت",
+   "name_en": "Poldasht",
+   "province_fa": "آذربایجان غربی",
+   "province_en": "West Azerbaijan",
+   "lat": 39.348,
+   "lon": 45.071,
+   "population": 42170
+  },
+  {
+   "id": 116102,
+   "name_fa": "شادگان",
+   "name_en": "Shadegan",
+   "province_fa": "خوزستان",
+   "province_en": "Khuzestan",
+   "lat": 30.64924,
+   "lon": 48.66497,
+   "population": 41733
+  },
+  {
+   "id": 117793,
+   "name_fa": "شاهین‌دژ",
+   "name_en": "Shahin Dezh",
+   "province_fa": "آذربایجان غربی",
+   "province_en": "West Azerbaijan",
+   "lat": 36.6793,
+   "lon": 46.5669,
+   "population": 41442
+  },
+  {
+   "id": 127014,
+   "name_fa": "خرموج",
+   "name_en": "Khurmuj",
+   "province_fa": "بوشهر",
+   "province_en": "Bushehr",
+   "lat": 28.6543,
+   "lon": 51.38,
+   "population": 40722
+  },
+  {
+   "id": 125609,
+   "name_fa": "لردگان",
+   "name_en": "Lordegan",
+   "province_fa": "چهارمحال و بختیاری",
+   "province_en": "Chaharmahal and Bakhtiari",
+   "lat": 31.51338,
+   "lon": 50.82672,
+   "population": 40528
+  },
+  {
+   "id": 118704,
+   "name_fa": "راور",
+   "name_en": "Ravar",
+   "province_fa": "کرمان",
+   "province_en": "Kerman",
+   "lat": 31.26562,
+   "lon": 56.80545,
+   "population": 40167
+  },
+  {
+   "id": 121959,
+   "name_fa": "نوشهر",
+   "name_en": "Nowshahr",
+   "province_fa": "مازندران",
+   "province_en": "Mazandaran",
+   "lat": 36.64852,
+   "lon": 51.49621,
+   "population": 40000
+  }
+ ]
+}

@@ -1,0 +1,110 @@
+# NASIM (نسیم)
+
+**Persian weather, air quality & Hafez — for people and AI.**
+
+NASIM is a Persian-first daily companion for people in Iran: weather, air
+quality (AQI), practical advice, plus Hafez fal (فال حافظ) and Persian poetry
+matched to the weather and mood. One core, several doors:
+
+1. a Python core library (this phase),
+2. an MCP server usable from any MCP client (Claude Desktop, Cursor, Cline,
+   Continue, Gemini CLI, local models) — next milestone,
+3. a multi-user website (PWA) — Phase 2,
+4. later Windows/mobile wrappers around the PWA.
+
+> Status: **v0.1.0 — core foundation** (cities, weather & AQI providers).
+> Roadmap: [CHANGELOG.md](CHANGELOG.md). The repository is **private** and
+> proprietary; see [LICENSE](LICENSE).
+
+## What's inside (v0.1.0)
+
+- **`nasim.cities`** — 211 Iranian cities (all 31 provinces) with Persian +
+  English names, coordinates, populations (GeoNames, CC BY 4.0) and a fuzzy
+  Persian search that survives Arabic/Persian letter variants (ي/ی، ك/ک),
+  ZWNJ, Persian digits and small typos.
+- **`nasim.weather`** — `WeatherProvider` protocol + `OpenMeteoWeatherProvider`
+  (free, no API key): current conditions and up to 16 forecast days, WMO
+  weather codes mapped to Persian labels, TTL caching, retries with backoff.
+- **`nasim.aqi`** — US-EPA AQI categories with Persian names, EPA palette
+  colors, dominant-pollutant detection via per-pollutant sub-indices, and the
+  Open-Meteo air-quality provider. Every output is honestly labeled as a
+  **model estimate**, not a ground-station reading.
+- **`nasim.cache`** — `Cache` protocol with a thread-safe in-memory TTL
+  implementation (Redis/DB backends arrive with Phase 2).
+- **`nasim.errors`** — typed error hierarchy where every error carries a safe
+  Persian `user_message_fa` for end users.
+
+## Quickstart
+
+Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+
+```bash
+git clone https://github.com/Abolfazlrwm/Nasim.git   # private repo
+cd nasim
+uv sync                # one-command setup (workspace + dev tools)
+uv run pytest          # one-command test
+```
+
+A first look at the library:
+
+```python
+from nasim.cities import get_default_repository
+from nasim.weather.open_meteo import OpenMeteoWeatherProvider
+from nasim.aqi.open_meteo import OpenMeteoAirQualityProvider
+
+repo = get_default_repository()
+city = repo.search("مشهد")[0]
+
+weather = OpenMeteoWeatherProvider().get_forecast(city.lat, city.lon, days=3)
+print(weather.current.temperature_c, weather.current.condition.label_fa)
+
+air = OpenMeteoAirQualityProvider().get_air_quality(city.lat, city.lon)
+print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
+```
+
+## Quality gates
+
+| Gate | Command | Status |
+| --- | --- | --- |
+| Lint + format | `uv run ruff check .` / `uv run ruff format --check .` | clean |
+| Types | `uv run mypy` (strict) | clean |
+| Tests | `uv run pytest --cov=nasim --cov-fail-under=85` | 82 passing, 97 % coverage |
+| Dependency audit | `uv run pip-audit --skip-editable` | advisory in CI |
+
+Tests never call live services. Recorded fixtures plus `httpx.MockTransport`
+cover all provider behavior; live Open-Meteo checks exist but are opt-in:
+
+```bash
+uv run pytest -m integration   # hits the real API; not run in CI
+```
+
+CI runs on every push/PR (ruff, mypy, pytest with coverage, pip-audit).
+
+## Documentation
+
+- [README.fa.md](README.fa.md) — راهنمای فارسی
+- [docs/data-sources.md](docs/data-sources.md) — verified endpoints, variables,
+  free-tier terms and licenses for Open-Meteo and GeoNames
+- [docs/architecture.md](docs/architecture.md) — monorepo layout and layering
+- [docs/decisions/](docs/decisions/) — short ADRs (uv workspace, Open-Meteo
+  as primary provider, US AQI scale, city data provenance, licensing plan)
+- [NOTICE.md](NOTICE.md) — data & library attributions
+- [PRIVACY.md](PRIVACY.md) — what NASIM stores (almost nothing) and why
+- [SECURITY.md](SECURITY.md) — reporting a vulnerability
+
+## Roadmap
+
+| Milestone | Scope |
+| --- | --- |
+| v0.1.0 ✅ | scaffold + CI + cities + weather & AQI (Open-Meteo) |
+| v0.2.0 | `text_fa`, `calendar_fa` (Jalali), AQI advice, decision engine (`should_i`, `what_to_wear`) |
+| v0.3.0 | poetry: Hafez dataset, fal, search, poem-of-the-day, weather→poem |
+| v0.4.0 | MCP server with all Phase-1 tools, prompts, resources |
+| v0.5.0 | `daily_brief`, `compare_cities`, full docs, packaging (Phase 1 complete) |
+| v0.6.0+ | FastAPI + web PWA + auth (Phase 2), alerts (Phase 3) |
+
+## License
+
+Proprietary — all rights reserved; the repository stays private. The plan is
+to dual-license later (core under MIT/Apache-2.0, hosted service and brand
+closed): see [docs/decisions/0005-licensing-plan.md](docs/decisions/0005-licensing-plan.md).

@@ -1,0 +1,51 @@
+# Changelog
+
+All notable changes to NASIM are documented here. Format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is
+[SemVer](https://semver.org/). The project is in private development;
+releases are tagged in the repository (no package registries yet).
+
+## [0.1.0] - 2026-12-03
+
+First milestone of Phase 1: the core foundation — cities, weather and air
+quality over Open-Meteo.
+
+### Added
+
+- uv workspace monorepo (`packages/core` → `nasim-core`) with one-command
+  setup (`uv sync`) and tests (`uv run pytest`).
+- `nasim.cities`: `City` model, `CityRepository` with exact/prefix/substring/
+  fuzzy search; Persian normalization (Arabic→Persian letters, ZWNJ, tatweel,
+  diacritics, Persian digits). Dataset: 211 Iranian cities, all 31 provinces,
+  coordinates/population from GeoNames (CC BY 4.0) via `tools/build_cities.py`.
+- `nasim.weather`: `WeatherProvider` protocol, WMO-code `WeatherCondition`
+  enum with Persian labels, `OpenMeteoWeatherProvider` (TTL cache, retries
+  with backoff, days clamped 1–16, Pydantic-validated parsing).
+- `nasim.aqi`: US-EPA `AQICategory` with Persian labels and EPA colors,
+  `Pollutant` model with Persian labels, dominant-pollutant detection from
+  per-pollutant sub-indices, `OpenMeteoAirQualityProvider` — always labeled
+  as a model estimate.
+- `nasim.cache`: `Cache` protocol + thread-safe `InMemoryCache` with TTL.
+- `nasim.errors`: `NasimError` hierarchy carrying safe Persian
+  `user_message_fa` for end users.
+- `nasim.http`: shared httpx helper — timeouts, retries with exponential
+  backoff on transient failures, no retry on 4xx.
+- Test suite: 82 offline tests (recorded fixtures + `httpx.MockTransport`),
+  97% coverage; live Open-Meteo checks opt-in behind the `integration` marker.
+- CI (GitHub Actions): ruff check + format, mypy strict, pytest with
+  coverage gate (≥85%), pip-audit (advisory).
+- Docs: bilingual README (EN/FA), `docs/data-sources.md`, `docs/architecture.md`,
+  five ADRs, `NOTICE.md`, `PRIVACY.md`, `SECURITY.md`, `LICENSE` (proprietary).
+
+### Known limitations
+
+- AQI values are model estimates, not ground-station readings (labeled as
+  such in every output).
+- The forecast fixture was built from the official OpenAPI spec because the
+  development IP had exhausted Open-Meteo's daily quota; live verification
+  is wired behind `pytest -m integration` (see docs/data-sources.md).
+- Persian advice engine (`should_i`, `what_to_wear`), Jalali calendar,
+  poetry/MCP and web layers are future milestones (see README roadmap).
+- No hosting yet; repository stays private and proprietary.
+
+[0.1.0]: https://github.com/Abolfazlrwm/Nasim/releases/tag/v0.1.0

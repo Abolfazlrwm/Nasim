@@ -1,0 +1,110 @@
+# نسیم (NASIM)
+
+**هواشناسی فارسی، کیفیت هوا و حافظ — برای انسان‌ها و هوش مصنوعی.**
+
+نسیم یک همراه روزانه‌ی فارسی‌محور برای مردم ایران است: آب‌وهوا، کیفیت هوا
+(AQI)، توصیه‌های کاربردی، به‌علاوه‌ی فال حافظ و شعر فارسی هماهنگ با آب‌وهوا و
+حال‌وهوا. یک هسته‌ی مشترک با چند درِ ورود:
+
+1. کتابخانه‌ی هسته‌ی پایتون (این مرحله)،
+2. سرور MCP که با هر کلاینت MCP کار می‌کند (Claude Desktop، Cursor، Cline،
+   Continue، Gemini CLI، مدل‌های محلی) — مایلستون بعدی،
+3. وب‌سایت چندکاربره (PWA) — فاز ۲،
+4. بعداً اپ ویندوز و موبایل به‌صورت پوسته‌ی همان PWA.
+
+> وضعیت: **v0.1.0 — پایه‌ی هسته** (شهرها، تأمین‌کنندگان آب‌وهوا و کیفیت هوا).
+> نقشه‌ی راه: [CHANGELOG.md](CHANGELOG.md). مخزن **خصوصی** است؛ بخش
+> [LICENSE](LICENSE) را ببینید.
+
+## چه چیزهایی داخل است (v0.1.0)
+
+- **`nasim.cities`** — ۲۱۱ شهر ایران (هر ۳۱ استان) با نام فارسی و انگلیسی،
+  مختصات و جمعیت (GeoNames، CC BY 4.0) به‌همراه جست‌وجوی فازی فارسی که از
+  نویسه‌های عربی/فارسی (ي/ی، ك/ک)، نیم‌فاصله، ارقام فارسی و غلط تایپی کوچک عبور
+  می‌کند.
+- **`nasim.weather`** — پروتکل `WeatherProvider` + `OpenMeteoWeatherProvider`
+  (رایگان، بدون کلید): شرایط فعلی و تا ۱۶ روز پیش‌بینی، کدهای WMO با برچسب
+  فارسی، کش TTL و تلاش مجدد با فاصله‌ی نمایی.
+- **`nasim.aqi`** — دسته‌های شاخص AQI آمریکا با نام‌های فارسی، رنگ‌های رسمی EPA،
+  تشخیص آلاینده‌ی غالب با زیرشاخص‌های هر آلاینده و تأمین‌کننده‌ی کیفیت هوای
+  Open-Meteo. هر خروجی صادقانه برچسب **«برآورد مدل»** می‌خورد، نه ایستگاه زمینی.
+- **`nasim.cache`** — پروتکل `Cache` با پیاده‌سازی امن درون‌حافظه‌ای TTL
+  (بک‌اندهای Redis/با فاز ۲ می‌آیند).
+- **`nasim.errors`** — سلسله‌مراتب خطاهای تایپ‌دار که هر خطا پیام فارسی امن
+  (`user_message_fa`) برای کاربر نهایی دارد.
+
+## شروع سریع
+
+پایتون ۳.۱۱ به بالا و [uv](https://docs.astral.sh/uv/) لازم است.
+
+```bash
+git clone https://github.com/Abolfazlrwm/Nasim.git   # مخزن خصوصی
+cd nasim
+uv sync                # راه‌اندازی با یک دستور (فضای کاری + ابزارها)
+uv run pytest          # اجرای تست‌ها با یک دستور
+```
+
+نمونه‌ی کوتاه از کتابخانه:
+
+```python
+from nasim.cities import get_default_repository
+from nasim.weather.open_meteo import OpenMeteoWeatherProvider
+from nasim.aqi.open_meteo import OpenMeteoAirQualityProvider
+
+repo = get_default_repository()
+city = repo.search("مشهد")[0]
+
+weather = OpenMeteoWeatherProvider().get_forecast(city.lat, city.lon, days=3)
+print(weather.current.temperature_c, weather.current.condition.label_fa)
+
+air = OpenMeteoAirQualityProvider().get_air_quality(city.lat, city.lon)
+print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
+```
+
+## دروازه‌های کیفیت
+
+| بررسی | دستور | وضعیت |
+| --- | --- | --- |
+| لینت و قالب | `uv run ruff check .` / `uv run ruff format --check .` | بدون خطا |
+| تایپ‌ها | `uv run mypy` (strict) | بدون خطا |
+| تست‌ها | `uv run pytest --cov=nasim --cov-fail-under=85` | ۸۲ تست، پوشش ۹۷٪ |
+| ممیزی وابستگی‌ها | `uv run pip-audit --skip-editable` | مشاوره‌ای در CI |
+
+تست‌ها هرگز به سرویس زنده وصل نمی‌شوند؛ همه با فیکسچرهای ضبط‌شده و
+`httpx.MockTransport` اجرا می‌شوند. بررسی‌های زنده‌ی Open-Meteo به‌صورت اختیاری
+هستند:
+
+```bash
+uv run pytest -m integration   # به API واقعی می‌زند؛ در CI اجرا نمی‌شود
+```
+
+CI روی هر push/PR اجرا می‌شود (ruff، mypy، pytest با پوشش، pip-audit).
+
+## مستندات
+
+- [README.md](README.md) — English guide
+- [docs/data-sources.md](docs/data-sources.md) — endpointها و متغیرهای تأییدشده،
+  شرایط سرویس رایگان و مجوزهای Open-Meteo و GeoNames
+- [docs/architecture.md](docs/architecture.md) — ساختار مونوریپو و لایه‌بندی
+- [docs/decisions/](docs/decisions/) — ADRهای کوتاه (uv workspace، انتخاب
+  Open-Meteo به‌عنوان منبع اصلی، مقیاس AQI آمریکا، منبع داده‌ی شهرها، طرح لایسنس)
+- [NOTICE.md](NOTICE.md) — attribution داده‌ها و کتابخانه‌ها
+- [PRIVACY.md](PRIVACY.md) — نسیم چه چیزی ذخیره می‌کند (تقریباً هیچ) و چرا
+- [SECURITY.md](SECURITY.md) — گزارش آسیب‌پذیری
+
+## نقشه‌ی راه
+
+| مایلستون | دامنه |
+| --- | --- |
+| v0.1.0 ✅ | اسکلت + CI + شهرها + آب‌وهوا و AQI (Open-Meteo) |
+| v0.2.0 | `text_fa`، `calendar_fa` (تقویم جلالی)، توصیه‌ی AQI، موتور تصمیم (`should_i`، `what_to_wear`) |
+| v0.3.0 | شعر: داده‌ی حافظ، فال، جست‌وجو، شعر روز، شعر هماهنگ با هوا |
+| v0.4.0 | سرور MCP با همه‌ی ابزارهای فاز ۱، promptها و resourceها |
+| v0.5.0 | `daily_brief`، `compare_cities`، مستندات کامل، بسته‌بندی (پایان فاز ۱) |
+| v0.6.0 به بعد | FastAPI + وب PWA + احراز هویت (فاز ۲)، هشدارها (فاز ۳) |
+
+## مجوز
+
+اختصاصی — همه‌ی حقوق محفوظ است و مخزن خصوصی می‌ماند. برنامه‌ی آینده دوجداره
+کردن مجوز است (هسته با MIT/Apache-2.0، سرویس میزبان و برند بسته):
+[docs/decisions/0005-licensing-plan.md](docs/decisions/0005-licensing-plan.md).

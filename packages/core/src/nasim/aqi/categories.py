@@ -33,6 +33,16 @@ class AQICategory(StrEnum):
         """Colors follow the EPA AQI color palette."""
         return _CATEGORY_INFO[self].color_hex
 
+    @property
+    def range_label_fa(self) -> str:
+        """AQI value range of the category in Persian digits."""
+        return _CATEGORY_INFO[self].range_label_fa
+
+    @property
+    def summary_fa(self) -> str:
+        """One-sentence general guidance (public info, not medical advice)."""
+        return _CATEGORY_INFO[self].summary_fa
+
 
 class _CategoryInfo:
     __slots__ = ("color_hex", "label_fa", "range_label_fa", "summary_fa")

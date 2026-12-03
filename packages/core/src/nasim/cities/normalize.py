@@ -21,8 +21,10 @@ _CHAR_MAP = {
     "\u0649": "\u06cc",  # Alef maksura -> Persian Yeh
 }
 _ZWNJ = "\u200c"
-_DIACRITICS = frozenset("\u064b\u064c\u064d\u064e\u064f\u0650\u0651\u0652\u0670")
+_TATWEEL = "\u0640"
+_DIACRITICS = frozenset("\u064b\u064c\u064d\u064e\u064f\u0650\u0651\u0652\u0670") | {_TATWEEL}
 _DIGIT_MAP = str.maketrans("٠١٢٣٤٥٦٧٨۹۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+_CHAR_TRANSLATION = str.maketrans(_CHAR_MAP)
 
 
 def normalize_fa(text: str) -> str:
@@ -33,7 +35,7 @@ def normalize_fa(text: str) -> str:
     collapsing. The result is safe for equality checks and prefix search.
     """
     text = unicodedata.normalize("NFKC", text).translate(_DIGIT_MAP)
-    text = text.translate(str.maketrans(_CHAR_MAP))
+    text = text.translate(_CHAR_TRANSLATION)
     text = "".join(ch for ch in text if ch not in _DIACRITICS and ch != _ZWNJ)
     text = " ".join(text.casefold().split())
     return text

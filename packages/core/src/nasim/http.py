@@ -58,7 +58,5 @@ def request_with_retry(
                 sleep(backoff_seconds * (2**attempt))
         except httpx.HTTPStatusError as exc:
             # 4xx (bad request, quota, ...) will not improve by retrying.
-            raise ProviderError(
-                f"{method} {url} -> HTTP {exc.response.status_code}"
-            ) from exc
+            raise ProviderError(f"{method} {url} -> HTTP {exc.response.status_code}") from exc
     raise ProviderError(f"{method} {url} failed after {retries + 1} attempts") from last_error

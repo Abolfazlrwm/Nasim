@@ -7,12 +7,13 @@ Providers turn their raw payloads into these models; downstream layers
 from __future__ import annotations
 
 from datetime import date, datetime
-from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
+from nasim.enums import FaLabeledEnum
 
-class WeatherCondition(StrEnum):
+
+class WeatherCondition(FaLabeledEnum):
     """WMO weather codes (table 4677) grouped into NASIM conditions.
 
     Each member carries a short Persian label; ``label_fa`` is the display

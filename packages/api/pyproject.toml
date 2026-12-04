@@ -1,0 +1,40 @@
+[project]
+name = "nasim-api"
+version = "0.6.0"
+description = "NASIM HTTP API: Persian cities, weather, air quality, decisions, Hafez poetry and the daily brief over FastAPI."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "nasim-core>=0.4.0",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+]
+license = { text = "MIT" }
+authors = [{ name = "Abolfazl Ranjbaran" }]
+keywords = ["fastapi", "persian", "farsi", "iran", "weather", "air-quality", "poetry"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Natural Language :: Persian",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Atmospheric Science",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/Abolfazlrwm/Nasim"
+Repository = "https://github.com/Abolfazlrwm/Nasim"
+Changelog = "https://github.com/Abolfazlrwm/Nasim/blob/main/CHANGELOG.md"
+
+[project.scripts]
+nasim-api = "nasim_api.main:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nasim_api"]

@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   core:
-    name: core+mcp (ruff + mypy + pytest)
+    name: core+mcp+api (ruff + mypy + pytest)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,7 +35,7 @@ jobs:
         run: uv run mypy
 
       - name: Pytest with coverage gate
-        run: uv run pytest --cov=nasim --cov=nasim_mcp --cov-report=term-missing --cov-fail-under=85
+        run: uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov-report=term-missing --cov-fail-under=85
 
       - name: Dependency audit
         # Blocking since the repository is public (v0.2.0+): known

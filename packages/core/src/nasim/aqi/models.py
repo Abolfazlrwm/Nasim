@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from enum import StrEnum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 from nasim.aqi.categories import AQICategory
 
@@ -13,7 +13,13 @@ MODEL_ESTIMATE_NOTE_FA = "برآورد مدل هواشناسی (نه ایستگ�
 
 
 class Pollutant(StrEnum):
-    """Pollutants tracked by the AQI provider (concentrations in µg/m³)."""
+    """Pollutants tracked by the AQI provider (concentrations in µg/m³).
+
+    Stays a plain StrEnum on the JSON wire: it is used both as a dict key
+    (``pollutants_ug_m3``) and as a field value, and dict keys must stay
+    plain strings. The Persian label is exposed through the computed
+    ``dominant_pollutant_fa`` field on :class:`AirQuality`.
+    """
 
     PM2_5 = "pm2_5"
     PM10 = "pm10"
@@ -73,3 +79,11 @@ class AirQuality(BaseModel):
     def note_fa(self) -> str:
         """Honest labeling required on every user-facing AQI output."""
         return MODEL_ESTIMATE_NOTE_FA
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def dominant_pollutant_fa(self) -> str | None:
+        """Persian label of the dominant pollutant for HTTP consumers."""
+        if self.dominant_pollutant is None:
+            return None
+        return self.dominant_pollutant.label_fa

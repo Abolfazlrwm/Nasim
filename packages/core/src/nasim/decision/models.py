@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from enum import StrEnum
-
 from pydantic import BaseModel, Field
 
+from nasim.enums import FaLabeledEnum
 
-class Verdict(StrEnum):
+
+class Verdict(FaLabeledEnum):
     """Three-level verdict, never a bare yes/no for borderline weather."""
 
     YES = "yes"
@@ -26,7 +26,7 @@ _VERDICT_LABELS_FA: dict[Verdict, str] = {
 }
 
 
-class Activity(StrEnum):
+class Activity(FaLabeledEnum):
     """Everyday activities NASIM can reason about."""
 
     OUTDOOR_EXERCISE = "outdoor_exercise"

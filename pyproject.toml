@@ -1,13 +1,14 @@
 [project]
 name = "nasim"
-version = "0.5.0"
+version = "0.6.0"
 description = "NASIM (نسیم) — Persian weather, air quality & Hafez — for people and AI."
 requires-python = ">=3.11"
-dependencies = ["nasim-core", "nasim-mcp"]
+dependencies = ["nasim-core", "nasim-mcp", "nasim-api"]
 
 [tool.uv.sources]
 nasim-core = { workspace = true }
 nasim-mcp = { workspace = true }
+nasim-api = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -56,7 +57,7 @@ module = "nasim_mcp.*"
 disallow_untyped_decorators = false
 
 [tool.pytest.ini_options]
-testpaths = ["packages/core/tests", "packages/mcp/tests"]
+testpaths = ["packages/core/tests", "packages/mcp/tests", "packages/api/tests"]
 # Live-service checks are opt-in: run with `pytest -m integration`.
 addopts = "-m 'not integration'"
 markers = [

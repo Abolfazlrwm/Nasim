@@ -13,6 +13,20 @@ readable by end users; the strict engineering rules are below.
 - City coordinates are numeric and city-scale (not your GPS location).
   NASIM never accesses device location.
 
+## What the HTTP service + PWA (v0.7.0) do
+
+- The API is **read-only and accountless**: it has no user table, no
+  login, no usage history. Nothing you do in the web app is stored on
+  the server beyond short-lived in-memory caches.
+- Your preferences (sensitive group, theme, favorite cities, last
+  city) are saved **only in your browser's localStorage** under the
+  key `nasim.prefs.v1`. They never leave your device; clearing site
+  data removes them completely.
+- No analytics, no trackers, no cookies; fonts and icons are
+  self-hosted (Vazirmatn, OFL license included).
+- Server logs contain request ids, paths, status codes and durations —
+  never user identifiers (there are none to log).
+
 ## What the MCP server (v0.4.0) does
 
 - `nasim-mcp` runs **locally on your machine** as a subprocess of your MCP
@@ -28,7 +42,7 @@ readable by end users; the strict engineering rules are below.
 
 ## What later phases will store (and the rules they follow)
 
-When accounts arrive (Phase 2, Supabase Postgres + Auth):
+When accounts arrive (v0.8.0, Supabase Postgres + Auth):
 
 1. **Minimum personal data**: account identity from the chosen login method
    (email or Google), a `user_settings` row (default city, sensitive-group

@@ -21,7 +21,7 @@ class AirAdviceResponse(BaseModel):
     advice: AQIAdvice
 
 
-@router.get("/air-quality/{name}")
+@router.get("/air-quality/{name}", operation_id="v1_get_air_quality")
 def get_air_quality(
     city_repo: Annotated[CityRepository, Depends(city_repository)],
     air: Annotated[AirQualityProvider, Depends(air_quality_provider)],
@@ -36,7 +36,7 @@ def get_air_quality(
     return air.get_air_quality(city.lat, city.lon)
 
 
-@router.get("/air-advice/{name}")
+@router.get("/air-advice/{name}", operation_id="v1_get_air_advice")
 def get_air_advice(
     city_repo: Annotated[CityRepository, Depends(city_repository)],
     air: Annotated[AirQualityProvider, Depends(air_quality_provider)],

@@ -5,6 +5,42 @@ All notable changes to NASIM are documented here. Format follows
 [SemVer](https://semver.org/). Releases are tagged in the repository; the
 project is fully open source (MIT) since v0.2.0.
 
+## [0.7.0] - 2026-12-04
+
+Seventh milestone — **production hardening + the PWA** (rest of
+Phase 2).
+
+### Added
+
+- **PWA** served at `/` by the API (`packages/api/.../frontend`):
+  Persian RTL shell, light/dark themes, seven views (home, 7-day
+  forecast, daily brief, fal, poem search, compare, settings),
+  offline-first service worker (shell cache-first, `/v1` network-first
+  with an explicit stale-data banner), vendored Vazirmatn fonts (OFL
+  license included) and Pillow-generated icons. Preferences live in
+  **localStorage only** — no accounts, no server-side user data
+  (PRIVACY.md updated). Headless API-only mode via
+  `NASIM_FRONTEND_DIR=""`; the JSON service card moved to `/about`.
+- **Hardening**: per-client sliding-window rate limiter (env-tunable,
+  Persian 429 + `Retry-After`, trust-proxy support, bounded memory),
+  request-ID middleware with structured logs (JSON in prod, echoed in
+  every error body), defensive security headers, GZip, and typed
+  configuration via pydantic-settings (`NASIM_` prefix).
+- **Persian error upgrade**: 422 bodies translated per field
+  (`{"field", "message_fa", "msg_en"}`, Persian digits), Persian 404/405
+  for unknown routes, stable OpenAPI `operation_id`s.
+- **Repository hygiene**: CONTRIBUTING.md, bug/feature issue templates,
+  PR checklist, CODEOWNERS, refreshed SECURITY.md (72-hour
+  acknowledgement, proxy deployment notes), `.dockerignore`.
+- ADR 0011 (hardening + local-first PWA, why accounts move to v0.8.0)
+  and the `PWA` docs page.
+
+### Changed
+
+- 339 offline tests (60 for the API), coverage 90 %; frontend ships
+  inside the wheel (`nasim_api/frontend`); roadmap updated: accounts +
+  cloud sync (Supabase) now target v0.8.0.
+
 ## [0.6.0] - 2026-12-04
 
 Sixth milestone — **Phase 2 begins**: the FastAPI HTTP service.

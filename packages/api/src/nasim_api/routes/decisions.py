@@ -16,7 +16,7 @@ from nasim_api.deps import air_quality_provider, city_repository, weather_provid
 router = APIRouter(prefix="/v1/decisions", tags=["decisions"])
 
 
-@router.get("/should-i/{name}")
+@router.get("/should-i/{name}", operation_id="v1_should_i")
 def get_should_i(
     city_repo: Annotated[CityRepository, Depends(city_repository)],
     weather: Annotated[WeatherProvider, Depends(weather_provider)],
@@ -30,7 +30,7 @@ def get_should_i(
     return should_i(forecast, activity)
 
 
-@router.get("/what-to-wear/{name}")
+@router.get("/what-to-wear/{name}", operation_id="v1_what_to_wear")
 def get_what_to_wear(
     city_repo: Annotated[CityRepository, Depends(city_repository)],
     weather: Annotated[WeatherProvider, Depends(weather_provider)],
@@ -43,7 +43,7 @@ def get_what_to_wear(
     return what_to_wear(forecast)
 
 
-@router.get("/compare")
+@router.get("/compare", operation_id="v1_compare_cities")
 def compare(
     city_repo: Annotated[CityRepository, Depends(city_repository)],
     weather: Annotated[WeatherProvider, Depends(weather_provider)],

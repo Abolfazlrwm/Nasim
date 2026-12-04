@@ -1,0 +1,28 @@
+# Build-context hygiene for packages/api/Dockerfile.
+# The Dockerfile copies explicit paths; these keep the context small.
+
+**
+!pyproject.toml
+!uv.lock
+!packages/api
+!packages/core
+!packages/mcp
+packages/**/tests
+packages/**/docs
+packages/api/src/nasim_api/frontend/assets/fonts/OFL.txt
+.venv
+.git
+.github
+dist
+site
+docs
+download
+upload
+scripts
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+*.md
+!packages/api/README.md
+!packages/core/README.md
+!packages/mcp/README.md

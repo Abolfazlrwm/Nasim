@@ -1,0 +1,588 @@
+/* NASIM (نسیم) PWA — vanilla JS, no build step.
+ * Views: home, forecast, brief, fal, search, compare, settings.
+ * Data comes from the same-origin /v1 API; when the network fails the
+ * service-worker cache serves the last successful response and a
+ * banner says so — stale data is never shown silently. */
+
+"use strict";
+
+/* ---------- tiny helpers ---------- */
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const view = $("#view");
+const banner = $("#banner");
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key === "class") node.className = value;
+    else if (key.startsWith("on") && typeof value === "function") {
+      node.addEventListener(key.slice(2), value);
+    } else if (key === "html") node.innerHTML = value;
+    else node.setAttribute(key, value);
+  }
+  for (const child of children) {
+    if (child == null) continue;
+    node.append(child);
+  }
+  return node;
+}
+
+function faNumber(value) {
+  return Number(value).toLocaleString("fa-IR", { maximumFractionDigits: 1 });
+}
+
+function debounce(fn, ms) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), ms);
+  };
+}
+
+/* ---------- settings (localStorage only — no accounts, no server
+ * state; see PRIVACY.md) ---------- */
+
+const STORE_KEY = "nasim.prefs.v1";
+
+const defaults = {
+  theme: window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+  group: "none",
+  favorites: [],
+  lastCity: null,
+  lastProvince: null,
+};
+
+let prefs;
+try {
+  prefs = { ...defaults, ...JSON.parse(localStorage.getItem(STORE_KEY) || "{}") };
+} catch {
+  prefs = { ...defaults };
+}
+
+function savePrefs() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(prefs));
+}
+
+function applyTheme() {
+  document.documentElement.dataset.theme = prefs.theme;
+  $("#theme-toggle").textContent = prefs.theme === "dark" ? "☀️" : "🌙";
+}
+
+$("#theme-toggle").addEventListener("click", () => {
+  prefs.theme = prefs.theme === "dark" ? "light" : "dark";
+  savePrefs();
+  applyTheme();
+});
+
+/* ---------- API access ---------- */
+
+class ApiError extends Error {
+  constructor(body, status) {
+    super(body?.message_fa || "خطای ناشناخته");
+    this.body = body;
+    this.status = status;
+  }
+}
+
+function showBanner(text, isError = false) {
+  banner.textContent = text;
+  banner.classList.toggle("error", isError);
+  banner.classList.remove("hidden");
+}
+
+function hideBanner() {
+  banner.classList.add("hidden");
+}
+
+async function fetchJSON(path) {
+  try {
+    const resp = await fetch(path);
+    if (!resp.ok) {
+      const payload = await resp.json().catch(() => null);
+      throw new ApiError(payload?.detail, resp.status);
+    }
+    hideBanner();
+    return await resp.json();
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    // Network-level failure → try the service-worker cache.
+    const cached = await caches?.match?.(path);
+    if (cached) {
+      showBanner("آفلاین — این آخرین داده‌ی ذخیره‌شده است و ممکن است قدیمی باشد");
+      return cached.json();
+    }
+    showBanner("اتصال به سرور برقرار نشد؛ بعداً دوباره تلاش کنید", true);
+    throw error;
+  }
+}
+
+function errorBox(error) {
+  const lines = [error instanceof ApiError ? error.message : "خطای غیرمنتظره"];
+  if (error instanceof ApiError && error.body?.errors) {
+    for (const item of error.body.errors) {
+      lines.push(`${item.field}: ${item.message_fa}`);
+    }
+  }
+  return el("div", { class: "error-box" }, lines.join(" · "));
+}
+
+/* ---------- city picker (shared by several views) ---------- */
+
+function cityPicker({ onPick, initial = prefs.lastCity }) {
+  const input = el("input", {
+    type: "search",
+    placeholder: "نام شهر… (مثلاً تهران، مشهد، ارومیه)",
+    value: initial || "",
+    "aria-label": "جست‌وجوی شهر",
+  });
+  const box = el("div", { class: "results", role: "listbox" });
+
+  const runSearch = debounce(async () => {
+    const query = input.value.trim();
+    if (query.length < 1) { box.replaceChildren(); return; }
+    try {
+      const cities = await fetchJSON(`/v1/cities?q=${encodeURIComponent(query)}&limit=6`);
+      box.replaceChildren(
+        ...cities.map((city) =>
+          el(
+            "button",
+            { type: "button", onclick: () => { onPick(city); box.replaceChildren(); } },
+            el("span", {}, city.name_fa),
+            el("span", { class: "muted" }, `${city.province_fa} · ${faNumber(city.lat)}`),
+          ),
+        ),
+      );
+    } catch (error) {
+      box.replaceChildren(errorBox(error));
+    }
+  }, 300);
+
+  input.addEventListener("input", runSearch);
+  return el("div", { class: "card" }, el("label", {}, "شهر"), input, box);
+}
+
+function rememberCity(city) {
+  prefs.lastCity = city.name_fa;
+  prefs.lastProvince = city.province_fa;
+  savePrefs();
+}
+
+/* ---------- condition icons ---------- */
+
+function condIcon(value) {
+  const map = {
+    clear: "☀️", mainly_clear: "🌤", partly_cloudy: "⛅️",
+    overcast: "☁️", fog: "🌫", drizzle: "🌦", rain: "🌧",
+    freezing_rain: "🌧", snow: "❄️", rain_showers: "🌦",
+    snow_showers: "🌨", thunderstorm: "⛈", thunderstorm_hail: "⛈",
+  };
+  return map[value?.value || value] || "🌡";
+}
+
+/* ---------- AQI helpers (honest labeling everywhere) ---------- */
+
+function aqiBadge(air) {
+  const category = air.category || {};
+  const label = category.label_fa || "نامشخص";
+  const color = category.color_hex || "#64748b";
+  return el("span", { class: "badge", style: `background:${color}` },
+    `AQI ${air.aqi_us == null ? "—" : faNumber(air.aqi_us)} — ${label}`);
+}
+
+/* ---------- views ---------- */
+
+async function viewHome() {
+  view.replaceChildren(el("div", { class: "card skeleton" }));
+  const city = prefs.lastCity;
+  if (!city) {
+    view.replaceChildren(
+      el("div", { class: "card" },
+        el("h2", {}, "شهر خود را انتخاب کنید"),
+        el("p", { class: "muted" }, "برای دیدن آب‌وهوا، کیفیت هوا و توصیه‌ها، ابتدا یک شهر را جست‌وجو و انتخاب کنید."),
+        cityPicker({ onPick: (picked) => { rememberCity(picked); viewHome(); } }),
+      ),
+    );
+    return;
+  }
+  await renderCityCards(city, prefs.lastProvince);
+}
+
+async function renderCityCards(name, province) {
+  const params = new URLSearchParams({ province: province || "" });
+  const [weather, advice] = await Promise.all([
+    fetchJSON(`/v1/weather/${encodeURIComponent(name)}?days=1&${params}`),
+    fetchJSON(`/v1/air-advice/${encodeURIComponent(name)}?group=${prefs.group}&${params}`),
+  ]);
+  const current = weather.current;
+  const air = advice.air_quality;
+  const adviceText = advice.advice;
+
+  const picker = cityPicker({
+    initial: name,
+    onPick: (picked) => { rememberCity(picked); renderCityCards(picked.name_fa, picked.province_fa); },
+  });
+
+  const weatherCard = el("div", { class: "card hero" },
+    el("h2", {}, name),
+    el("div", { class: "temp" }, `${faNumber(Math.round(current.temperature_c))}°`),
+    el("div", { class: "cond" }, `${condIcon(current.condition)} ${current.condition.label_fa}`),
+    el("div", { class: "meta" },
+      `احساس‌شده ${faNumber(Math.round(current.apparent_temperature_c))}° · باد ${faNumber(current.wind_kmh)} km/h ·
+       رطوبت ${faNumber(Math.round(current.humidity_pct))}٪ · ابر ${faNumber(Math.round(current.cloud_cover_pct))}٪`),
+  );
+
+  const airCard = el("div", { class: "card" },
+    el("h2", {}, "کیفیت هوا"),
+    el("div", { class: "verdict-row" }, aqiBadge(air)),
+    air.dominant_pollutant_fa ? el("p", { class: "muted" }, `آلاینده‌ی غالب: ${air.dominant_pollutant_fa}`) : null,
+    el("p", { class: "hint" }, `${adviceText.title_fa} — ${adviceText.actions_fa.join(" · ")}`),
+    el("p", { class: "hint" }, adviceText.disclaimer_fa),
+  );
+
+  const wear = await fetchJSON(`/v1/decisions/what-to-wear/${encodeURIComponent(name)}?${params}`);
+  const wearCard = el("div", { class: "card" },
+    el("h2", {}, "چه بپوشیم؟"),
+    el("ul", { class: "wear" }, ...wear.map((item) => el("li", {}, item))),
+  );
+
+  const decisionCard = el("div", { class: "card" },
+    el("h2", {}, "آیا انجامش بدهم؟"),
+    activitySelect(async (activity) => {
+      const rec = await fetchJSON(
+        `/v1/decisions/should-i/${encodeURIComponent(name)}?activity=${activity}&${params}`);
+      decisionCard.querySelector("#decision-out")?.replaceWith(
+        decisionOutput(decisionCard, rec),
+      );
+    }),
+    el("div", { id: "decision-out" }),
+    el("p", { class: "hint" }, "توصیه‌ها بر اساس هوای فعلی‌اند و توصیه‌ی پزشکی نیستند."),
+  );
+
+  const favBtn = el(
+    "button",
+    {
+      type: "button",
+      class: "secondary",
+      onclick: () => {
+        toggleFavorite(name);
+        renderCityCards(name, province);
+      },
+    },
+    prefs.favorites.includes(name) ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها",
+  );
+
+  view.replaceChildren(
+    picker,
+    el("div", { class: "grid" }, weatherCard, airCard),
+    favBtn,
+    el("div", { class: "grid" }, decisionCard, wearCard),
+  );
+}
+
+function decisionOutput(card, rec) {
+  const color = { yes: "var(--ok)", caution: "var(--warn)", no: "var(--danger)" }[rec.verdict.value] || "var(--muted)";
+  return el("div", { id: "decision-out" },
+    el("div", { class: "verdict-row" },
+      el("span", { class: "big", style: `color:${color}` }, rec.verdict.label_fa),
+      el("span", { class: "muted" }, rec.activity.label_fa),
+    ),
+    el("ul", { class: "reasons" }, ...rec.reasons_fa.map((r) => el("li", {}, r))),
+  );
+}
+
+const ACTIVITIES = [
+  ["outdoor_exercise", "ورزش در فضای باز"],
+  ["picnic", "پیک‌نیک"],
+  ["laundry_drying", "خشک کردن لباس"],
+  ["window_opening", "باز کردن پنجره‌ها"],
+  ["car_wash", "شست‌وشوی ماشین"],
+];
+
+function activitySelect(onRun) {
+  const select = el("select", { "aria-label": "فعالیت" },
+    ...ACTIVITIES.map(([value, label]) => el("option", { value }, label)));
+  select.addEventListener("change", () => onRun(select.value).catch((e) => showBanner(e.message, true)));
+  const btn = el("button", { type: "button", onclick: () => onRun(select.value).catch((e) => showBanner(e.message, true)) }, "بررسی");
+  return el("div", { class: "row" }, select, btn);
+}
+
+function toggleFavorite(name) {
+  const index = prefs.favorites.indexOf(name);
+  if (index >= 0) prefs.favorites.splice(index, 1);
+  else prefs.favorites.push(name);
+  savePrefs();
+}
+
+async function viewForecast() {
+  if (!prefs.lastCity) { viewHome(); return; }
+  view.replaceChildren(el("div", { class: "card skeleton" }));
+  const params = new URLSearchParams({ province: prefs.lastProvince || "" });
+  const weather = await fetchJSON(
+    `/v1/weather/${encodeURIComponent(prefs.lastCity)}?days=7&${params}`);
+  view.replaceChildren(
+    el("div", { class: "card" },
+      el("h2", {}, `پیش‌بینی ۷ روزه — ${weather.province_fa}`),
+      el("div", { class: "days" },
+        ...weather.daily.map((day) =>
+          el("div", { class: "day" },
+            el("div", { class: "name" },
+              new Date(day.date).toLocaleDateString("fa-IR", { weekday: "short" })),
+            el("div", { class: "icon" }, condIcon(day.condition)),
+            el("div", {}, `${faNumber(Math.round(day.temperature_max_c))}° / ${faNumber(Math.round(day.temperature_min_c))}°`),
+            day.precipitation_probability_pct != null
+              ? el("div", { class: "range" }, `بارش ${faNumber(day.precipitation_probability_pct)}٪`)
+              : null,
+          ),
+        ),
+      ),
+      el("p", { class: "hint" }, "برآورد مدل Open-Meteo؛ برای تصمیم‌های حیاتی به منابع رسمی هم نگاه کنید."),
+    ),
+  );
+}
+
+async function viewBrief() {
+  if (!prefs.lastCity) { viewHome(); return; }
+  view.replaceChildren(el("div", { class: "card skeleton" }));
+  const params = new URLSearchParams({ group: prefs.group, include_text: "true", province: prefs.lastProvince || "" });
+  const body = await fetchJSON(`/v1/daily-brief/${encodeURIComponent(prefs.lastCity)}?${params}`);
+  const brief = body.brief;
+  view.replaceChildren(
+    el("div", { class: "card" },
+      el("h2", {}, `بریف صبحگاهی — ${brief.city.name_fa}`),
+      el("p", { class: "muted" }, `${brief.weekday_fa} ${brief.date_fa}`),
+      el("pre", { style: "white-space:pre-wrap;font:inherit;margin:0" }, body.text_fa || ""),
+      el("p", { class: "hint" }, "این کارت هر روز با همان تاریخ، دقیقاً همان است — تصادفی نیست."),
+    ),
+  );
+}
+
+async function viewFal() {
+  const seedInput = el("input", { type: "text", placeholder: "نام شما (اختیاری، برای فال شخصی)", "aria-label": "بذر فال" });
+  const out = el("div");
+  const draw = async () => {
+    out.replaceChildren(el("div", { class: "card skeleton" }));
+    const seed = seedInput.value.trim();
+    const query = seed ? `?seed=${encodeURIComponent(seed)}` : "";
+    try {
+      const fal = await fetchJSON(`/v1/poetry/fal${query}`);
+      out.replaceChildren(
+        el("div", { class: "card" },
+          el("h2", {}, "فال حافظ"),
+          el("div", { class: "verse" }, fal.matla_fa || fal.poem.couplets[0]),
+          el("p", { class: "verse-note" }, `غزل ${faNumber(fal.poem.id)} — تفسیر سروایه`),
+          el("p", {}, fal.interpretation_fa),
+          el("p", { class: "hint" }, fal.closing_fa),
+        ),
+      );
+    } catch (error) {
+      out.replaceChildren(errorBox(error));
+    }
+  };
+  seedInput.addEventListener("keydown", (event) => { if (event.key === "Enter") draw(); });
+  view.replaceChildren(
+    el("div", { class: "card" },
+      el("h2", {}, "فال حافظ"),
+      el("p", { class: "muted" }, "برای هر روز جلالی یک غزل ثابت؛ با نام شما فال تکرارپذیرِ شخصی می‌شود."),
+      el("div", { class: "row" }, seedInput, el("button", { type: "button", onclick: draw }, "تقدیر کنید")),
+    ),
+    out,
+  );
+}
+
+async function viewSearch() {
+  const input = el("input", { type: "search", placeholder: "مثلاً: الا یا ایها الساقی", "aria-label": "جست‌وجوی متن شعر" });
+  const box = el("div");
+  const run = debounce(async () => {
+    const query = input.value.trim();
+    if (query.length < 2) { box.replaceChildren(); return; }
+    box.replaceChildren(el("div", { class: "card skeleton" }));
+    try {
+      const hits = await fetchJSON(`/v1/poetry/search?q=${encodeURIComponent(query)}&limit=5`);
+      box.replaceChildren(
+        ...hits.map((hit) => {
+          const card = el("div", { class: "card" },
+            el("div", { class: "verse" }, hit.hemistich),
+            el("p", { class: "verse-note" },
+              `غزل ${faNumber(hit.poem.id)} · بیت ${faNumber(hit.couplet_index + 1)}`),
+            el("button", { type: "button", class: "secondary" }, "نمایش کل غزل"),
+          );
+          card.querySelector("button").addEventListener("click", () => showGhazal(hit.poem.id, card));
+          return card;
+        }),
+      );
+    } catch (error) {
+      box.replaceChildren(errorBox(error));
+    }
+  }, 350);
+  input.addEventListener("input", run);
+  view.replaceChildren(
+    el("div", { class: "card" },
+      el("h2", {}, "جست‌وجو در دیوان حافظ"),
+      el("p", { class: "muted" }, "۴٬۱۹۲ بیت، با تحمل املایی و رسم‌الخط‌های مختلف."),
+      input,
+    ),
+    box,
+  );
+}
+
+async function showGhazal(number, anchor) {
+  anchor.replaceChildren(el("div", { class: "card skeleton" }));
+  try {
+    const poem = await fetchJSON(`/v1/poetry/ghazals/${number}`);
+    anchor.replaceChildren(
+      el("div", { class: "card" },
+        el("h2", {}, `غزل ${faNumber(poem.id)}`),
+        ...poem.couplets.map((couplet, index) =>
+          index === 0
+            ? el("div", { class: "verse" }, couplet)
+            : el("div", { class: "verse", style: "opacity:.85" }, couplet),
+        ),
+        el("button", { type: "button", class: "secondary" }, "بستن"),
+      ),
+    );
+    anchor.querySelector("button").addEventListener("click", () => viewSearch());
+  } catch (error) {
+    anchor.replaceChildren(errorBox(error));
+  }
+}
+
+async function viewCompare() {
+  const cityA = el("input", { type: "text", placeholder: "شهر اول", value: prefs.favorites[0] || "تهران" });
+  const cityB = el("input", { type: "text", placeholder: "شهر دوم", value: "شیراز" });
+  const out = el("div");
+  const run = async () => {
+    out.replaceChildren(el("div", { class: "card skeleton" }));
+    try {
+      const result = await fetchJSON(
+        `/v1/decisions/compare?a=${encodeURIComponent(cityA.value.trim())}&b=${encodeURIComponent(cityB.value.trim())}&activity=outdoor_exercise`);
+      const row = (title, value) => el("tr", {},
+        el("td", {}, title), el("td", {}, String(value)));
+      out.replaceChildren(
+        el("div", { class: "card" },
+          el("h2", {}, `مقایسه‌ی ${result.city_a.name_fa} و ${result.city_b.name_fa}`),
+          el("div", { class: "verdict-row" },
+            el("span", { class: "big", style: "color:var(--ok)" }, result.better_city_fa),
+            el("span", { class: "muted" }, `برای ${result.activity.label_fa}`),
+          ),
+          el("div", { class: "table-wrap" },
+            el("table", {},
+              el("tbody", {},
+                row("اختلاف دما (°C)", faNumber(result.temperature_delta_c)),
+                row("اختلاف شاخص AQI", faNumber(result.aqi_delta)),
+              ),
+            ),
+          ),
+          el("p", { class: "hint" }, "اختلاف‌ها از شهر اول تا شهر دوم‌اند؛ برآورد مدل Open-Meteo."),
+        ),
+      );
+    } catch (error) {
+      out.replaceChildren(errorBox(error));
+    }
+  };
+  view.replaceChildren(
+    el("div", { class: "card" },
+      el("h2", {}, "مقایسه‌ی دو شهر"),
+      el("div", { class: "row" }, cityA, cityB,
+        el("button", { type: "button", onclick: run }, "مقایسه")),
+    ),
+    out,
+  );
+}
+
+const GROUPS = [
+  ["none", "عموم مردم"],
+  ["respiratory", "بیماران تنفسی"],
+  ["cardiac", "بیماران قلبی"],
+  ["elderly", "سالمندان"],
+  ["children", "کودکان"],
+  ["pregnant", "زنان باردار"],
+];
+
+function viewSettings() {
+  const radios = el("div");
+  for (const [value, label] of GROUPS) {
+    const id = `group-${value}`;
+    const radio = el("input", { type: "radio", name: "group", id });
+    radio.checked = prefs.group === value;
+    radio.addEventListener("change", () => { prefs.group = value; savePrefs(); });
+    radios.append(el("div", { class: "row" }, radio, el("label", { for: id }, label)));
+  }
+  const installBtn = el("button", { type: "button", class: "secondary hidden" }, "نصب نسیم روی دستگاه");
+  let deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredPrompt = event;
+    installBtn.classList.remove("hidden");
+  });
+  installBtn.addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBtn.classList.add("hidden");
+  });
+  const favs = el("div");
+  if (prefs.favorites.length === 0) favs.append(el("p", { class: "muted" }, "هنوز شهری به علاقه‌مندی‌ها اضافه نشده است."));
+  for (const name of prefs.favorites) {
+    favs.append(el("div", { class: "row" },
+      el("span", {}, name),
+      el("button", { type: "button", class: "secondary", onclick: () => { toggleFavorite(name); viewSettings(); } }, "حذف"),
+    ));
+  }
+  view.replaceChildren(
+    el("div", { class: "card" },
+      el("h2", {}, "گروه حساس (برای توصیه‌ی کیفیت هوا)"),
+      radios,
+      el("p", { class: "hint" }, "ذخیره‌ی تنظیمات فقط روی همین دستگاه است (localStorage) — هیچ حسابی لازم نیست و چیزی به سرور فرستاده نمی‌شود."),
+    ),
+    el("div", { class: "card" }, el("h2", {}, "علاقه‌مندی‌ها"), favs),
+    el("div", { class: "card" }, el("h2", {}, "نصب"), installBtn),
+    el("div", { class: "card" }, el("h2", {}, "درباره"), el("div", { id: "about" }, "…")),
+  );
+  fetchJSON("/about").then((card) => {
+    const about = $("#about");
+    about.replaceChildren(
+      el("p", {}, `${card["نام"]} — نسخه ${card["نسخه"]}`),
+      el("p", { class: "muted" }, card["توضیح"]),
+    );
+  }).catch(() => {});
+}
+
+/* ---------- router ---------- */
+
+const ROUTES = {
+  "/": viewHome,
+  "/forecast": viewForecast,
+  "/brief": viewBrief,
+  "/fal": viewFal,
+  "/search": viewSearch,
+  "/compare": viewCompare,
+  "/settings": viewSettings,
+};
+
+function render() {
+  const path = location.hash.slice(1) || "/";
+  const handler = ROUTES[path] || viewHome;
+  for (const link of $("#nav").querySelectorAll("a")) {
+    link.classList.toggle("active", link.getAttribute("href") === `#${path}`);
+  }
+  handler().catch((error) => {
+    view.replaceChildren(
+      el("div", { class: "card" }, el("h2", {}, "خطا"), errorBox(error)),
+    );
+  });
+}
+
+window.addEventListener("hashchange", render);
+
+/* ---------- service worker ---------- */
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
+
+fetchJSON("/about").then((card) => { $("#ver").textContent = `نسخه ${card["نسخه"]}`; }).catch(() => {});
+
+applyTheme();
+render();

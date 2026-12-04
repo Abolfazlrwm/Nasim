@@ -20,7 +20,30 @@ uv run nasim-api
 ```
 
 Interactive OpenAPI docs live at `/docs`; `/healthz` is the liveness
-probe and `/` returns the service card in Persian.
+probe and `/about` returns the service card in Persian (at `/` the PWA
+is served; `NASIM_FRONTEND_DIR=""` runs headless and restores the
+JSON card at `/`).
+
+## Production hardening (v0.7.0)
+
+- **Rate limiting**: per-client sliding window (default 120 req/min,
+  `NASIM_RATE_LIMIT_MAX`; `0` disables). 429 responses are Persian with
+  `retry_after_s` and a `Retry-After` header. Set
+  `NASIM_TRUST_PROXY=true` behind a proxy that sets
+  `X-Forwarded-For`. `/healthz`, docs and static assets are exempt.
+- **Request correlation**: every response carries `X-Request-ID`
+  (echoed from the client if provided); every error body includes
+  `request_id`, and one structured log line is emitted per request
+  (JSON when `NASIM_ENVIRONMENT=prod`).
+- **Defensive headers + GZip**: `nosniff`, `DENY`, strict referrer
+  policy; compression above 1 KiB.
+- **Persian validation errors**: 422 bodies map each pydantic error to
+  `{"field", "message_fa", "msg_en"}` with Persian digits; unknown
+  routes/methods return Persian 404/405 with a `/docs` hint.
+- **Config**: `NASIM_CORS_ORIGINS` (default `*`), `NASIM_HOST`,
+  `NASIM_PORT`, `NASIM_LOG_LEVEL` — see
+  [ADR 0011](decisions/0011-pwa-hardening.md).
+
 
 ## The endpoints (16, all GET)
 

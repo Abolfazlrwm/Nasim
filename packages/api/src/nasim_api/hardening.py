@@ -1,0 +1,179 @@
+"""Production hardening: rate limiting, request IDs, structured logs.
+
+Three independent pieces, all dependency-free:
+
+- :class:`SlidingWindowRateLimiter` — in-memory, per-client, with
+  ``Retry-After`` reporting. Sized buckets are pruned on hit so the
+  store cannot grow without bound.
+- :func:`request_context` — a ``X-Request-ID`` middleware that also
+  emits one structured log line per request (JSON in prod, human in
+  dev). The request id is echoed in every error body for correlation.
+- :func:`install_security_headers` — small static headers on every
+  response.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import time
+import uuid
+from collections import defaultdict, deque
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+from starlette.requests import Request
+from starlette.responses import Response
+
+_logger = logging.getLogger("nasim_api")
+
+# Paths that never count against the rate limit and are never logged as
+# request lines: probes and the static PWA shell.
+_EXEMPT_PATHS = ("/healthz", "/docs", "/redoc", "/openapi.json", "/assets/")
+
+_PROD = "prod"
+
+
+class SlidingWindowRateLimiter:
+    """Per-key sliding-window limiter with bounded memory."""
+
+    def __init__(self, max_requests: int, window_seconds: float) -> None:
+        self.max_requests = max_requests
+        self.window_seconds = window_seconds
+        self._hits: dict[str, deque[float]] = defaultdict(deque)
+        # Hard cap so an attacker cannot grow the store with fake keys.
+        self._max_keys = 10_000
+
+    def hit(self, key: str, now: float | None = None) -> tuple[bool, float]:
+        """Record one hit; return ``(allowed, retry_after_seconds)``."""
+        if self.max_requests <= 0:
+            return True, 0.0
+        moment = time.monotonic() if now is None else now
+        bucket = self._hits[key]
+        self._prune(bucket, moment)
+        if len(bucket) >= self.max_requests:
+            retry_after = max(0.0, self.window_seconds - (moment - bucket[0]))
+            return False, retry_after
+        bucket.append(moment)
+        if len(self._hits) > self._max_keys:
+            self._drop_oldest_keys()
+        return True, 0.0
+
+    def _prune(self, bucket: deque[float], now: float) -> None:
+        horizon = now - self.window_seconds
+        while bucket and bucket[0] <= horizon:
+            bucket.popleft()
+
+    def _drop_oldest_keys(self) -> None:
+        oldest = sorted(self._hits.items(), key=lambda kv: kv[1][0] if kv[1] else 0.0)
+        for key, _ in oldest[: len(oldest) // 2]:
+            del self._hits[key]
+
+
+def client_ip(request: Request, *, trust_proxy: bool) -> str:
+    """The rate-limit key: the client IP, or the first proxy hop if trusted."""
+    if trust_proxy:
+        forwarded = request.headers.get("X-Forwarded-For")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def is_exempt(path: str) -> bool:
+    """Probes, docs and static assets bypass the limiter and log line."""
+    return path.startswith(_EXEMPT_PATHS)
+
+
+def request_context(
+    app: Any,
+    settings: Any,
+    limiter: SlidingWindowRateLimiter,
+) -> None:
+    """Install the request-ID + logging + rate-limit middleware."""
+
+    @app.middleware("http")
+    async def context_middleware(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        path = request.url.path
+        request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
+        request.state.request_id = request_id
+        started = time.perf_counter()
+
+        if not is_exempt(path) and limiter.max_requests > 0:
+            allowed, retry_after = limiter.hit(client_ip(request, trust_proxy=settings.trust_proxy))
+            if not allowed:
+                _log_request(request, request_id, 429, time.perf_counter() - started)
+                return _rate_limited_response(request_id, retry_after)
+
+        try:
+            response = await call_next(request)
+        except Exception:
+            _log_request(request, request_id, 500, time.perf_counter() - started)
+            raise
+        duration_ms = (time.perf_counter() - started) * 1000
+        _log_request(request, request_id, response.status_code, duration_ms / 1000)
+        response.headers["X-Request-ID"] = request_id
+        if not is_exempt(path):
+            response.headers["Server-Timing"] = f"app;dur={duration_ms:.1f}"
+        return response
+
+
+def _rate_limited_response(request_id: str, retry_after: float) -> Response:
+    seconds = max(1, round(retry_after))
+    return Response(
+        status_code=429,
+        headers={"Retry-After": str(seconds), "X-Request-ID": request_id},
+        content=json.dumps(
+            {
+                "detail": {
+                    "code": "rate_limited",
+                    "message_fa": "تعداد درخواست‌ها بیش از حد مجاز است؛ کمی صبر کنید.",
+                    "retry_after_s": seconds,
+                    "request_id": request_id,
+                }
+            },
+            ensure_ascii=False,
+        ),
+        media_type="application/json",
+    )
+
+
+def _log_request(request: Request, request_id: str, status: int, seconds: float) -> None:
+    if request.app.state.environment == _PROD:
+        _logger.info(
+            json.dumps(
+                {
+                    "event": "request",
+                    "method": request.method,
+                    "path": request.url.path,
+                    "status": status,
+                    "duration_ms": round(seconds * 1000, 1),
+                    "request_id": request_id,
+                },
+                ensure_ascii=False,
+            )
+        )
+    else:
+        _logger.info(
+            "%s %s -> %s (%.1f ms) [%s]",
+            request.method,
+            request.url.path,
+            status,
+            seconds * 1000,
+            request_id,
+        )
+
+
+def install_security_headers(app: Any) -> None:
+    """Static defensive headers on every response."""
+
+    @app.middleware("http")
+    async def headers_middleware(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        return response

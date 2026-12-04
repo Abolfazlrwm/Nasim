@@ -1,6 +1,6 @@
 [project]
 name = "nasim-api"
-version = "0.6.0"
+version = "0.7.0"
 description = "NASIM HTTP API: Persian cities, weather, air quality, decisions, Hafez poetry and the daily brief over FastAPI."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -8,6 +8,7 @@ dependencies = [
     "nasim-core>=0.4.0",
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",
+    "pydantic-settings>=2.6",
 ]
 license = { text = "MIT" }
 authors = [{ name = "Abolfazl Ranjbaran" }]

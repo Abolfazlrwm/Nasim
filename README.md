@@ -12,11 +12,13 @@ matched to the weather and mood. One core, several doors:
 3. a multi-user website (PWA) — Phase 2,
 4. later Windows/mobile wrappers around the PWA.
 
-> Status: **v0.6.0 — Phase 2 begins: the FastAPI HTTP service (16
-> read-only endpoints, Persian labels on the wire) on top of the
-> Phase-1 core, MCP server (16 tools), docs site and release
-> automation**. Roadmap: [CHANGELOG.md](CHANGELOG.md).
-> License: **MIT (fully open source)** — see [LICENSE](LICENSE).
+> Status: **v0.7.0 — Phase 2 complete: the FastAPI service now serves a
+> Persian PWA (offline-first, no accounts) and ships production
+> hardening (rate limiting, request IDs, defensive headers, Persian
+> validation errors)** on top of the Phase-1 core, MCP server (16
+> tools), docs site and release automation. Roadmap:
+> [CHANGELOG.md](CHANGELOG.md). License: **MIT (fully open source)** —
+> see [LICENSE](LICENSE).
 
 ## What's inside (v0.5.0)
 
@@ -62,7 +64,11 @@ matched to the weather and mood. One core, several doors:
 - **`nasim-api`** (`packages/api`) — the FastAPI HTTP service: **16 read-only
   endpoints** over cities, weather, air quality, decisions, poetry and the
   daily brief; Persian labels on the JSON wire (`{"value", "label_fa"}`),
-  Persian error bodies, OpenAPI at `/docs`, env-driven CORS, Dockerfile.
+  Persian error bodies (incl. per-field 422 translations), rate limiting,
+  request-ID logging, defensive headers, OpenAPI at `/docs`, a Dockerfile —
+  **and the Persian PWA served at `/`**: offline-first, RTL, light/dark,
+  seven views, build-free vanilla frontend, preferences in localStorage
+  only.
 - **`nasim-mcp`** (`packages/mcp`) — the MCP server on the official `mcp` SDK
   (2.x, MIT): **16 tools**, **2 prompts** and **4 resources** over stdio, with
   Persian descriptions and Persian-keyed outputs (see below).
@@ -126,7 +132,7 @@ print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
 | --- | --- | --- |
 | Lint + format | `uv run ruff check .` / `uv run ruff format --check .` | clean |
 | Types | `uv run mypy` (strict) | clean |
-| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov-fail-under=85` | 311 passing, 91 % coverage |
+| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov-fail-under=85` | 339 passing, 90 % coverage |
 | Dependency audit | `uv run pip-audit --skip-editable` | blocking in CI |
 
 Tests never call live services. Recorded fixtures plus `httpx.MockTransport`
@@ -160,7 +166,8 @@ CI runs on every push/PR (ruff, mypy, pytest with coverage, pip-audit).
 | v0.4.0 ✅ | MCP server: 14 tools + 2 prompts + resources over stdio for every MCP client |
 | v0.5.0 ✅ | `daily_brief`, `compare_cities`, docs site (MkDocs Material), release automation (Phase 1 complete) |
 | v0.6.0 ✅ | FastAPI service: 16 read-only endpoints, Persian labels on the wire, Dockerfile (Phase 2 begins) |
-| v0.7.0+ | Web PWA + auth (rest of Phase 2), alerts (Phase 3) |
+| v0.7.0 ✅ | Persian PWA (offline-first, localStorage-only prefs) + production hardening (Phase 2 complete) |
+| v0.8.0+ | Accounts + cloud sync (Supabase), edge rate limiting; alerts (Phase 3) |
 
 ## License
 

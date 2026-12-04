@@ -8,13 +8,12 @@ explainable — NASIM avoids opaque ML classifiers on purpose.
 
 from __future__ import annotations
 
-from enum import StrEnum
-
+from nasim.enums import FaLabeledEnum
 from nasim.poetry.models import Poem
 from nasim.text_fa import normalize_fa
 
 
-class Mood(StrEnum):
+class Mood(FaLabeledEnum):
     """Recurring themes of Hafez's ghazals (NASIM's editorial taxonomy)."""
 
     LOVE = "love"

@@ -5,6 +5,38 @@ All notable changes to NASIM are documented here. Format follows
 [SemVer](https://semver.org/). Releases are tagged in the repository; the
 project is fully open source (MIT) since v0.2.0.
 
+## [0.6.0] - 2026-12-04
+
+Sixth milestone — **Phase 2 begins**: the FastAPI HTTP service.
+
+### Added
+
+- **`nasim-api`** (`packages/api`) — read-only v1 HTTP API over all of
+  NASIM: 16 GET endpoints (cities search/lookup, weather, air quality +
+  group-aware advice, should-i / what-to-wear / compare, the daily
+  brief, fal / search / poem-of-the-day / ghazal / weather-poem, meta +
+  healthz) with interactive OpenAPI docs at `/docs`.
+- **Persian enums on the JSON wire** — core `StrEnum`s serialize as
+  ``{"value", "label_fa", ...}`` via the new `FaLabeledEnum` mixin
+  (validation and OpenAPI schemas unchanged); `Pollutant` stays a plain
+  code (dict key) and its label ships as the computed
+  `AirQuality.dominant_pollutant_fa`.
+- **Persian error bodies** — `{"detail": {code, message_fa, hint_fa}}`:
+  unknown city → 404 with a search hint, bad parameters → 400,
+  upstream failure → 502.
+- **CORS** via `NASIM_CORS_ORIGINS` (default `*`), console script
+  `nasim-api` (env-driven host/port) and a two-stage uv Dockerfile
+  (`--no-editable` install verified in an isolated venv).
+- ADR 0010 (FastAPI service design, why no auth/rate limiting before
+  the Supabase-backed v0.7.0) and the `HTTP API` docs page.
+
+### Changed
+
+- Workspace root depends on `nasim-api`; CI coverage gate covers all
+  three packages (`--cov=nasim_api`); test module basenames made unique
+  across packages (`api_fakes.py`, `test_poetry_routes.py`).
+- 311 offline tests (32 for the API), coverage 90.6 %.
+
 ## [0.5.0] - 2026-12-04
 
 Fifth milestone — **Phase 1 complete**: composition APIs, the docs

@@ -8,11 +8,10 @@ medical advice** — for personal decisions people should consult a doctor.
 
 from __future__ import annotations
 
-from enum import StrEnum
-
 from pydantic import BaseModel, Field
 
 from nasim.aqi.categories import AQICategory
+from nasim.enums import FaLabeledEnum
 
 DISCLAIMER_FA = (
     "این توصیه‌ها اطلاعات عمومی بر پایه‌ی برآورد مدل است و توصیه‌ی پزشکی "
@@ -20,7 +19,7 @@ DISCLAIMER_FA = (
 )
 
 
-class SensitiveGroup(StrEnum):
+class SensitiveGroup(FaLabeledEnum):
     """Groups that react to air pollution earlier or stronger."""
 
     NONE = "none"

@@ -11,10 +11,10 @@ user-facing output (v0.2.0 adds group-specific advice text).
 
 from __future__ import annotations
 
-from enum import StrEnum
+from nasim.enums import FaLabeledEnum
 
 
-class AQICategory(StrEnum):
+class AQICategory(FaLabeledEnum):
     """US EPA AQI categories with Persian labels."""
 
     GOOD = "good"

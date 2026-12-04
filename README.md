@@ -12,10 +12,10 @@ matched to the weather and mood. One core, several doors:
 3. a multi-user website (PWA) — Phase 2,
 4. later Windows/mobile wrappers around the PWA.
 
-> Status: **v0.5.0 — Phase 1 complete: core library (cities, weather,
-> AQI, decisions, Jalali calendar, Hafez poetry, daily-brief &
-> compare-cities APIs) + MCP server (16 tools, 2 prompts, resources) +
-> docs site + release automation**. Roadmap: [CHANGELOG.md](CHANGELOG.md).
+> Status: **v0.6.0 — Phase 2 begins: the FastAPI HTTP service (16
+> read-only endpoints, Persian labels on the wire) on top of the
+> Phase-1 core, MCP server (16 tools), docs site and release
+> automation**. Roadmap: [CHANGELOG.md](CHANGELOG.md).
 > License: **MIT (fully open source)** — see [LICENSE](LICENSE).
 
 ## What's inside (v0.5.0)
@@ -59,6 +59,10 @@ matched to the weather and mood. One core, several doors:
 - **`nasim.brief` / `compare_cities`** — composition APIs: the deterministic
   Persian morning card (`build_daily_brief` + `format_daily_brief_fa`) and the
   two-city comparison with a transparent verdict.
+- **`nasim-api`** (`packages/api`) — the FastAPI HTTP service: **16 read-only
+  endpoints** over cities, weather, air quality, decisions, poetry and the
+  daily brief; Persian labels on the JSON wire (`{"value", "label_fa"}`),
+  Persian error bodies, OpenAPI at `/docs`, env-driven CORS, Dockerfile.
 - **`nasim-mcp`** (`packages/mcp`) — the MCP server on the official `mcp` SDK
   (2.x, MIT): **16 tools**, **2 prompts** and **4 resources** over stdio, with
   Persian descriptions and Persian-keyed outputs (see below).
@@ -122,7 +126,7 @@ print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
 | --- | --- | --- |
 | Lint + format | `uv run ruff check .` / `uv run ruff format --check .` | clean |
 | Types | `uv run mypy` (strict) | clean |
-| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov-fail-under=85` | 274 passing, 90 % coverage |
+| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov-fail-under=85` | 311 passing, 91 % coverage |
 | Dependency audit | `uv run pip-audit --skip-editable` | blocking in CI |
 
 Tests never call live services. Recorded fixtures plus `httpx.MockTransport`
@@ -155,7 +159,8 @@ CI runs on every push/PR (ruff, mypy, pytest with coverage, pip-audit).
 | v0.3.0 ✅ | poetry: Hafez dataset (495 ghazals), fal, search, poem-of-the-day, weather→poem |
 | v0.4.0 ✅ | MCP server: 14 tools + 2 prompts + resources over stdio for every MCP client |
 | v0.5.0 ✅ | `daily_brief`, `compare_cities`, docs site (MkDocs Material), release automation (Phase 1 complete) |
-| v0.6.0+ | FastAPI + web PWA + auth (Phase 2), alerts (Phase 3) |
+| v0.6.0 ✅ | FastAPI service: 16 read-only endpoints, Persian labels on the wire, Dockerfile (Phase 2 begins) |
+| v0.7.0+ | Web PWA + auth (rest of Phase 2), alerts (Phase 3) |
 
 ## License
 

@@ -160,3 +160,85 @@ class TestGroupValidation:
         error = resp.json()["detail"]["errors"][0]
         assert error["field"] == "group"
         assert "گزینه‌های مجاز" in error["message_fa"]
+
+
+def _warm_tehran_app(*, wind: float = 8.0, aqi: int = 55) -> TestClient:
+    """Tehran at apparent 32 °C, calm by default, clean-ish air.
+
+    Calm under default thresholds (40 °C / 50 km/h / AQI 151) — so any
+    alert in the custom-threshold tests is caused by the override alone.
+    """
+    repo = _repo()
+    tehran = repo.get_by_name("تهران")
+    app = build_app_for_alerts(
+        MappingWeatherProvider(
+            {(tehran.lat, tehran.lon): {"temperature": 34.0, "weather_code": 0, "wind": wind}}
+        ),
+        MappingAirQualityProvider({(tehran.lat, tehran.lon): aqi}),
+    )
+    return TestClient(app)
+
+
+class TestCustomThresholds:
+    def test_defaults_report_not_custom(self) -> None:
+        resp = _warm_tehran_app().get("/v1/alerts/تهران")
+        body = resp.json()
+        assert body["thresholds_custom"] is False
+        assert body["count"] == 0
+
+    def test_lower_heat_threshold_fires_warning(self) -> None:
+        resp = _warm_tehran_app().get("/v1/alerts/تهران", params={"heat_c": 30})
+        body = resp.json()
+        assert body["thresholds_custom"] is True
+        assert body["count"] == 1
+        assert body["alerts"][0]["kind"]["value"] == "heat"
+
+    def test_lower_wind_threshold_fires_warning(self) -> None:
+        resp = _warm_tehran_app(wind=30.0).get("/v1/alerts/تهران", params={"wind_kmh": 25})
+        body = resp.json()
+        assert body["thresholds_custom"] is True
+        assert body["alerts"][0]["kind"]["value"] == "wind"
+
+    def test_lower_aqi_threshold_fires_air_alert(self) -> None:
+        resp = _warm_tehran_app(aqi=55).get("/v1/alerts/تهران", params={"aqi_min": 50})
+        assert resp.json()["alerts"][0]["kind"]["value"] == "air_quality"
+
+    def test_danger_tiers_not_dilutable(self) -> None:
+        """Custom heat=55 keeps the danger tier at 45 °C: 47 °C still danger."""
+        repo = _repo()
+        tehran = repo.get_by_name("تهران")
+        app = build_app_for_alerts(
+            MappingWeatherProvider(
+                {(tehran.lat, tehran.lon): {"temperature": 49.0, "weather_code": 0, "wind": 8.0}}
+            ),
+            MappingAirQualityProvider({(tehran.lat, tehran.lon): 42}),
+        )
+        resp = TestClient(app).get("/v1/alerts/تهران", params={"heat_c": 55})
+        assert resp.json()["alerts"][0]["severity"]["value"] == "danger"
+
+    def test_out_of_range_is_persian_422(self) -> None:
+        resp = _warm_tehran_app().get("/v1/alerts/تهران", params={"heat_c": 90})
+        assert resp.status_code == 422
+        error = resp.json()["detail"]["errors"][0]
+        assert error["field"] == "heat_c"
+        assert "message_fa" in error
+
+    def test_uv_and_rain_thresholds(self) -> None:
+        repo = _repo()
+        tehran = repo.get_by_name("تهران")
+        app = build_app_for_alerts(
+            MappingWeatherProvider(
+                {
+                    (tehran.lat, tehran.lon): {
+                        "temperature": 24.0,
+                        "weather_code": 0,
+                        "wind": 8.0,
+                        "precipitation": 30.0,
+                    }
+                }
+            ),
+            MappingAirQualityProvider({(tehran.lat, tehran.lon): 42}),
+        )
+        resp = TestClient(app).get("/v1/alerts/تهران", params={"rain_mm": 25, "uv_min": 5})
+        kinds = {alert["kind"]["value"] for alert in resp.json()["alerts"]}
+        assert kinds == {"heavy_rain"}

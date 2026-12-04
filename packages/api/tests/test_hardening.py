@@ -162,3 +162,31 @@ class TestPersianErrors:
             "کوچک‌تر یا مساوی ۱۶" in error["message_fa"]
             or "کوچک‌تر یا مساوی 16" in error["message_fa"]
         )
+
+
+class TestUpstreamErrors:
+    """Provider failures are upstream problems → Persian 502, not 500."""
+
+    def test_provider_error_is_persian_502(self) -> None:
+        from nasim_api.deps import air_quality_provider, weather_provider
+
+        from nasim.errors import ProviderDataError
+
+        class ExplodingProvider:
+            name = "fake"
+
+            def get_forecast(self, lat: float, lon: float, days: int = 1):
+                raise ProviderDataError("upstream 429")
+
+            def get_air_quality(self, lat: float, lon: float):
+                raise ProviderDataError("upstream 429")
+
+        app = build_app()
+        app.dependency_overrides[weather_provider] = lambda: ExplodingProvider()
+        app.dependency_overrides[air_quality_provider] = lambda: ExplodingProvider()
+        resp = TestClient(app).get("/v1/alerts/تهران")
+        assert resp.status_code == 502
+        body = resp.json()["detail"]
+        assert body["code"] == "upstream_error"
+        assert "Open-Meteo" in body["message_fa"]
+        assert body["request_id"]

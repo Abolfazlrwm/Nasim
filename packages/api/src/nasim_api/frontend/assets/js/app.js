@@ -53,6 +53,7 @@ const defaults = {
   lastProvince: null,
   notify: false,
   notifyLast: null,
+  alertThresholds: null, // null = server defaults; {heat_c, wind_kmh, uv_min, aqi_min}
 };
 
 let prefs;
@@ -213,9 +214,9 @@ async function viewHome() {
 async function renderCityCards(name, province) {
   const params = new URLSearchParams({ province: province || "" });
   const [weather, advice, alerts] = await Promise.all([
-    fetchJSON(`/v1/weather/${encodeURIComponent(name)}?days=1&${params}`),
+    fetchJSON(`/v1/weather/${encodeURIComponent(name)}?days=7&${params}`),
     fetchJSON(`/v1/air-advice/${encodeURIComponent(name)}?group=${prefs.group}&${params}`),
-    fetchJSON(`/v1/alerts/${encodeURIComponent(name)}?group=${prefs.group}&${params}`)
+    fetchJSON(`/v1/alerts/${encodeURIComponent(name)}?group=${prefs.group}&${params}&${alertQuery()}`)
       .catch(() => null), // older server without /v1/alerts — degrade quietly
   ]);
   const current = weather.current;
@@ -281,17 +282,107 @@ async function renderCityCards(name, province) {
     alertBanners(alerts),
     picker,
     el("div", { class: "grid" }, weatherCard, airCard),
+    forecastCard(weather.daily),
     favBtn,
     el("div", { class: "grid" }, decisionCard, wearCard),
   );
 }
 
-/* ---------- alerts (v0.8.0) ---------- */
+/* ---------- forecast strip + SVG chart (v0.9.0) ---------- */
+
+function faWeekday(isoDate) {
+  // Persian weekday from the browser's own calendar data — no library.
+  try {
+    return new Intl.DateTimeFormat("fa-IR", { weekday: "short" }).format(new Date(`${isoDate}T12:00`));
+  } catch {
+    return "";
+  }
+}
+
+function forecastCard(daily) {
+  if (!daily || daily.length === 0) return null;
+  const days = daily.slice(0, 7);
+  return el("div", { class: "card" },
+    el("h2", {}, "پیش‌بینی ۷ روز آینده"),
+    temperatureChart(days),
+    el("div", { class: "forecast-strip" },
+      ...days.map((day) =>
+        el("div", { class: "forecast-day" },
+          el("div", { class: "fw" }, faWeekday(day.date)),
+          el("div", { class: "fi" }, condIcon(day.condition)),
+          el("div", { class: "ft" }, `${faNumber(Math.round(day.temperature_max_c))}° / ${faNumber(Math.round(day.temperature_min_c))}°`),
+          day.precipitation_sum_mm > 0.4
+            ? el("div", { class: "fp" }, `💧 ${faNumber(day.precipitation_sum_mm)}mm`)
+            : el("div", { class: "fp muted" }, "—"),
+        ),
+      ),
+    ),
+    el("p", { class: "hint" }, "خط نارنجی بیشینه و خط خاکستری کمینه‌ی دمای هر روز است."),
+  );
+}
+
+function temperatureChart(days) {
+  const W = 330, H = 140, PAD = 24;
+  const temps = days.flatMap((d) => [d.temperature_max_c, d.temperature_min_c]);
+  const lo = Math.min(...temps) - 2;
+  const hi = Math.max(...temps) + 2;
+  const x = (i) => PAD + (i * (W - 2 * PAD)) / Math.max(days.length - 1, 1);
+  const y = (t) => H - PAD - ((t - lo) / Math.max(hi - lo, 1)) * (H - 2 * PAD);
+  const maxPts = days.map((d, i) => `${x(i)},${y(d.temperature_max_c)}`).join(" ");
+  const minPts = days.map((d, i) => `${x(i)},${y(d.temperature_min_c)}`).join(" ");
+  const areaPts = `${maxPts} ${[...days]
+    .map((d, j) => `${x(days.length - 1 - j)},${y(d.temperature_min_c)}`)
+    .join(" ")}`;
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "نمودار دمای بیشینه و کمینه‌ی هفت روز آینده");
+  const mk = (tag, attrs) => {
+    const node = document.createElementNS(svgNS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    svg.append(node);
+    return node;
+  };
+  mk("polygon", { points: areaPts, fill: "var(--warn)", opacity: 0.14 });
+  mk("polyline", { points: minPts, fill: "none", stroke: "var(--muted)", "stroke-width": 2 });
+  mk("polyline", { points: maxPts, fill: "none", stroke: "var(--warn)", "stroke-width": 2.5 });
+  days.forEach((d, i) => {
+    mk("circle", { cx: x(i), cy: y(d.temperature_max_c), r: 3, fill: "var(--warn)" });
+    const maxLabel = mk("text", {
+      x: x(i), y: y(d.temperature_max_c) - 8, "text-anchor": "middle", class: "chart-num",
+    });
+    maxLabel.textContent = faNumber(Math.round(d.temperature_max_c));
+    const minLabel = mk("text", {
+      x: x(i), y: y(d.temperature_min_c) + 15, "text-anchor": "middle", class: "chart-num chart-min",
+    });
+    minLabel.textContent = faNumber(Math.round(d.temperature_min_c));
+  });
+  return el("div", { class: "chart-wrap" }, svg);
+}
+
+/* ---------- alerts (v0.8.0; custom thresholds v0.9.0) ---------- */
+
+function alertQuery() {
+  // The user's saved thresholds as query params; empty string = defaults.
+  const limits = prefs.alertThresholds;
+  if (!limits) return "";
+  const parts = [];
+  for (const [key, value] of Object.entries(limits)) {
+    if (value !== null && value !== undefined && value !== "") {
+      parts.push(`${key}=${encodeURIComponent(value)}`);
+    }
+  }
+  return parts.join("&");
+}
 
 function alertBanners(alertsResponse) {
   if (!alertsResponse || !alertsResponse.alerts || alertsResponse.alerts.length === 0) {
     return null; // no banner at all when calm — silence is honest
   }
+  const note = alertsResponse.thresholds_custom
+    ? "آستانه‌های شما اعمال شده؛ روی برآورد مدل. هشدار رسمی هواشناسی نیست."
+    : "آستانه‌های عمومی روی برآورد مدل؛ هشدار رسمی هواشناسی نیست.";
   return el("section", { class: "alerts", "aria-label": "هشدارهای فعال" },
     ...alertsResponse.alerts.map((alert) =>
       el("div", { class: "alert-item", style: `border-inline-start:5px solid ${alert.severity.color_hex}` },
@@ -300,7 +391,7 @@ function alertBanners(alertsResponse) {
         el("div", {}, alert.message_fa),
       ),
     ),
-    el("p", { class: "hint" }, "آستانه‌های عمومی روی برآورد مدل؛ هشدار رسمی هواشناسی نیست."),
+    el("p", { class: "hint" }, note),
   );
 }
 
@@ -370,23 +461,8 @@ async function viewForecast() {
   const weather = await fetchJSON(
     `/v1/weather/${encodeURIComponent(prefs.lastCity)}?days=7&${params}`);
   view.replaceChildren(
-    el("div", { class: "card" },
-      el("h2", {}, `پیش‌بینی ۷ روزه — ${weather.province_fa}`),
-      el("div", { class: "days" },
-        ...weather.daily.map((day) =>
-          el("div", { class: "day" },
-            el("div", { class: "name" },
-              new Date(day.date).toLocaleDateString("fa-IR", { weekday: "short" })),
-            el("div", { class: "icon" }, condIcon(day.condition)),
-            el("div", {}, `${faNumber(Math.round(day.temperature_max_c))}° / ${faNumber(Math.round(day.temperature_min_c))}°`),
-            day.precipitation_probability_pct != null
-              ? el("div", { class: "range" }, `بارش ${faNumber(day.precipitation_probability_pct)}٪`)
-              : null,
-          ),
-        ),
-      ),
-      el("p", { class: "hint" }, "برآورد مدل Open-Meteo؛ برای تصمیم‌های حیاتی به منابع رسمی هم نگاه کنید."),
-    ),
+    el("h2", { class: "page-title" }, `پیش‌بینی — ${weather.province_fa}`),
+    forecastCard(weather.daily),
   );
 }
 
@@ -586,6 +662,7 @@ function viewSettings() {
       el("p", { class: "hint" }, "ذخیره‌ی تنظیمات فقط روی همین دستگاه است (localStorage) — هیچ حسابی لازم نیست و چیزی به سرور فرستاده نمی‌شود."),
     ),
     el("div", { class: "card" }, el("h2", {}, "علاقه‌مندی‌ها"), favs),
+    thresholdsCard(),
     notificationCard(),
     el("div", { class: "card" }, el("h2", {}, "نصب"), installBtn),
     el("div", { class: "card" }, el("h2", {}, "درباره"), el("div", { id: "about" }, "…")),
@@ -597,6 +674,66 @@ function viewSettings() {
       el("p", { class: "muted" }, card["توضیح"]),
     );
   }).catch(() => {});
+}
+
+const THRESHOLD_FIELDS = [
+  ["heat_c", "گرما (دمای احساسی، °C)", 30, 55, 40],
+  ["wind_kmh", "باد (km/h)", 20, 120, 50],
+  ["uv_min", "اشعه‌ی UV", 5, 14, 8],
+  ["aqi_min", "هوای ناسالم (AQI)", 50, 300, 151],
+];
+
+function thresholdsCard() {
+  const card = el("div", { class: "card" }, el("h2", {}, "آستانه‌های هشدار شما"));
+  const inputs = {};
+  const current = prefs.alertThresholds || {};
+  const rows = el("div", { class: "thresholds" });
+  for (const [key, label, min, max, fallback] of THRESHOLD_FIELDS) {
+    const input = el("input", {
+      type: "number",
+      min,
+      max,
+      inputmode: "numeric",
+      "aria-label": label,
+    });
+    input.value = current[key] ?? fallback;
+    input.addEventListener("change", () => {
+      const value = input.value === "" ? null : Number(input.value);
+      if (value !== null && (value < min || value > max)) {
+        input.classList.add("invalid");
+        return;
+      }
+      input.classList.remove("invalid");
+      inputs[key] = value;
+      applyThresholds();
+    });
+    inputs[key] = current[key] ?? fallback;
+    rows.append(
+      el("label", { class: "threshold-row" },
+        el("span", {}, label), input,
+      ),
+    );
+  }
+  const status = el("p", { class: "hint" }, "");
+  const applyThresholds = () => {
+    prefs.alertThresholds = Object.fromEntries(
+      THRESHOLD_FIELDS.map(([key]) => [key, inputs[key]]),
+    );
+    savePrefs();
+    status.textContent = "ذخیره شد — از دفعه‌ی بعد که خانه را باز می‌کنید اعمال می‌شود.";
+  };
+  const reset = el("button", { type: "button", class: "secondary" }, "بازگشت به پیش‌فرض‌ها");
+  reset.addEventListener("click", () => {
+    prefs.alertThresholds = null;
+    savePrefs();
+    viewSettings();
+  });
+  card.append(rows, reset, status);
+  card.append(
+    el("p", { class: "hint" },
+      "این مقادیر فقط آستانه‌ی «هشدار» را جابه‌جا می‌کنند؛ سطح «خطر» شواهدمحور ثابت می‌ماند و دست‌کاری نمی‌شود."),
+  );
+  return card;
 }
 
 function notificationCard() {

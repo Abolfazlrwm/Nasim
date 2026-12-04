@@ -5,6 +5,34 @@ All notable changes to NASIM are documented here. Format follows
 [SemVer](https://semver.org/). Releases are tagged in the repository; the
 project is fully open source (MIT) since v0.2.0.
 
+## [0.9.0] - 2026-12-04
+
+Ninth milestone — **PWA v2**: a hand-drawn forecast chart, custom
+alert thresholds, and an honest upstream-error surface. Accounts moved
+to v1.0.0 (no provisionable Supabase project in this environment yet).
+
+### Added
+
+- **Custom alert thresholds (api 0.9.0)**: `/v1/alerts/{name}` accepts
+  `heat_c` (30–55), `wind_kmh` (20–120), `uv_min` (5–14), `rain_mm`
+  (5–100) and `aqi_min` (50–300); they move only the caution/warning
+  tiers — danger tiers stay evidence-based and are not user-dilutable;
+  the response carries `thresholds_custom` for honest banner labeling.
+- **PWA forecast chart**: 7-day max/min temperature chart drawn as
+  plain SVG (no chart library, no CDN) with Persian-digit labels and
+  `Intl.DateTimeFormat("fa-IR")` weekday names; a 7-day strip under it;
+  the `/forecast` view reuses the same component.
+- **Threshold settings card**: «آستانه‌های هشدار شما» with range-validated
+  inputs and reset, persisted in localStorage only.
+- **Upstream honesty (hardening)**: `ProviderError` now maps to a
+  Persian **502 upstream_error** with the request id instead of a raw
+  500 — found by a live smoke test hitting Open-Meteo's 429.
+
+### Changed
+
+- 389 offline tests (78 api); SW cache bumped to shell-v3/data-v3;
+  roadmap: accounts + cloud sync (Supabase) + real web push → v1.0.0.
+
 ## [0.8.0] - 2026-12-04
 
 Eighth milestone — **alerts (Phase 3 begins)**: a pure threshold

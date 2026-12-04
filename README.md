@@ -6,18 +6,18 @@ NASIM is a Persian-first daily companion for people in Iran: weather, air
 quality (AQI), practical advice, plus Hafez fal (فال حافظ) and Persian poetry
 matched to the weather and mood. One core, several doors:
 
-1. a Python core library (this phase),
-2. an MCP server usable from any MCP client (Claude Desktop, Cursor, Cline,
-   Continue, Gemini CLI, local models) — next milestone,
+1. a Python core library,
+2. an **MCP server** usable from any MCP client (Claude Desktop, Cursor,
+   Cline, Continue, Gemini CLI, local models) — shipped in v0.4.0,
 3. a multi-user website (PWA) — Phase 2,
 4. later Windows/mobile wrappers around the PWA.
 
-> Status: **v0.3.0 — core + Persian text/calendar + advice & decision
-> engine + Hafez poetry (fal, search, poem-of-the-day, weather→poem)**.
-> Roadmap: [CHANGELOG.md](CHANGELOG.md). License: **MIT (fully open
-> source)** — see [LICENSE](LICENSE).
+> Status: **v0.4.0 — MCP server: 14 tools, 2 prompts and resources over
+> stdio, on top of the v0.3.0 core (cities, weather, AQI, decisions,
+> Jalali calendar, Hafez poetry)**. Roadmap: [CHANGELOG.md](CHANGELOG.md).
+> License: **MIT (fully open source)** — see [LICENSE](LICENSE).
 
-## What's inside (v0.3.0)
+## What's inside (v0.4.0)
 
 - **`nasim.cities`** — 211 Iranian cities (all 31 provinces) with Persian +
   English names, coordinates, populations (GeoNames, CC BY 4.0) and a fuzzy
@@ -55,6 +55,9 @@ matched to the weather and mood. One core, several doors:
   implementation (Redis/DB backends arrive with Phase 2).
 - **`nasim.errors`** — typed error hierarchy where every error carries a safe
   Persian `user_message_fa` for end users.
+- **`nasim-mcp`** (`packages/mcp`) — the MCP server on the official `mcp` SDK
+  (2.x, MIT): **14 tools**, **2 prompts** and **4 resources** over stdio, with
+  Persian descriptions and Persian-keyed outputs (see below).
 
 ## Quickstart
 
@@ -66,6 +69,29 @@ cd nasim
 uv sync                # one-command setup (workspace + dev tools)
 uv run pytest          # one-command test
 ```
+
+## Use it from any MCP client
+
+Add NASIM to Claude Desktop / Cursor / Cline (`claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "nasim": {
+      "command": "uv",
+      "args": ["--directory", "/absolute/path/to/Nasim", "run", "nasim-mcp"]
+    }
+  }
+}
+```
+
+Then ask in Persian: «فال امروز من چیه؟» / «الان تو رشت ورزش بکنم؟» /
+«کیفیت هوای اهواز چطوره؟» — the server exposes `search_cities`,
+`get_weather`, `get_air_quality`, `get_air_advice`, `should_i`,
+`what_to_wear`, `fal_hafez`, `search_poems`, `poem_of_the_day`,
+`weather_poem`, `get_poem`, `to_jalali`, `to_gregorian` plus the
+`daily_brief` and `fal_reading` prompts and the `nasim://poetry/ghazal/{number}`
+resource. Details and the remote-uvx config: [packages/mcp/README.md](packages/mcp/README.md).
 
 A first look at the library:
 
@@ -90,8 +116,8 @@ print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
 | --- | --- | --- |
 | Lint + format | `uv run ruff check .` / `uv run ruff format --check .` | clean |
 | Types | `uv run mypy` (strict) | clean |
-| Tests | `uv run pytest --cov=nasim --cov-fail-under=85` | 82 passing, 97 % coverage |
-| Dependency audit | `uv run pip-audit --skip-editable` | advisory in CI |
+| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov-fail-under=85` | 247 passing, 89 % coverage |
+| Dependency audit | `uv run pip-audit --skip-editable` | blocking in CI |
 
 Tests never call live services. Recorded fixtures plus `httpx.MockTransport`
 cover all provider behavior; live Open-Meteo checks exist but are opt-in:
@@ -121,7 +147,7 @@ CI runs on every push/PR (ruff, mypy, pytest with coverage, pip-audit).
 | v0.1.0 ✅ | scaffold + CI + cities + weather & AQI (Open-Meteo) |
 | v0.2.0 ✅ | fully open source (MIT) · `text_fa`, `calendar_fa` (Jalali), AQI advice, decision engine (`should_i`, `what_to_wear`) |
 | v0.3.0 ✅ | poetry: Hafez dataset (495 ghazals), fal, search, poem-of-the-day, weather→poem |
-| v0.4.0 | MCP server with all Phase-1 tools, prompts, resources |
+| v0.4.0 ✅ | MCP server: 14 tools + 2 prompts + resources over stdio for every MCP client |
 | v0.5.0 | `daily_brief`, `compare_cities`, full docs, packaging/PyPI (Phase 1 complete) |
 | v0.6.0+ | FastAPI + web PWA + auth (Phase 2), alerts (Phase 3) |
 

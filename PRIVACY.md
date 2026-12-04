@@ -13,6 +13,19 @@ readable by end users; the strict engineering rules are below.
 - City coordinates are numeric and city-scale (not your GPS location).
   NASIM never accesses device location.
 
+## What the MCP server (v0.4.0) does
+
+- `nasim-mcp` runs **locally on your machine** as a subprocess of your MCP
+  client (Claude Desktop, Cursor, ...). It keeps no session history, no
+  fal log, no identifiers — only short-lived in-memory TTL caches of
+  weather/AQI responses.
+- The only outbound network calls are the Open-Meteo weather/air-quality
+  requests a tool triggers (city-scale coordinates, no identity), exactly
+  like the library. The bundled Hafez texts, city list and all offline
+  tools never touch the network.
+- What your MCP client records of the conversations is governed by that
+  client's own privacy policy, not by NASIM.
+
 ## What later phases will store (and the rules they follow)
 
 When accounts arrive (Phase 2, Supabase Postgres + Auth):

@@ -6,6 +6,7 @@ station reading. Outputs always carry that disclaimer.
 """
 
 from nasim.aqi.advice import AQIAdvice, SensitiveGroup, get_advice
+from nasim.aqi.base import AirQualityProvider
 from nasim.aqi.categories import AQICategory, category_for_aqi
 from nasim.aqi.models import AirQuality, Pollutant
 
@@ -13,6 +14,7 @@ __all__ = [
     "AQIAdvice",
     "AQICategory",
     "AirQuality",
+    "AirQualityProvider",
     "Pollutant",
     "SensitiveGroup",
     "category_for_aqi",

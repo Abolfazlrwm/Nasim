@@ -1,0 +1,56 @@
+name: Release
+
+# On a version tag: build sdists+wheels for both packages, create the
+# GitHub release with the artifacts attached, and (opt-in via the
+# ENABLE_PYPI_PUBLISH repository variable + configured PyPI trusted
+# publisher, see ADR 0009) publish to PyPI.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & GitHub release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Build sdists and wheels
+        run: uv build --all-packages
+
+      - name: Upload distributions artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: distributions
+          path: dist/
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "NASIM $GITHUB_REF_NAME" --notes "See CHANGELOG.md for the full notes."
+
+  publish-pypi:
+    name: Publish to PyPI (opt-in)
+    needs: release
+    if: vars.ENABLE_PYPI_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write  # trusted publishing (no API token stored)
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: distributions
+          path: dist
+
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@release/v1

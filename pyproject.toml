@@ -1,6 +1,6 @@
 [project]
 name = "nasim"
-version = "0.1.0"
+version = "0.5.0"
 description = "NASIM (نسیم) — Persian weather, air quality & Hafez — for people and AI."
 requires-python = ">=3.11"
 dependencies = ["nasim-core", "nasim-mcp"]
@@ -16,6 +16,9 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "pip-audit>=2.7",
+]
+docs = [
+    "mkdocs-material>=9.5",
 ]
 
 [tool.uv]

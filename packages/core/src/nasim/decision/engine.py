@@ -9,27 +9,8 @@ be tuned in the open (tests pin the current behavior).
 from __future__ import annotations
 
 from nasim.decision.models import Activity, Recommendation, Verdict
-from nasim.weather.models import WeatherCondition, WeatherForecast
-
-_WET_CONDITIONS = {
-    WeatherCondition.DRIZZLE,
-    WeatherCondition.FREEZING_DRIZZLE,
-    WeatherCondition.RAIN,
-    WeatherCondition.FREEZING_RAIN,
-    WeatherCondition.SNOW,
-    WeatherCondition.SNOW_GRAINS,
-    WeatherCondition.RAIN_SHOWERS,
-    WeatherCondition.SNOW_SHOWERS,
-    WeatherCondition.THUNDERSTORM,
-    WeatherCondition.THUNDERSTORM_HAIL,
-}
-
-_STORM_CONDITIONS = {
-    WeatherCondition.THUNDERSTORM,
-    WeatherCondition.THUNDERSTORM_HAIL,
-    WeatherCondition.FREEZING_RAIN,
-    WeatherCondition.FREEZING_DRIZZLE,
-}
+from nasim.decision.rules import STORM_CONDITIONS, WET_CONDITIONS
+from nasim.weather.models import WeatherForecast
 
 
 def should_i(forecast: WeatherForecast, activity: Activity) -> Recommendation:
@@ -37,8 +18,8 @@ def should_i(forecast: WeatherForecast, activity: Activity) -> Recommendation:
     current = forecast.current
     today = forecast.daily[0] if forecast.daily else None
 
-    wet_now = current.condition in _WET_CONDITIONS or current.precipitation_mm > 0.0
-    storm_now = current.condition in _STORM_CONDITIONS
+    wet_now = current.condition in WET_CONDITIONS or current.precipitation_mm > 0.0
+    storm_now = current.condition in STORM_CONDITIONS
     precip_today = today.precipitation_sum_mm if today else 0.0
     pop_today = today.precipitation_probability_pct if today else None
     temp = current.temperature_c
@@ -197,7 +178,7 @@ def what_to_wear(forecast: WeatherForecast) -> list[str]:
     feels = current.apparent_temperature_c
     wind = current.wind_kmh
     uv = today.uv_index_max if today else None
-    wet = current.condition in _WET_CONDITIONS or (
+    wet = current.condition in WET_CONDITIONS or (
         today is not None
         and (today.precipitation_sum_mm > 0.0 or (today.precipitation_probability_pct or 0) >= 50)
     )

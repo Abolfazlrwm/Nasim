@@ -845,7 +845,7 @@ dev = [
 
 [[package]]
 name = "nasim-core"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/core" }
 dependencies = [
     { name = "httpx" },

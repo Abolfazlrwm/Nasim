@@ -3,10 +3,11 @@ name = "nasim"
 version = "0.1.0"
 description = "NASIM (نسیم) — Persian weather, air quality & Hafez — for people and AI."
 requires-python = ">=3.11"
-dependencies = ["nasim-core"]
+dependencies = ["nasim-core", "nasim-mcp"]
 
 [tool.uv.sources]
 nasim-core = { workspace = true }
+nasim-mcp = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -40,11 +41,19 @@ known-first-party = ["nasim"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
-files = ["packages/core/src"]
+files = ["packages/core/src", "packages/mcp/src"]
 plugins = ["pydantic.mypy"]
 
+# The official `mcp` SDK (2.x) ships without a py.typed marker, so every
+# @server.tool / @server.prompt / @server.resource decorator resolves to
+# `Any`. Registration happens through these decorators by design; the
+# decorated functions themselves stay fully annotated.
+[[tool.mypy.overrides]]
+module = "nasim_mcp.*"
+disallow_untyped_decorators = false
+
 [tool.pytest.ini_options]
-testpaths = ["packages/core/tests"]
+testpaths = ["packages/core/tests", "packages/mcp/tests"]
 # Live-service checks are opt-in: run with `pytest -m integration`.
 addopts = "-m 'not integration'"
 markers = [

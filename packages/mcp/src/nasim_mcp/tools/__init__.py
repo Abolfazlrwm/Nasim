@@ -1,0 +1,18 @@
+"""Tool registration for the NASIM MCP server."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from nasim_mcp.tools import calendar, cities, conditions, decision, poetry
+
+if TYPE_CHECKING:
+    from mcp.server.mcpserver import MCPServer
+
+_ALL_MODULES = (cities, conditions, decision, poetry, calendar)
+
+
+def register_all(server: MCPServer) -> None:
+    """Register every tool module onto the server."""
+    for module in _ALL_MODULES:
+        module.register(server)

@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   core:
-    name: core (ruff + mypy + pytest)
+    name: core+mcp (ruff + mypy + pytest)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,11 +35,9 @@ jobs:
         run: uv run mypy
 
       - name: Pytest with coverage gate
-        run: uv run pytest --cov=nasim --cov-report=term-missing --cov-fail-under=85
+        run: uv run pytest --cov=nasim --cov=nasim_mcp --cov-report=term-missing --cov-fail-under=85
 
-      - name: Dependency audit (advisory)
-        # Non-blocking while the project is private: reported advisories in
-        # dev-only or transitive deps shouldn't fail every build. Flip to
-        # blocking before any public release.
-        continue-on-error: true
+      - name: Dependency audit
+        # Blocking since the repository is public (v0.2.0+): known
+        # advisories in runtime or dev dependencies must fail the build.
         run: uv run pip-audit --skip-editable

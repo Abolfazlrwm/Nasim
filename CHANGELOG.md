@@ -5,6 +5,46 @@ All notable changes to NASIM are documented here. Format follows
 [SemVer](https://semver.org/). Releases are tagged in the repository; the
 project is fully open source (MIT) since v0.2.0.
 
+## [0.4.0] - 2026-12-04
+
+Fourth milestone of Phase 1: the **MCP server** — every Phase-1
+capability, usable from Claude Desktop, Cursor, Cline, Continue, Gemini
+CLI and any other MCP client.
+
+### Added
+
+- **`nasim-mcp`** workspace package (`packages/mcp`) on the official
+  `mcp` SDK 2.x (MIT): stdio transport, entry point `nasim-mcp`
+  (`python -m nasim_mcp.server` also works).
+- **14 tools** (Persian descriptions and Persian-keyed outputs):
+  - cities: `search_cities` (typo/orthography-tolerant), `get_city`
+  - weather & air: `get_weather` (current + up to 16 days, Jalali dates),
+    `get_air_quality` (US-EPA, EPA palette, dominant pollutant, honest
+    model-estimate warning), `get_air_advice` (group-specific, with the
+    medical disclaimer)
+  - decisions: `should_i` (three-level verdict + reasons), `what_to_wear`
+  - poetry: `fal_hafez` (deterministic + personal seed), `search_poems`
+    (orthography-insensitive), `poem_of_the_day`, `weather_poem`,
+    `get_poem` (full ghazal text)
+  - calendar: `to_jalali`, `to_gregorian` (with round-trip validation of
+    over-length Jalali dates)
+- **2 prompts**: `daily_brief(city)`, `fal_reading(seed?)` — Persian
+  workflows for the client LLM.
+- **Resources**: `nasim://about`, `nasim://cities/attribution`,
+  `nasim://poetry/dataset-info` and the `nasim://poetry/ghazal/{number}`
+  template (any of the 495 ghazals).
+- Server `instructions` teach clients the intended flow (resolve city →
+  call tools → keep disclaimers).
+- ADR 0008: SDK 2.x choice, stdio-only, decorator registration with
+  `*_impl` testability, documented strict-mypy override for the
+  SDK's missing py.typed.
+
+### Changed
+
+- CI: coverage gate now measures `nasim` **and** `nasim_mcp`; dependency
+  audit flipped to blocking (the repository is public since v0.2.0).
+- 247 offline tests (219 core + 28 mcp), coverage 89%.
+
 ## [0.3.0] - 2026-12-04
 
 Third milestone of Phase 1: Hafez poetry — dataset, search, fal, poem of

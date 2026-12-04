@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="نسیم — آب‌وهوا و کیفیت هوای شهرهای ایران به فارسی، توصیه‌های تصمیم، بریف صبحگاهی و فال حافظ">
+  <meta name="theme-color" content="#1e3a8a">
+  <title>نسیم — آب‌وهوا و حافظ</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/assets/icons/favicon.svg">
+  <link rel="apple-touch-icon" href="/assets/icons/icon-192.png">
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/">
+      <svg viewBox="0 0 64 64" width="28" height="28" aria-hidden="true">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1e3a8a"/><stop offset="1" stop-color="#0ea5e9"/>
+        </linearGradient></defs>
+        <rect width="64" height="64" rx="14" fill="url(#lg)"/>
+        <g stroke="#fff" stroke-width="5.5" stroke-linecap="round">
+          <path d="M14 21h34"/><path d="M14 32h26"/><path d="M14 43h18"/>
+          <circle cx="45" cy="43" r="3" fill="#fff" stroke="none"/>
+        </g>
+      </svg>
+      <span>نسیم</span>
+    </a>
+    <nav id="nav" aria-label="ناوبری اصلی">
+      <a href="#/">خانه</a>
+      <a href="#/forecast">پیش‌بینی</a>
+      <a href="#/brief">بریف صبحگاهی</a>
+      <a href="#/fal">فال حافظ</a>
+      <a href="#/search">جست‌وجوی شعر</a>
+      <a href="#/compare">مقایسه</a>
+      <a href="#/settings">تنظیمات</a>
+    </nav>
+    <button id="theme-toggle" type="button" aria-label="تغییر پوسته">🌙</button>
+  </header>
+
+  <main id="view" aria-live="polite"></main>
+
+  <div id="banner" class="banner hidden" role="status"></div>
+
+  <footer>
+    <p>NASIM — نسیم · داده‌ها: Open-Meteo (برآورد مدل، نه ایستگاه زمینی) · شعر حافظ: مالکیت عموم</p>
+    <p><a href="/docs" target="_blank" rel="noopener">مستندات API</a> ·
+      <a href="https://github.com/Abolfazlrwm/Nasim/blob/main/PRIVACY.md" target="_blank" rel="noopener">حریم خصوصی</a> ·
+      <span id="ver"></span></p>
+  </footer>
+
+  <script src="/assets/js/app.js" defer></script>
+</body>
+</html>

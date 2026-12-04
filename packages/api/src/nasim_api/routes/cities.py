@@ -13,7 +13,7 @@ from nasim_api.deps import city_repository
 router = APIRouter(prefix="/v1/cities", tags=["cities"])
 
 
-@router.get("")
+@router.get("", operation_id="v1_search_cities")
 def search_cities(
     repo: Annotated[CityRepository, Depends(city_repository)],
     q: Annotated[
@@ -25,7 +25,7 @@ def search_cities(
     return repo.search(q, limit)
 
 
-@router.get("/{name}")
+@router.get("/{name}", operation_id="v1_get_city")
 def get_city(
     repo: Annotated[CityRepository, Depends(city_repository)],
     name: Annotated[str, Path(description="نام دقیق شهر")],

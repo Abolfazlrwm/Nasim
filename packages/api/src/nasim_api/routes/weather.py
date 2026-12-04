@@ -14,7 +14,7 @@ from nasim_api.deps import city_repository, weather_provider
 router = APIRouter(prefix="/v1/weather", tags=["weather"])
 
 
-@router.get("/{name}")
+@router.get("/{name}", operation_id="v1_get_weather")
 def get_weather(
     city_repo: Annotated[CityRepository, Depends(city_repository)],
     weather: Annotated[WeatherProvider, Depends(weather_provider)],

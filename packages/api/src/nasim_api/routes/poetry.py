@@ -36,7 +36,7 @@ def _parse_day(day: str | None) -> date | None:
         raise ValueError(f"قالب تاریخ نامعتبر است: «{day}»؛ از YYYY-MM-DD استفاده کنید.") from error
 
 
-@router.get("/fal")
+@router.get("/fal", operation_id="v1_poetry_fal")
 def get_fal(
     poetry: Annotated[PoetryRepository, Depends(poetry_repository)],
     seed: Annotated[str | None, Query(description="بذر شخصی برای فال تکرارپذیر")] = None,
@@ -46,7 +46,7 @@ def get_fal(
     return fal_hafez(poetry, seed=seed, day=_parse_day(day))
 
 
-@router.get("/search")
+@router.get("/search", operation_id="v1_poetry_search")
 def search(
     poetry: Annotated[PoetryRepository, Depends(poetry_repository)],
     q: Annotated[str, Query(min_length=2, max_length=120, description="متن جست‌وجو")],
@@ -56,7 +56,7 @@ def search(
     return search_poems(poetry, q, limit)
 
 
-@router.get("/poem-of-the-day")
+@router.get("/poem-of-the-day", operation_id="v1_poem_of_the_day")
 def potd(
     poetry: Annotated[PoetryRepository, Depends(poetry_repository)],
     day: Annotated[str | None, Query(description="تاریخ میلادی YYYY-MM-DD")] = None,
@@ -65,7 +65,7 @@ def potd(
     return poem_of_the_day(poetry, day=_parse_day(day))
 
 
-@router.get("/ghazals/{number}")
+@router.get("/ghazals/{number}", operation_id="v1_get_ghazal")
 def ghazal(
     poetry: Annotated[PoetryRepository, Depends(poetry_repository)],
     number: Annotated[int, Path(ge=1, description="شماره‌ی غزل (۱ تا ۴۹۵)")],
@@ -74,7 +74,7 @@ def ghazal(
     return poetry.get(number)
 
 
-@router.get("/weather-poem/{name}")
+@router.get("/weather-poem/{name}", operation_id="v1_weather_poem")
 def weather_match(
     city_repo: Annotated[CityRepository, Depends(city_repository)],
     weather: Annotated[WeatherProvider, Depends(weather_provider)],

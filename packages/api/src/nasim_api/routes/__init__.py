@@ -17,10 +17,11 @@ from nasim_api.routes import (
 if TYPE_CHECKING:
     from fastapi import FastAPI
 
-_ALL_MODULES = (meta, cities, weather, air_quality, decisions, brief, poetry)
+_ALL_MODULES = (cities, weather, air_quality, decisions, brief, poetry)
 
 
-def register_routes(app: FastAPI) -> None:
-    """Include every router onto the app."""
+def register_routes(app: FastAPI, card_at_root: bool) -> None:
+    """Include every router; ``card_at_root`` applies to the meta router."""
+    meta.register_meta(app, card_at_root=card_at_root)
     for module in _ALL_MODULES:
         app.include_router(module.router)

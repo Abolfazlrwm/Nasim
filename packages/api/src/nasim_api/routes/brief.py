@@ -30,7 +30,7 @@ class DailyBriefResponse(BaseModel):
     text_fa: str | None = None
 
 
-@router.get("/{name}")
+@router.get("/{name}", operation_id="v1_daily_brief")
 def get_daily_brief(
     city_repo: Annotated[CityRepository, Depends(city_repository)],
     weather: Annotated[WeatherProvider, Depends(weather_provider)],

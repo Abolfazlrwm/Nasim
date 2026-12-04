@@ -1,39 +1,58 @@
-"""App factory: CORS, error handlers, routers and OpenAPI metadata.
+"""App factory: config, hardening, error handlers, routers, PWA and docs.
 
-``build_app`` is pure composition — tests inject fakes through FastAPI's
-``dependency_overrides`` and production uses the Open-Meteo singletons
-from :mod:`nasim_api.deps`.
+``build_app`` is pure composition — tests inject :class:`Settings` and
+fake providers (through FastAPI's ``dependency_overrides``); production
+uses the Open-Meteo singletons from :mod:`nasim_api.deps` and the env
+via :class:`nasim_api.config.Settings`.
 """
 
 from __future__ import annotations
 
+import logging
 import os
-from collections.abc import Sequence
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.staticfiles import StaticFiles
 
 import nasim_api
+from nasim_api.config import Settings
 from nasim_api.errors import register_exception_handlers
+from nasim_api.hardening import (
+    SlidingWindowRateLimiter,
+    install_security_headers,
+    request_context,
+)
 from nasim_api.routes import register_routes
 
-_DESCRIPTION = """NASIM (نسیم) HTTP API — Persian weather, air quality & Hafez.
+_DESCRIPTION = """NASIM (نسیم) HTTP API + PWA — Persian weather, air quality & Hafez.
 
 فارسی‌محور: توضیح‌ها فارسی، مقادیر فارسی، خطاها با پیام فارسی و برچسب‌های صداقت
 («برآورد مدل، نه ایستگاه زمینی»).
 
 **داده‌ها**: شهرها (GeoNames، CC BY 4.0) · آب‌وهوا و کیفیت هوا (Open-Meteo، رایگان و بدون کلید) ·
 شعر حافظ (متن‌های مالکیت عموم). مجوز کد: MIT.
+
+سرویس شامل محافظت‌های production است: rate limiting (درخواست‌های هر کلاینت با
+``Retry-After``)، شناسه‌ی درخواست (``X-Request-ID``) در لاگ‌ها و پیام‌های خطا،
+GZip و هدرهای امنیتی. پیکربندی با متغیرهای محیطی ``NASIM_``.
 """
 
 
-def _cors_origins_from_env() -> list[str]:
-    raw = os.getenv("NASIM_CORS_ORIGINS", "*")
-    return [origin.strip() for origin in raw.split(",") if origin.strip()]
+def _configure_logging(settings: Settings) -> None:
+    logging.basicConfig(
+        level=settings.log_level.upper(),
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
 
 
-def build_app(cors_origins: Sequence[str] | None = None) -> FastAPI:
-    """Build the FastAPI app; ``cors_origins`` defaults to the env var."""
+def build_app(settings: Settings | None = None) -> FastAPI:
+    """Build the FastAPI app from :class:`Settings` (or the environment)."""
+    settings = settings or Settings()
+    _configure_logging(settings)
+    frontend_dir = settings.resolved_frontend_dir()
+
     app = FastAPI(
         title="NASIM API",
         version=nasim_api.__version__,
@@ -46,6 +65,7 @@ def build_app(cors_origins: Sequence[str] | None = None) -> FastAPI:
             "name": "MIT",
             "url": "https://github.com/Abolfazlrwm/Nasim/blob/main/LICENSE",
         },
+        terms_of_service="https://github.com/Abolfazlrwm/Nasim/blob/main/PRIVACY.md",
         openapi_tags=[
             {"name": "meta", "description": "اطلاعات سرویس و سلامت"},
             {"name": "cities", "description": "جست‌وجوی فازی و دریافت شهرها"},
@@ -56,18 +76,31 @@ def build_app(cors_origins: Sequence[str] | None = None) -> FastAPI:
             {"name": "poetry", "description": "فال حافظ، جست‌وجو و شعر روز"},
         ],
     )
+    app.state.environment = settings.environment
+    app.state.settings = settings
 
-    origins = list(cors_origins) if cors_origins is not None else _cors_origins_from_env()
-    if origins:
-        app.add_middleware(
-            CORSMiddleware,
-            allow_origins=origins,
-            allow_methods=["GET", "OPTIONS"],
-            allow_headers=["*"],
-        )
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_methods=["GET", "OPTIONS"],
+        allow_headers=["*"],
+    )
 
     register_exception_handlers(app)
-    register_routes(app)
+    register_routes(app, card_at_root=frontend_dir is None)
+    install_security_headers(app)
+    request_context(
+        app,
+        settings,
+        SlidingWindowRateLimiter(settings.rate_limit_max, settings.rate_limit_window_s),
+    )
+
+    if frontend_dir is not None:
+        # Mounted last: it only receives paths no router claimed. The
+        # service card is reachable at /about.
+        app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="pwa")
+
     return app
 
 

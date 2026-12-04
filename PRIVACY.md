@@ -13,7 +13,7 @@ readable by end users; the strict engineering rules are below.
 - City coordinates are numeric and city-scale (not your GPS location).
   NASIM never accesses device location.
 
-## What the HTTP service + PWA (v0.7.0) do
+## What the HTTP service + PWA (v0.7.0+, alerts in v0.8.0) do
 
 - The API is **read-only and accountless**: it has no user table, no
   login, no usage history. Nothing you do in the web app is stored on
@@ -26,6 +26,11 @@ readable by end users; the strict engineering rules are below.
   self-hosted (Vazirmatn, OFL license included).
 - Server logs contain request ids, paths, status codes and durations —
   never user identifiers (there are none to log).
+- **Alert notifications (v0.8.0)** are browser-native and client-side
+  only: the permission lives with your browser, the "already notified
+  today" stamp lives in localStorage, and nothing is registered or
+  stored on any server. Notifications fire only while the app is open;
+  there is no push subscription and no alert history.
 
 ## What the MCP server (v0.4.0) does
 

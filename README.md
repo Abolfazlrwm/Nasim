@@ -12,11 +12,11 @@ matched to the weather and mood. One core, several doors:
 3. a multi-user website (PWA) — Phase 2,
 4. later Windows/mobile wrappers around the PWA.
 
-> Status: **v0.7.0 — Phase 2 complete: the FastAPI service now serves a
-> Persian PWA (offline-first, no accounts) and ships production
-> hardening (rate limiting, request IDs, defensive headers, Persian
-> validation errors)** on top of the Phase-1 core, MCP server (16
-> tools), docs site and release automation. Roadmap:
+> Status: **v0.8.0 — Phase 3 begins: Persian alerts (heat, cold, wind,
+> UV, rain, storms, air quality) from a pure threshold engine, served
+> through the API (17 endpoints), MCP (17 tools) and the PWA** — on
+> top of the Phase-1 core, the hardened FastAPI service with its
+> Persian PWA, docs site and release automation. Roadmap:
 > [CHANGELOG.md](CHANGELOG.md). License: **MIT (fully open source)** —
 > see [LICENSE](LICENSE).
 
@@ -61,8 +61,8 @@ matched to the weather and mood. One core, several doors:
 - **`nasim.brief` / `compare_cities`** — composition APIs: the deterministic
   Persian morning card (`build_daily_brief` + `format_daily_brief_fa`) and the
   two-city comparison with a transparent verdict.
-- **`nasim-api`** (`packages/api`) — the FastAPI HTTP service: **16 read-only
-  endpoints** over cities, weather, air quality, decisions, poetry and the
+- **`nasim-api`** (`packages/api`) — the FastAPI HTTP service: **17 read-only
+  endpoints** over cities, weather, air quality, **alerts**, decisions, poetry and the
   daily brief; Persian labels on the JSON wire (`{"value", "label_fa"}`),
   Persian error bodies (incl. per-field 422 translations), rate limiting,
   request-ID logging, defensive headers, OpenAPI at `/docs`, a Dockerfile —
@@ -70,7 +70,7 @@ matched to the weather and mood. One core, several doors:
   seven views, build-free vanilla frontend, preferences in localStorage
   only.
 - **`nasim-mcp`** (`packages/mcp`) — the MCP server on the official `mcp` SDK
-  (2.x, MIT): **16 tools**, **2 prompts** and **4 resources** over stdio, with
+  (2.x, MIT): **17 tools**, **2 prompts** and **4 resources** over stdio, with
   Persian descriptions and Persian-keyed outputs (see below).
 
 ## Quickstart
@@ -100,7 +100,7 @@ Add NASIM to Claude Desktop / Cursor / Cline (`claude_desktop_config.json`):
 ```
 
 Then ask in Persian: «فال امروز من چیه؟» / «الان تو رشت ورزش بکنم؟» /
-«تهران و شیراز کدوم برای پیک‌نیک بهتره؟» — the server exposes 16 tools:
+«تهران و شیراز کدوم برای پیک‌نیک بهتره؟» — the server exposes 17 tools:
 `search_cities`, `get_city`, `get_weather`, `get_air_quality`,
 `get_air_advice`, `should_i`, `what_to_wear`, `compare_cities`,
 `fal_hafez`, `search_poems`, `poem_of_the_day`, `weather_poem`,
@@ -132,7 +132,7 @@ print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
 | --- | --- | --- |
 | Lint + format | `uv run ruff check .` / `uv run ruff format --check .` | clean |
 | Types | `uv run mypy` (strict) | clean |
-| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov-fail-under=85` | 339 passing, 90 % coverage |
+| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov-fail-under=85` | 381 passing, ≥ 90 % coverage |
 | Dependency audit | `uv run pip-audit --skip-editable` | blocking in CI |
 
 Tests never call live services. Recorded fixtures plus `httpx.MockTransport`
@@ -167,7 +167,8 @@ CI runs on every push/PR (ruff, mypy, pytest with coverage, pip-audit).
 | v0.5.0 ✅ | `daily_brief`, `compare_cities`, docs site (MkDocs Material), release automation (Phase 1 complete) |
 | v0.6.0 ✅ | FastAPI service: 16 read-only endpoints, Persian labels on the wire, Dockerfile (Phase 2 begins) |
 | v0.7.0 ✅ | Persian PWA (offline-first, localStorage-only prefs) + production hardening (Phase 2 complete) |
-| v0.8.0+ | Accounts + cloud sync (Supabase), edge rate limiting; alerts (Phase 3) |
+| v0.8.0 ✅ | Alerts: threshold engine + `/v1/alerts` + `get_alerts` + PWA banners/client notifications (Phase 3 begins) |
+| v0.9.0+ | Accounts + cloud sync (Supabase) + real web push; edge rate limiting |
 
 ## License
 

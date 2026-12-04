@@ -51,6 +51,8 @@ const defaults = {
   favorites: [],
   lastCity: null,
   lastProvince: null,
+  notify: false,
+  notifyLast: null,
 };
 
 let prefs;
@@ -210,13 +212,16 @@ async function viewHome() {
 
 async function renderCityCards(name, province) {
   const params = new URLSearchParams({ province: province || "" });
-  const [weather, advice] = await Promise.all([
+  const [weather, advice, alerts] = await Promise.all([
     fetchJSON(`/v1/weather/${encodeURIComponent(name)}?days=1&${params}`),
     fetchJSON(`/v1/air-advice/${encodeURIComponent(name)}?group=${prefs.group}&${params}`),
+    fetchJSON(`/v1/alerts/${encodeURIComponent(name)}?group=${prefs.group}&${params}`)
+      .catch(() => null), // older server without /v1/alerts — degrade quietly
   ]);
   const current = weather.current;
   const air = advice.air_quality;
   const adviceText = advice.advice;
+  maybeNotify(name, alerts && alerts.alerts);
 
   const picker = cityPicker({
     initial: name,
@@ -273,11 +278,55 @@ async function renderCityCards(name, province) {
   );
 
   view.replaceChildren(
+    alertBanners(alerts),
     picker,
     el("div", { class: "grid" }, weatherCard, airCard),
     favBtn,
     el("div", { class: "grid" }, decisionCard, wearCard),
   );
+}
+
+/* ---------- alerts (v0.8.0) ---------- */
+
+function alertBanners(alertsResponse) {
+  if (!alertsResponse || !alertsResponse.alerts || alertsResponse.alerts.length === 0) {
+    return null; // no banner at all when calm — silence is honest
+  }
+  return el("section", { class: "alerts", "aria-label": "هشدارهای فعال" },
+    ...alertsResponse.alerts.map((alert) =>
+      el("div", { class: "alert-item", style: `border-inline-start:5px solid ${alert.severity.color_hex}` },
+        el("div", { class: "alert-title", style: `color:${alert.severity.color_hex}` },
+          `${alert.severity.label_fa} · ${alert.title_fa}`),
+        el("div", {}, alert.message_fa),
+      ),
+    ),
+    el("p", { class: "hint" }, "آستانه‌های عمومی روی برآورد مدل؛ هشدار رسمی هواشناسی نیست."),
+  );
+}
+
+function maybeNotify(city, alerts) {
+  if (!prefs.notify || typeof Notification === "undefined"
+    || Notification.permission !== "granted" || !alerts) {
+    return;
+  }
+  const urgent = alerts.filter(
+    (a) => a.severity.value === "warning" || a.severity.value === "danger",
+  );
+  if (urgent.length === 0) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const stamp = `${city}|${today}`;
+  if (prefs.notifyLast === stamp) return; // once per city per day
+  prefs.notifyLast = stamp;
+  savePrefs();
+  const worst = urgent[0];
+  try {
+    new Notification(`نسیم — ${worst.title_fa} (${city})`, {
+      body: worst.message_fa,
+      tag: `nasim-${city}`,
+    });
+  } catch {
+    /* some browsers block constructor outside service worker */
+  }
 }
 
 function decisionOutput(card, rec) {
@@ -537,6 +586,7 @@ function viewSettings() {
       el("p", { class: "hint" }, "ذخیره‌ی تنظیمات فقط روی همین دستگاه است (localStorage) — هیچ حسابی لازم نیست و چیزی به سرور فرستاده نمی‌شود."),
     ),
     el("div", { class: "card" }, el("h2", {}, "علاقه‌مندی‌ها"), favs),
+    notificationCard(),
     el("div", { class: "card" }, el("h2", {}, "نصب"), installBtn),
     el("div", { class: "card" }, el("h2", {}, "درباره"), el("div", { id: "about" }, "…")),
   );
@@ -547,6 +597,49 @@ function viewSettings() {
       el("p", { class: "muted" }, card["توضیح"]),
     );
   }).catch(() => {});
+}
+
+function notificationCard() {
+  const card = el("div", { class: "card" }, el("h2", {}, "اعلان هشدارها"));
+  if (typeof Notification === "undefined") {
+    card.append(
+      el("p", { class: "muted" }, "مرورگر شما اعلان را پشتیبانی نمی‌کند؛ هشدارها در صفحه‌ی خانه نمایش داده می‌شوند."),
+    );
+    return card;
+  }
+  const button = el("button", { type: "button" });
+  const render = () => {
+    if (Notification.permission === "granted" && prefs.notify) {
+      button.textContent = "غیرفعال‌سازی اعلان‌ها";
+      button.className = "secondary";
+    } else {
+      button.textContent = "فعال‌سازی اعلان‌ها";
+      button.className = "";
+    }
+  };
+  button.addEventListener("click", async () => {
+    if (Notification.permission === "granted" && prefs.notify) {
+      prefs.notify = false;
+      savePrefs();
+      render();
+      return;
+    }
+    const permission = await Notification.requestPermission();
+    if (permission === "granted") {
+      prefs.notify = true;
+      savePrefs();
+      new Notification("نسیم", { body: "اعلان هشدارها فعال شد؛ فقط وقتی نسیم باز است می‌آید." });
+    }
+    render();
+  });
+  render();
+  card.append(
+    button,
+    el("p", { class: "hint" },
+      "برای هشدارهای «هشدار» و «خطر» یک اعلان در روز می‌آید. صادقانه: اعلان فقط وقتی نسیم باز است می‌آید — "
+      + "push سمت سرور به حساب کاربری نیاز دارد که هنوز نداریم (v0.9)."),
+  );
+  return card;
 }
 
 /* ---------- router ---------- */

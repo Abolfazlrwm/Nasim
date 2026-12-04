@@ -2,7 +2,7 @@
 
 Persian-first MCP server exposing NASIM's Phase-1 capabilities:
 
-- **16 tools** — Iranian city search (fuzzy Persian), live weather and
+- **17 tools** — Iranian city search (fuzzy Persian), live weather and
   US-EPA air quality (Open-Meteo, TTL-cached), the decision engine
   (`should_i`, `what_to_wear`, `compare_cities`), Jalali calendar
   conversions, the full Hafez experience (`fal_hafez`, `search_poems`,

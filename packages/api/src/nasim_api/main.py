@@ -71,6 +71,10 @@ def build_app(settings: Settings | None = None) -> FastAPI:
             {"name": "cities", "description": "جست‌وجوی فازی و دریافت شهرها"},
             {"name": "weather", "description": "وضعیت فعلی و پیش‌بینی (Open-Meteo)"},
             {"name": "air-quality", "description": "شاخص AQI آمریکا و توصیه‌ی گروه‌محور"},
+            {
+                "name": "alerts",
+                "description": "هشدارهای فعال: گرما، سرما، باد، UV، بارش، رعدوبرق و کیفیت هوا",
+            },
             {"name": "decisions", "description": "should_i، what_to_wear و مقایسه‌ی شهرها"},
             {"name": "daily-brief", "description": "کارت صبحگاهی مرکب"},
             {"name": "poetry", "description": "فال حافظ، جست‌وجو و شعر روز"},

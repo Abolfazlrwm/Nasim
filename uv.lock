@@ -1503,7 +1503,7 @@ wheels = [
 
 [[package]]
 name = "nasim"
-version = "0.7.0"
+version = "0.8.0"
 source = { virtual = "." }
 dependencies = [
     { name = "nasim-api" },
@@ -1542,7 +1542,7 @@ docs = [{ name = "mkdocs-material", specifier = ">=9.5" }]
 
 [[package]]
 name = "nasim-api"
-version = "0.7.0"
+version = "0.8.0"
 source = { editable = "packages/api" }
 dependencies = [
     { name = "fastapi" },
@@ -1561,7 +1561,7 @@ requires-dist = [
 
 [[package]]
 name = "nasim-core"
-version = "0.4.0"
+version = "0.5.0"
 source = { editable = "packages/core" }
 dependencies = [
     { name = "httpx" },
@@ -1576,7 +1576,7 @@ requires-dist = [
 
 [[package]]
 name = "nasim-mcp"
-version = "0.5.0"
+version = "0.6.0"
 source = { editable = "packages/mcp" }
 dependencies = [
     { name = "mcp" },

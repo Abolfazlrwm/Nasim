@@ -45,6 +45,7 @@ nav:
       - Daily Brief: guide/brief.md
   - Architecture: architecture.md
   - HTTP API: api.md
+  - Alerts (هشدارها): alerts.md
   - PWA (وب‌اپ): pwa.md
   - MCP Server: mcp.md
   - Data & Licensing:
@@ -62,6 +63,7 @@ nav:
       - ADR 0009 — Packaging, PyPI & docs site: decisions/0009-packaging-pypi-docs.md
       - ADR 0010 — FastAPI service: decisions/0010-fastapi-service.md
       - ADR 0011 — Hardening & local-first PWA: decisions/0011-pwa-hardening.md
+      - ADR 0012 — Alert engine & notifications: decisions/0012-alerts.md
   - Privacy & Security:
       - Privacy: privacy.md
       - Security: security.md

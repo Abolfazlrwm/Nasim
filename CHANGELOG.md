@@ -5,6 +5,47 @@ All notable changes to NASIM are documented here. Format follows
 [SemVer](https://semver.org/). Releases are tagged in the repository; the
 project is fully open source (MIT) since v0.2.0.
 
+## [0.3.0] - 2026-12-04
+
+Third milestone of Phase 1: Hafez poetry — dataset, search, fal, poem of
+the day and weather→poem.
+
+### Added
+
+- **`nasim.poetry`** with a bundled Hafez dataset: **495 ghazals /
+  4,192 couplets** (`data/hafez.json`). The poem texts are public domain;
+  the transcription chain (mahmoud-eskandari/HafezFaalDatabase GPL-3.0 →
+  kavehbc/hafez MIT → NASIM restructure) is credited in the dataset
+  metadata, NOTICE.md, ATTRIBUTION.md and ADR 0007. Third-party
+  interpretation texts are deliberately **not** bundled. The loader
+  accepts any schema-compatible dataset
+  (`PoetryRepository.from_json`; docs/poetry-dataset.md).
+- `search_poems()`: couplet-level Persian search with transparent
+  ranking (exact hemistich > prefix > substring). Folding is
+  orthography-insensitive: Arabic/Persian letters, ZWNJ **and spaces**
+  all match, so «می‌روی» finds a dataset written «می روی».
+- `fal_hafez()`: deterministic fal — one ghazal per Jalali day (Tehran
+  time), optionally personalized by a `seed`; SHA-256 + rejection
+  sampling (no `random` state, no modulo bias). Mood detection is a
+  transparent keyword classifier (8 moods); interpretation texts are
+  **NASIM-original**, kind and non-fatalistic, and every fal carries the
+  closing disclaimer. `format_fal_fa()` renders ready-to-print Persian.
+- `poem_of_the_day()`: one ghazal per Jalali day, stable for everyone
+  (independent salt from fal).
+- `weather_poem()`: maps current weather (rain, storm, snow, heat, wind,
+  clouds, clear day/night — shared rule constants with the decision
+  engine) to moods and picks a matching ghazal deterministically, with
+  the honest reason attached.
+- Dataset integrity validated by tests: counts, schema validation
+  (odd hemistichs / duplicate ids / empty lines rejected), provenance
+  fields, mood determinism, selection uniformity.
+
+### Changed
+
+- `nasim.decision.rules` — public `WET_CONDITIONS`/`STORM_CONDITIONS`
+  shared between the decision engine and poetry (was private in engine).
+- 219 offline tests against 37 source files; coverage gate 96.3%.
+
 ## [0.2.0] - 2026-12-03
 
 Second milestone of Phase 1: Persian text & Jalali calendar utilities, AQI
@@ -87,5 +128,6 @@ quality over Open-Meteo.
   poetry/MCP and web layers are future milestones (see README roadmap).
 - No hosting yet; repository stays private and proprietary.
 
+[0.3.0]: https://github.com/Abolfazlrwm/Nasim/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Abolfazlrwm/Nasim/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Abolfazlrwm/Nasim/releases/tag/v0.1.0

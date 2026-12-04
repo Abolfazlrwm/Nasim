@@ -12,11 +12,12 @@ matched to the weather and mood. One core, several doors:
 3. a multi-user website (PWA) — Phase 2,
 4. later Windows/mobile wrappers around the PWA.
 
-> Status: **v0.2.0 — core foundation + Persian text/calendar + advice &
-> decision engine**. Roadmap: [CHANGELOG.md](CHANGELOG.md). License: **MIT
-> (fully open source)** — see [LICENSE](LICENSE).
+> Status: **v0.3.0 — core + Persian text/calendar + advice & decision
+> engine + Hafez poetry (fal, search, poem-of-the-day, weather→poem)**.
+> Roadmap: [CHANGELOG.md](CHANGELOG.md). License: **MIT (fully open
+> source)** — see [LICENSE](LICENSE).
 
-## What's inside (v0.2.0)
+## What's inside (v0.3.0)
 
 - **`nasim.cities`** — 211 Iranian cities (all 31 provinces) with Persian +
   English names, coordinates, populations (GeoNames, CC BY 4.0) and a fuzzy
@@ -35,6 +36,14 @@ matched to the weather and mood. One core, several doors:
   activities (ورزش بیرون، پیک‌نیک، خشک کردن لباس، باز کردن پنجره، شستن ماشین)
   with a three-level verdict (بله / با احتیاط / نه) and transparent Persian
   reasons; `what_to_wear()` clothing suggestions.
+- **`nasim.poetry`** — Hafez, out of the box: the bundled **495 ghazals /
+  4,192 couplets** (public-domain texts, credited transcription chain in
+  ADR 0007), couplet-level Persian search that forgives orthography
+  variants, **deterministic fal** (one ghazal per Jalali day, optional
+  personal seed, NASIM-original interpretations + honest disclaimer),
+  poem-of-the-day, and a ghazal matched to the current weather with the
+  reason attached. Bring your own divan via a documented schema
+  ([docs/poetry-dataset.md](docs/poetry-dataset.md)).
 - **`nasim.calendar_fa`** — exact Jalali calendar with **zero dependencies**:
   Gregorian ↔ Jalali conversion (jalaali algorithm, verified against known
   Nowruz dates and cross-checked day-by-day), Persian month/weekday names,
@@ -111,7 +120,7 @@ CI runs on every push/PR (ruff, mypy, pytest with coverage, pip-audit).
 | --- | --- |
 | v0.1.0 ✅ | scaffold + CI + cities + weather & AQI (Open-Meteo) |
 | v0.2.0 ✅ | fully open source (MIT) · `text_fa`, `calendar_fa` (Jalali), AQI advice, decision engine (`should_i`, `what_to_wear`) |
-| v0.3.0 | poetry: Hafez dataset, fal, search, poem-of-the-day, weather→poem |
+| v0.3.0 ✅ | poetry: Hafez dataset (495 ghazals), fal, search, poem-of-the-day, weather→poem |
 | v0.4.0 | MCP server with all Phase-1 tools, prompts, resources |
 | v0.5.0 | `daily_brief`, `compare_cities`, full docs, packaging/PyPI (Phase 1 complete) |
 | v0.6.0+ | FastAPI + web PWA + auth (Phase 2), alerts (Phase 3) |

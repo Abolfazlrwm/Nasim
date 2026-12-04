@@ -10,6 +10,7 @@ whenever a dependency or data source changes.
 | Data | Source | License | Notes |
 | --- | --- | --- | --- |
 | `cities.json` (coordinates, population, province codes) | [GeoNames](https://www.geonames.org/) `cities15000` dump | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 211 Iranian cities; Persian names curated by NASIM; see `packages/core/src/nasim/data/ATTRIBUTION.md` |
+| `hafez.json` (495 ghazals, 4,192 couplets) | Public-domain poems of Hafez; transcription chain: [mahmoud-eskandari/HafezFaalDatabase](https://github.com/mahmoud-eskandari/HafezFaalDatabase) (GPL-3.0) → [kavehbc/hafez](https://github.com/kavehbc/hafez) (MIT) → NASIM restructure | Poem texts: public domain; file redistributed freely with attribution (see ADR 0007) | Third-party interpretation texts are **not** bundled; NASIM's mood mapping and interpretations are original. Build script: `scripts/build_hafez_dataset.py` |
 
 ## Fetched data (runtime)
 

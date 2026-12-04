@@ -5,8 +5,8 @@
 
 "use strict";
 
-const SHELL = "nasim-shell-v2";
-const DATA = "nasim-data-v2";
+const SHELL = "nasim-shell-v3";
+const DATA = "nasim-data-v3";
 
 const SHELL_ASSETS = [
   "/",

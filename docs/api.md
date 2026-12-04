@@ -52,7 +52,7 @@ JSON card at `/`).
 | Cities | `/v1/cities?q=...&limit=` (fuzzy Persian search), `/v1/cities/{name}?province=` |
 | Weather | `/v1/weather/{name}?days=1..16` — current + forecast |
 | Air | `/v1/air-quality/{name}` (US-EPA), `/v1/air-advice/{name}?group=respiratory` |
-| Alerts | `/v1/alerts/{name}?group=&province=` — active alerts with severity colors and the always-on disclaimer |
+| Alerts | `/v1/alerts/{name}?group=&province=` — active alerts with severity colors and the always-on disclaimer; custom warning tiers via `heat_c=30..55`, `wind_kmh=20..120`, `uv_min=5..14`, `rain_mm=5..100`, `aqi_min=50..300` (danger tiers stay fixed; response flags `thresholds_custom`) |
 | Decisions | `/v1/decisions/should-i/{name}?activity=`, `/v1/decisions/what-to-wear/{name}`, `/v1/decisions/compare?a=...&b=...` |
 | Brief | `/v1/daily-brief/{name}?group=&day=YYYY-MM-DD&include_text=true` |
 | Poetry | `/v1/poetry/fal?seed=`, `/v1/poetry/search?q=`, `/v1/poetry/poem-of-the-day?day=`, `/v1/poetry/ghazals/{number}`, `/v1/poetry/weather-poem/{name}` |

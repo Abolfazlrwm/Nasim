@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 from httpx import HTTPError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from nasim.errors import CityNotFoundError, NasimError
+from nasim.errors import CityNotFoundError, NasimError, ProviderError
 
 if TYPE_CHECKING:
     from fastapi import FastAPI, Request
@@ -155,6 +155,22 @@ def register_exception_handlers(app: FastAPI) -> None:
                 _error_body(
                     "upstream_error",
                     "سرویس داده‌ی بیرونی (Open-Meteo) پاسخ نداد؛ کمی بعد دوباره تلاش کنید.",
+                ),
+            ),
+        )
+
+    @app.exception_handler(ProviderError)
+    async def provider_error(request: Request, error: ProviderError) -> JSONResponse:
+        # Providers wrap upstream failures (rate limits, bad payloads) in
+        # ProviderError — that is an upstream problem, not a 500 of ours.
+        return _json(
+            502,
+            _with_request_id(
+                request,
+                _error_body(
+                    "upstream_error",
+                    "سرویس داده‌ی بیرونی (Open-Meteo) در دسترس نیست یا محدود شده؛ "
+                    "کمی بعد دوباره تلاش کنید.",
                 ),
             ),
         )

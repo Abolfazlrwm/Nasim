@@ -52,3 +52,13 @@ Service worker دو سیاست دارد: **شل (کش-first)** — صفحه، ا
   ([SECURITY.md](https://github.com/Abolfazlrwm/Nasim/blob/main/SECURITY.md)).
 - فونت Vazirmatn داخل بسته‌ست (لایسنس OFL کنار فایل‌ها)، پس آفلاین هم
   با همان تایپ‌فارسی نمایش داده می‌شود.
+
+## Custom alert thresholds (v0.9.0)
+
+The settings card «آستانه‌های هشدار شما» holds four numbers (heat °C,
+wind km/h, UV, AQI) in `prefs.alertThresholds`; the home view sends
+them to `/v1/alerts` as query params, and the banner is labeled
+«آستانه‌های شما اعمال شده» when they were applied. The danger tiers are
+not customizable on purpose (see
+[ADR 0013](decisions/0013-pwa-v2.md)). Everything stays in
+localStorage — nothing is registered on the server.

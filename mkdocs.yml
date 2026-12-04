@@ -64,6 +64,7 @@ nav:
       - ADR 0010 — FastAPI service: decisions/0010-fastapi-service.md
       - ADR 0011 — Hardening & local-first PWA: decisions/0011-pwa-hardening.md
       - ADR 0012 — Alert engine & notifications: decisions/0012-alerts.md
+      - ADR 0013 — PWA v2 (chart, thresholds, 502): decisions/0013-pwa-v2.md
   - Privacy & Security:
       - Privacy: privacy.md
       - Security: security.md

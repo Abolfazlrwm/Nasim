@@ -5,6 +5,45 @@ All notable changes to NASIM are documented here. Format follows
 [SemVer](https://semver.org/). Releases are tagged in the repository; the
 project is fully open source (MIT) since v0.2.0.
 
+## [0.5.0] - 2026-12-04
+
+Fifth milestone — **Phase 1 complete**: composition APIs, the docs
+site, and release/packaging automation.
+
+### Added
+
+- **`nasim.brief`** — `build_daily_brief()` composes weather, air
+  quality + group-aware advice, decision verdicts, poem of the day and
+  the Jalali date into one deterministic `DailyBrief` model;
+  `format_daily_brief_fa()` renders it as a warm Persian morning card
+  with the honesty labels kept.
+- **`compare_cities()` + `format_comparison_fa()`** (`nasim.decision`) —
+  two cities side by side (conditions, AQI, verdict), temperature/AQI
+  deltas with documented sign conventions, and a Persian winner/tie
+  text; same-city comparisons are rejected.
+- **`AirQualityProvider` protocol** (`nasim.aqi`) — AQI sources are now
+  swappable/fakeable exactly like `WeatherProvider`.
+- **MCP: 16 tools** — new `get_daily_brief` (the whole morning card as
+  one tool) and `compare_cities`; the `daily_brief` prompt now builds on
+  the tool instead of a four-step recipe.
+- **Docs site** — MkDocs Material, strict-built: guide pages (cities,
+  weather/AQI, decisions, calendar/text, poetry, brief), MCP page,
+  architecture, all nine ADRs, and privacy/security single-sourced from
+  the root files via snippets; deployed to GitHub Pages on push
+  (`docs.yml`).
+- **Release automation** (`release.yml`) — on `v*` tags: build sdists +
+  wheels, attach them to the GitHub release, and opt-in PyPI trusted
+  publishing (gated on `ENABLE_PYPI_PUBLISH`, one-time setup documented
+  in ADR 0009).
+- Package metadata: per-package READMEs, project URLs and PyPI
+  classifiers for `nasim-core` and `nasim-mcp`.
+
+### Changed
+
+- `nasim-core` 0.4.0 (new brief/compare/protocol APIs), `nasim-mcp`
+  0.5.0 (two new tools).
+- 274 offline tests (243 core + 31 mcp), coverage 90 %.
+
 ## [0.4.0] - 2026-12-04
 
 Fourth milestone of Phase 1: the **MCP server** — every Phase-1

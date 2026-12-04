@@ -3,7 +3,7 @@
 NASIM bundles `packages/core/src/nasim/data/hafez.json` (495 ghazals /
 4,192 couplets; public-domain texts, see
 [ADR 0007](decisions/0007-hafez-dataset-licensing.md) and the in-package
-[ATTRIBUTION.md](../packages/core/src/nasim/data/ATTRIBUTION.md)).
+`packages/core/src/nasim/data/ATTRIBUTION.md`).
 Any dataset following the same JSON schema can replace it:
 
 ```python

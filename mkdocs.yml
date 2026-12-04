@@ -1,0 +1,63 @@
+site_name: NASIM (نسیم)
+site_description: Persian weather, air quality & Hafez — for people and AI.
+site_url: https://abolfazlrwm.github.io/Nasim/
+repo_url: https://github.com/Abolfazlrwm/Nasim
+repo_name: Abolfazlrwm/Nasim
+
+theme:
+  name: material
+  language: en
+  palette:
+    - scheme: default
+      primary: teal
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - scheme: slate
+      primary: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.sections
+    - navigation.expand
+    - content.code.copy
+    - content.tabs.link
+
+markdown_extensions:
+  - admonition
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.snippets:
+      base_path: [".", "docs"]
+  - tables
+
+nav:
+  - Home: index.md
+  - Guide:
+      - Cities: guide/cities.md
+      - Weather & Air Quality: guide/weather-aqi.md
+      - Decisions: guide/decisions.md
+      - Calendar & Text: guide/calendar-text.md
+      - Poetry: guide/poetry.md
+      - Daily Brief: guide/brief.md
+  - Architecture: architecture.md
+  - MCP Server: mcp.md
+  - Data & Licensing:
+      - Data sources: data-sources.md
+      - Hafez dataset: poetry-dataset.md
+  - Architecture decisions:
+      - ADR 0001 — uv workspace monorepo: decisions/0001-uv-workspace-monorepo.md
+      - ADR 0002 — Open-Meteo as primary provider: decisions/0002-open-meteo-primary-provider.md
+      - ADR 0003 — US-EPA AQI scale: decisions/0003-us-aqi-scale.md
+      - ADR 0004 — City data from GeoNames: decisions/0004-city-data-geonames.md
+      - ADR 0005 — Licensing plan: decisions/0005-licensing-plan.md
+      - ADR 0006 — Full open source (MIT): decisions/0006-full-open-source-mit.md
+      - ADR 0007 — Hafez dataset licensing: decisions/0007-hafez-dataset-licensing.md
+      - ADR 0008 — MCP server design: decisions/0008-mcp-server-design.md
+      - ADR 0009 — Packaging, PyPI & docs site: decisions/0009-packaging-pypi-docs.md
+  - Privacy & Security:
+      - Privacy: privacy.md
+      - Security: security.md

@@ -105,3 +105,46 @@ def _build_forecast(**kwargs: Any) -> WeatherForecast:
         provider="fake",
         fetched_at="2026-12-03T10:30:00Z",  # type: ignore[arg-type]
     )
+
+
+class MappingWeatherProvider:
+    """Per-coordinate synthetic forecasts (for two-city comparisons)."""
+
+    name = "fake-mapped"
+
+    def __init__(self, conditions: dict[tuple[float, float], dict[str, Any]]) -> None:
+        self._conditions = conditions
+
+    def get_forecast(self, lat: float, lon: float, days: int = 1) -> WeatherForecast:
+        spec = self._conditions[(lat, lon)]
+        return _build_forecast(
+            temperature=spec.get("temperature", 20.0),
+            weather_code=spec.get("weather_code", 0),
+            wind=spec.get("wind", 8.0),
+            cloud=spec.get("cloud", 10.0),
+            precipitation=spec.get("precipitation", 0.0),
+            is_day=True,
+        )
+
+
+class MappingAirQualityProvider:
+    """Per-coordinate synthetic AQI readings."""
+
+    name = "fake-mapped"
+
+    def __init__(self, aqi_by_city: dict[tuple[float, float], int]) -> None:
+        self._aqi = aqi_by_city
+
+    def get_air_quality(self, lat: float, lon: float) -> AirQuality:
+        aqi_us = self._aqi[(lat, lon)]
+        return AirQuality(
+            lat=lat,
+            lon=lon,
+            time=datetime(2026, 12, 4, 10, 30, tzinfo=UTC),
+            aqi_us=aqi_us,
+            category=category_for_aqi(aqi_us),
+            dominant_pollutant=Pollutant.PM2_5,
+            pollutants_ug_m3={Pollutant.PM2_5: 12.0, Pollutant.PM10: 25.0},
+            provider="fake",
+            model_estimate=True,
+        )

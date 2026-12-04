@@ -1,15 +1,32 @@
 [project]
 name = "nasim-mcp"
-version = "0.4.0"
+version = "0.5.0"
 description = "NASIM MCP server: Persian cities, weather, AQI, decision engine and Hafez poetry over the Model Context Protocol."
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "nasim-core>=0.3.0",
+    "nasim-core>=0.4.0",
     "mcp>=2.3.0",
 ]
 license = { text = "MIT" }
 authors = [{ name = "Abolfazl Ranjbaran" }]
 keywords = ["mcp", "persian", "farsi", "iran", "weather", "poetry", "hafez"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Natural Language :: Persian",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Atmospheric Science",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/Abolfazlrwm/Nasim"
+Repository = "https://github.com/Abolfazlrwm/Nasim"
+Changelog = "https://github.com/Abolfazlrwm/Nasim/blob/main/CHANGELOG.md"
 
 [project.scripts]
 nasim-mcp = "nasim_mcp.server:main"

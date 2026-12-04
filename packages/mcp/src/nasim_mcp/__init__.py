@@ -7,4 +7,4 @@ from Claude Desktop, Cursor, Cline, Continue, Gemini CLI and any other
 MCP client over stdio.
 """
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"

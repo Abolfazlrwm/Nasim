@@ -12,12 +12,13 @@ matched to the weather and mood. One core, several doors:
 3. a multi-user website (PWA) — Phase 2,
 4. later Windows/mobile wrappers around the PWA.
 
-> Status: **v0.4.0 — MCP server: 14 tools, 2 prompts and resources over
-> stdio, on top of the v0.3.0 core (cities, weather, AQI, decisions,
-> Jalali calendar, Hafez poetry)**. Roadmap: [CHANGELOG.md](CHANGELOG.md).
+> Status: **v0.5.0 — Phase 1 complete: core library (cities, weather,
+> AQI, decisions, Jalali calendar, Hafez poetry, daily-brief &
+> compare-cities APIs) + MCP server (16 tools, 2 prompts, resources) +
+> docs site + release automation**. Roadmap: [CHANGELOG.md](CHANGELOG.md).
 > License: **MIT (fully open source)** — see [LICENSE](LICENSE).
 
-## What's inside (v0.4.0)
+## What's inside (v0.5.0)
 
 - **`nasim.cities`** — 211 Iranian cities (all 31 provinces) with Persian +
   English names, coordinates, populations (GeoNames, CC BY 4.0) and a fuzzy
@@ -55,8 +56,11 @@ matched to the weather and mood. One core, several doors:
   implementation (Redis/DB backends arrive with Phase 2).
 - **`nasim.errors`** — typed error hierarchy where every error carries a safe
   Persian `user_message_fa` for end users.
+- **`nasim.brief` / `compare_cities`** — composition APIs: the deterministic
+  Persian morning card (`build_daily_brief` + `format_daily_brief_fa`) and the
+  two-city comparison with a transparent verdict.
 - **`nasim-mcp`** (`packages/mcp`) — the MCP server on the official `mcp` SDK
-  (2.x, MIT): **14 tools**, **2 prompts** and **4 resources** over stdio, with
+  (2.x, MIT): **16 tools**, **2 prompts** and **4 resources** over stdio, with
   Persian descriptions and Persian-keyed outputs (see below).
 
 ## Quickstart
@@ -86,12 +90,14 @@ Add NASIM to Claude Desktop / Cursor / Cline (`claude_desktop_config.json`):
 ```
 
 Then ask in Persian: «فال امروز من چیه؟» / «الان تو رشت ورزش بکنم؟» /
-«کیفیت هوای اهواز چطوره؟» — the server exposes `search_cities`,
-`get_weather`, `get_air_quality`, `get_air_advice`, `should_i`,
-`what_to_wear`, `fal_hafez`, `search_poems`, `poem_of_the_day`,
-`weather_poem`, `get_poem`, `to_jalali`, `to_gregorian` plus the
-`daily_brief` and `fal_reading` prompts and the `nasim://poetry/ghazal/{number}`
-resource. Details and the remote-uvx config: [packages/mcp/README.md](packages/mcp/README.md).
+«تهران و شیراز کدوم برای پیک‌نیک بهتره؟» — the server exposes 16 tools:
+`search_cities`, `get_city`, `get_weather`, `get_air_quality`,
+`get_air_advice`, `should_i`, `what_to_wear`, `compare_cities`,
+`fal_hafez`, `search_poems`, `poem_of_the_day`, `weather_poem`,
+`get_poem`, `to_jalali`, `to_gregorian` and `get_daily_brief`, plus the
+`daily_brief` and `fal_reading` prompts and the
+`nasim://poetry/ghazal/{number}` resource.
+Details and the remote-uvx config: [packages/mcp/README.md](packages/mcp/README.md).
 
 A first look at the library:
 
@@ -116,7 +122,7 @@ print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
 | --- | --- | --- |
 | Lint + format | `uv run ruff check .` / `uv run ruff format --check .` | clean |
 | Types | `uv run mypy` (strict) | clean |
-| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov-fail-under=85` | 247 passing, 89 % coverage |
+| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov-fail-under=85` | 274 passing, 90 % coverage |
 | Dependency audit | `uv run pip-audit --skip-editable` | blocking in CI |
 
 Tests never call live services. Recorded fixtures plus `httpx.MockTransport`
@@ -148,7 +154,7 @@ CI runs on every push/PR (ruff, mypy, pytest with coverage, pip-audit).
 | v0.2.0 ✅ | fully open source (MIT) · `text_fa`, `calendar_fa` (Jalali), AQI advice, decision engine (`should_i`, `what_to_wear`) |
 | v0.3.0 ✅ | poetry: Hafez dataset (495 ghazals), fal, search, poem-of-the-day, weather→poem |
 | v0.4.0 ✅ | MCP server: 14 tools + 2 prompts + resources over stdio for every MCP client |
-| v0.5.0 | `daily_brief`, `compare_cities`, full docs, packaging/PyPI (Phase 1 complete) |
+| v0.5.0 ✅ | `daily_brief`, `compare_cities`, docs site (MkDocs Material), release automation (Phase 1 complete) |
 | v0.6.0+ | FastAPI + web PWA + auth (Phase 2), alerts (Phase 3) |
 
 ## License

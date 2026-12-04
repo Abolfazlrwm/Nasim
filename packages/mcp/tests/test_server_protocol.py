@@ -57,6 +57,8 @@ def test_registry_lists_everything() -> None:
         "get_poem",
         "to_jalali",
         "to_gregorian",
+        "get_daily_brief",
+        "compare_cities",
     }
     assert set(prompts) == {"daily_brief", "fal_reading"}
     assert set(resources) >= {
@@ -118,7 +120,7 @@ def test_prompt_renders_with_city() -> None:
 
     text = asyncio.run(go())
     assert "تهران" in text
-    assert "get_weather" in text
+    assert "get_daily_brief" in text
 
 
 @pytest.mark.parametrize("uri", ["nasim://poetry/ghazal/99999"])

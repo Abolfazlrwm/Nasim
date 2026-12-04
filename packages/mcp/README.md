@@ -2,11 +2,12 @@
 
 Persian-first MCP server exposing NASIM's Phase-1 capabilities:
 
-- **14 tools** — Iranian city search (fuzzy Persian), live weather and
-  US-EPA air quality (Open-Meteo, TTL-cached), `should_i` / `what_to_wear`
-  decision engine, Jalali calendar conversions, and the full Hafez
-  experience (`fal_hafez`, `search_poems`, `poem_of_the_day`,
-  `weather_poem`, `get_poem`).
+- **16 tools** — Iranian city search (fuzzy Persian), live weather and
+  US-EPA air quality (Open-Meteo, TTL-cached), the decision engine
+  (`should_i`, `what_to_wear`, `compare_cities`), Jalali calendar
+  conversions, the full Hafez experience (`fal_hafez`, `search_poems`,
+  `poem_of_the_day`, `weather_poem`, `get_poem`) and the composed
+  `get_daily_brief` morning card.
 - **2 prompts** — `daily_brief` (morning brief for a city) and
   `fal_reading` (an honest fal presentation).
 - **Resources** — project info, data attributions, poetry dataset

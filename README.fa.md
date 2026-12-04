@@ -12,12 +12,13 @@
 3. وب‌سایت چندکاربره (PWA) — فاز ۲،
 4. بعداً اپ ویندوز و موبایل به‌صورت پوسته‌ی همان PWA.
 
-> وضعیت: **v0.4.0 — سرور MCP با ۱۴ ابزار، ۲ پرامپت و منابع روی stdio، روی
-> هسته‌ی v0.3.0 (شهرها، آب‌وهوا، AQI، تصمیم‌ها، تقویم جلالی، شعر حافظ)**.
+> وضعیت: **v0.5.0 — پایان فاز ۱: هسته (شهرها، آب‌وهوا، AQI، تصمیم‌ها، تقویم
+> جلالی، شعر حافظ، APIهای بریف صبحگاهی و مقایسه‌ی شهرها) + سرور MCP
+> (۱۶ ابزار، ۲ پرامپت، منابع) + سایت مستندات + اتوماسیون ریلیز**.
 > نقشه‌ی راه: [CHANGELOG.md](CHANGELOG.md). مجوز: **MIT (کاملاً اوپن‌سورس)**
 > — [LICENSE](LICENSE) را ببینید.
 
-## چه چیزهایی داخل است (v0.4.0)
+## چه چیزهایی داخل است (v0.5.0)
 
 - **`nasim.cities`** — ۲۱۱ شهر ایران (هر ۳۱ استان) با نام فارسی و انگلیسی،
   مختصات و جمعیت (GeoNames، CC BY 4.0) به‌همراه جست‌وجوی فازی فارسی که از
@@ -51,8 +52,11 @@
   (بک‌اندهای Redis/با فاز ۲ می‌آیند).
 - **`nasim.errors`** — سلسله‌مراتب خطاهای تایپ‌دار که هر خطا پیام فارسی امن
   (`user_message_fa`) برای کاربر نهایی دارد.
+- **`nasim.brief` / `compare_cities`** — APIهای ترکیبی: کارت صبحگاهی فارسیِ
+  قطعی (`build_daily_brief` + `format_daily_brief_fa`) و مقایسه‌ی دو شهر با
+  نتیجه‌ی شفاف.
 - **`nasim-mcp`** (`packages/mcp`) — سرور MCP روی SDK رسمی `mcp` (نسخه‌ی ۲.x،
-  MIT): **۱۴ ابزار**، **۲ پرامپت** و **۴ منبع** روی stdio با توضیحات فارسی و
+  MIT): **۱۶ ابزار**، **۲ پرامپت** و **۴ منبع** روی stdio با توضیحات فارسی و
   خروجی‌های با کلیدهای فارسی (پایین‌تر).
 
 ## شروع سریع
@@ -83,11 +87,13 @@ uv run pytest          # اجرای تست‌ها با یک دستور
 ```
 
 بعد فارسی بپرسید: «فال امروز من چیه؟» / «الان تو رشت ورزش بکنم؟» /
-«کیفیت هوای اهواز چطوره؟» — سرور این ابزارها را می‌دهد: `search_cities`،
-`get_weather`، `get_air_quality`، `get_air_advice`، `should_i`،
-`what_to_wear`، `fal_hafez`، `search_poems`، `poem_of_the_day`،
-`weather_poem`، `get_poem`، `to_jalali`، `to_gregorian` به‌همراه پرامپت‌های
-`daily_brief` و `fal_reading` و منبع `nasim://poetry/ghazal/{number}`.
+«تهران و شیراز کدوم برای پیک‌نیک بهتره؟» — سرور ۱۶ ابزار می‌دهد:
+`search_cities`، `get_city`، `get_weather`، `get_air_quality`،
+`get_air_advice`، `should_i`، `what_to_wear`، `compare_cities`،
+`fal_hafez`، `search_poems`، `poem_of_the_day`، `weather_poem`،
+`get_poem`، `to_jalali`، `to_gregorian`، `get_daily_brief` — به‌همراه
+پرامپت‌های `daily_brief` و `fal_reading` و منبع
+`nasim://poetry/ghazal/{number}`.
 جزئیات و پیکربندی uvx از راه دور: [packages/mcp/README.md](packages/mcp/README.md).
 
 نمونه‌ی کوتاه از کتابخانه:
@@ -113,7 +119,7 @@ print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
 | --- | --- | --- |
 | لینت و قالب | `uv run ruff check .` / `uv run ruff format --check .` | بدون خطا |
 | تایپ‌ها | `uv run mypy` (strict) | بدون خطا |
-| تست‌ها | `uv run pytest --cov=nasim --cov=nasim_mcp --cov-fail-under=85` | ۲۴۷ تست، پوشش ۸۹٪ |
+| تست‌ها | `uv run pytest --cov=nasim --cov=nasim_mcp --cov-fail-under=85` | ۲۷۴ تست، پوشش ۹۰٪ |
 | ممیزی وابستگی‌ها | `uv run pip-audit --skip-editable` | مسدودکننده در CI |
 
 تست‌ها هرگز به سرویس زنده وصل نمی‌شوند؛ همه با فیکسچرهای ضبط‌شده و
@@ -146,7 +152,7 @@ CI روی هر push/PR اجرا می‌شود (ruff، mypy، pytest با پوش�
 | v0.2.0 ✅ | کامل اوپن‌سورس (MIT) · `text_fa`، `calendar_fa` (تقویم جلالی)، توصیه‌ی AQI، موتور تصمیم (`should_i`، `what_to_wear`) |
 | v0.3.0 ✅ | شعر: دیتاست حافظ (۴۹۵ غزل)، فال، جست‌وجو، شعر روز، شعر هماهنگ با هوا |
 | v0.4.0 ✅ | سرور MCP: ۱۴ ابزار + ۲ پرامپت + منابع روی stdio برای هر کلاینت MCP |
-| v0.5.0 | `daily_brief`، `compare_cities`، مستندات کامل، بسته‌بندی/PyPI (پایان فاز ۱) |
+| v0.5.0 ✅ | `daily_brief`، `compare_cities`، سایت مستندات (MkDocs Material)، اتوماسیون ریلیز (پایان فاز ۱) |
 | v0.6.0 به بعد | FastAPI + وب PWA + احراز هویت (فاز ۲)، هشدارها (فاز ۳) |
 
 ## مجوز

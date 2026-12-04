@@ -1,6 +1,6 @@
 [project]
 name = "nasim-mcp"
-version = "0.5.0"
+version = "0.6.0"
 description = "NASIM MCP server: Persian cities, weather, AQI, decision engine and Hafez poetry over the Model Context Protocol."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nasim_mcp.tools import brief, calendar, cities, conditions, decision, poetry
+from nasim_mcp.tools import alerts, brief, calendar, cities, conditions, decision, poetry
 
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
 
-_ALL_MODULES = (cities, conditions, decision, poetry, calendar, brief)
+_ALL_MODULES = (cities, conditions, alerts, decision, poetry, calendar, brief)
 
 
 def register_all(server: MCPServer) -> None:

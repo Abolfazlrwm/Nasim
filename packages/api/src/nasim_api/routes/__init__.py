@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from nasim_api.routes import (
     air_quality,
+    alerts,
     brief,
     cities,
     decisions,
@@ -17,7 +18,7 @@ from nasim_api.routes import (
 if TYPE_CHECKING:
     from fastapi import FastAPI
 
-_ALL_MODULES = (cities, weather, air_quality, decisions, brief, poetry)
+_ALL_MODULES = (cities, weather, air_quality, alerts, decisions, brief, poetry)
 
 
 def register_routes(app: FastAPI, card_at_root: bool) -> None:

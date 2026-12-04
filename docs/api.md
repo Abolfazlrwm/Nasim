@@ -45,17 +45,18 @@ JSON card at `/`).
   [ADR 0011](decisions/0011-pwa-hardening.md).
 
 
-## The endpoints (16, all GET)
+## The endpoints (17, all GET)
 
 | Domain | Endpoints |
 | --- | --- |
 | Cities | `/v1/cities?q=...&limit=` (fuzzy Persian search), `/v1/cities/{name}?province=` |
 | Weather | `/v1/weather/{name}?days=1..16` — current + forecast |
 | Air | `/v1/air-quality/{name}` (US-EPA), `/v1/air-advice/{name}?group=respiratory` |
+| Alerts | `/v1/alerts/{name}?group=&province=` — active alerts with severity colors and the always-on disclaimer |
 | Decisions | `/v1/decisions/should-i/{name}?activity=`, `/v1/decisions/what-to-wear/{name}`, `/v1/decisions/compare?a=...&b=...` |
 | Brief | `/v1/daily-brief/{name}?group=&day=YYYY-MM-DD&include_text=true` |
 | Poetry | `/v1/poetry/fal?seed=`, `/v1/poetry/search?q=`, `/v1/poetry/poem-of-the-day?day=`, `/v1/poetry/ghazals/{number}`, `/v1/poetry/weather-poem/{name}` |
-| Meta | `/`, `/healthz` |
+| Meta | `/about`, `/healthz` (`/` serves the PWA) |
 
 ## Persian labels on the wire
 

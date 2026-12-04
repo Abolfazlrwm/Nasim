@@ -5,6 +5,37 @@ All notable changes to NASIM are documented here. Format follows
 [SemVer](https://semver.org/). Releases are tagged in the repository; the
 project is fully open source (MIT) since v0.2.0.
 
+## [0.8.0] - 2026-12-04
+
+Eighth milestone — **alerts (Phase 3 begins)**: a pure threshold
+engine wired through core → API → MCP → PWA.
+
+### Added
+
+- **`nasim.alerts` (core 0.5.0)**: `evaluate_alerts(current, daily,
+  air, thresholds, group)` — pure, offline-testable rules for heat,
+  cold, wind, UV, heavy rain, thunderstorm, snow, fog and air quality;
+  frozen, documented `AlertThresholds` (US EPA AQI 151/201/301, WHO UV
+  8/11, Beaufort-like wind bands, 40/45 °C heat, −5/−15 °C cold,
+  20/50 mm rain); severity with Persian labels + palette colors;
+  group-aware USG alert for sensitive groups; missing data skips
+  rules — never invented.
+- **API (nasim-api 0.8.0)**: `GET /v1/alerts/{name}?group=&province=`
+  with the always-on Persian disclaimer in the payload.
+- **MCP (nasim-mcp 0.6.0)**: `get_alerts` — the 17th tool.
+- **PWA**: severity-colored alert banners on the home view (silent
+  when calm), browser Notification toggle in settings firing at most
+  one notification per city per day for warning/danger — client-side
+  only, honest scope («فقط وقتی نسیم باز است»); SW cache bumped to
+  shell-v2/data-v2.
+- ADR 0012 and the `Alerts` docs page.
+
+### Changed
+
+- 381 offline tests (26 core / 10 API / 6 MCP for alerts), coverage
+  ≥ 90 %; roadmap: accounts + cloud sync (Supabase) and real web push
+  now target v0.9.0.
+
 ## [0.7.0] - 2026-12-04
 
 Seventh milestone — **production hardening + the PWA** (rest of

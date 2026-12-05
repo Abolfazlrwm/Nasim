@@ -68,3 +68,5 @@ nav:
   - Privacy & Security:
       - Privacy: privacy.md
       - Security: security.md
+      - Accounts & cloud sync: supabase-setup.md
+      - ADR 0014 — Accounts without a server: decisions/0014-accounts.md

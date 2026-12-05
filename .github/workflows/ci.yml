@@ -37,6 +37,11 @@ jobs:
       - name: Pytest with coverage gate
         run: uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov-report=term-missing --cov-fail-under=85
 
+      - name: Sync client contract tests (plain node)
+        # The Supabase transport can't reach a live service from CI; the
+        # protocol contract is pinned here instead (see ADR 0014).
+        run: node scripts/test_sync_client.mjs
+
       - name: Dependency audit
         # Blocking since the repository is public (v0.2.0+): known
         # advisories in runtime or dev dependencies must fail the build.

@@ -45,27 +45,30 @@ readable by end users; the strict engineering rules are below.
 - What your MCP client records of the conversations is governed by that
   client's own privacy policy, not by NASIM.
 
-## What later phases will store (and the rules they follow)
+## What accounts & cloud sync store (v1.0.0 — user-owned Supabase)
 
-When accounts arrive (v0.8.0, Supabase Postgres + Auth):
+Accounts shipped, and the promise above got a stricter shape: **NASIM
+never runs an account service**. If you connect cloud sync, the
+backend is a Supabase project **you create and own** (see
+docs/supabase-setup.md) — the PWA talks to it directly from your
+browser; the NASIM API and its logs never see your identity, email or
+account existence:
 
-1. **Minimum personal data**: account identity from the chosen login method
-   (email or Google), a `user_settings` row (default city, sensitive-group
-   flag, notification channel), favorite cities, saved poems, fal history
-   (poem id + intention text you typed + timestamp) — nothing else.
-2. **No sensitive-group medical data** is required; the "sensitive group"
-   setting is a coarse enum (`none|child|elderly|respiratory`) you can leave
-   as `none`.
-3. **Row-Level Security** on every user table; users can read/write only
-   their own rows.
-4. **Account deletion** is a first-class flow: it deletes user rows (and
-   cascades), fulfilling account-removal expectations.
-5. **No personal data in logs**: structured logs carry request ids, city
-   ids and error classes — never emails, intentions, or user ids.
-6. **API keys**, if offered, are stored as hashes only (`api_keys.key_hash`),
-   never in plaintext.
-7. **No heavy third-party trackers** in the web app; fonts and assets are
-   self-hosted.
+1. **Synced data** (in one `nasim_prefs` row of *your* project):
+   sensitive group, favorite cities, custom alert thresholds, last
+   city — nothing else. No fal intentions, no poems, no search history.
+2. **Device-only, never synced**: theme, notification settings, the
+   Supabase connection values themselves (URL + anon key).
+3. **Row-Level Security** on all four access paths — with the public
+   anon key, only you can read or write your row.
+4. **Deletion is yours, not a request**: delete the row (and the user)
+   in your own Supabase dashboard; no copy exists on NASIM side to
+   request removal of.
+5. **Email/password live only in your Supabase project** (Supabase
+   Auth manages them); the PWA keeps only the session tokens and your
+   email display value in localStorage.
+6. **Export anytime**: «دانلود داده‌های من» produces `nasim-data.json`
+   with everything the PWA holds.
 
 ## Third parties (v0.1.0)
 
@@ -75,7 +78,8 @@ When accounts arrive (v0.8.0, Supabase Postgres + Auth):
 
 ## Contact
 
-Questions or deletion requests (once accounts exist): email
-**abolfazlranjbaran.dev@gmail.com** or Telegram
+Questions: email **abolfazlranjbaran.dev@gmail.com** or Telegram
 **[@Abolfazl_rwm](https://t.me/Abolfazl_rwm)** — these channels also serve
-privacy requests; see SECURITY.md for vulnerability reports.
+privacy requests; see SECURITY.md for vulnerability reports. Account
+data deletion is self-service in your own Supabase project (see the
+accounts section above); there is nothing on NASIM side to remove.

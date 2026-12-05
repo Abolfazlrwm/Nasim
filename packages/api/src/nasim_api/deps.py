@@ -93,9 +93,18 @@ def chat_engine() -> ChatEngine:
             )
         elif config.chat_provider not in ("gemini", "openrouter", "echo"):
             raise ChatDisabledError(f"unknown chat provider {config.chat_provider!r}")
-        quota = DailyQuota(
-            per_identity=config.chat_daily_quota,
-            global_budget=config.chat_daily_budget,
-        )
+        if config.shared_state_db:
+            from nasim.chat import SqliteDailyQuota
+
+            quota = SqliteDailyQuota(
+                per_identity=config.chat_daily_quota,
+                global_budget=config.chat_daily_budget,
+                path=config.shared_state_db,
+            )
+        else:
+            quota = DailyQuota(
+                per_identity=config.chat_daily_quota,
+                global_budget=config.chat_daily_budget,
+            )
         _chat_engine = ChatEngine(provider, quota)
     return _chat_engine

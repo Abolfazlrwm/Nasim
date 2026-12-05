@@ -100,6 +100,17 @@ CI-tested yet (no Docker daemon in CI). See ADR 0010 for the full
 reasoning, including why there is no auth/rate limiting before the
 Supabase-backed v0.7.0.
 
+## شمارنده‌های مشترک — `NASIM_SHARED_STATE_DB` (v1.6.0)
+
+پیش‌فرض همان شمارنده‌های درون‌فرآیندی است؛ اما با `uvicorn --workers N`
+هر worker سهمیه‌ی خودش را داشت (۱۰ پیام در روز، بی‌سروصدا N برابر).
+با تنظیم `NASIM_SHARED_STATE_DB=/path/state.db` هم rate limiter و هم
+سهمیه‌ی چت روی یک فایل SQLite مشترک می‌روند: هر تغییر یک تراکنش
+`BEGIN IMMEDIATE` (بودجه هرگز overspend نمی‌شود)، ساعت دیوار برای
+کلید مشترک، و داشبورد `/internal/stats` بی‌تغییر همان پنجره را
+می‌خواند. حوزه: «یک میزبان» — چند‌میزبانی Redis می‌خواهد و پشتیبانی
+نمی‌شود؛ همین‌طور صادقانه مستند است.
+
 ## داشبورد اپراتور — `/internal/*` (v1.5.0)
 
 `GET /internal/stats` همان شمارنده‌های حافظه (rate limiter و سهمیه‌ی چت)

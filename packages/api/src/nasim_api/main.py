@@ -21,7 +21,7 @@ import nasim_api
 from nasim_api.config import Settings
 from nasim_api.errors import register_exception_handlers
 from nasim_api.hardening import (
-    SlidingWindowRateLimiter,
+    build_limiter,
     install_security_headers,
     request_context,
 )
@@ -96,9 +96,7 @@ def build_app(settings: Settings | None = None) -> FastAPI:
     register_exception_handlers(app)
     register_routes(app, card_at_root=frontend_dir is None)
     install_security_headers(app)
-    app.state.limiter = SlidingWindowRateLimiter(
-        settings.rate_limit_max, settings.rate_limit_window_s
-    )
+    app.state.limiter = build_limiter(settings)
     request_context(app, settings, app.state.limiter)
 
     if frontend_dir is not None:

@@ -12,10 +12,10 @@ matched to the weather and mood. One core, several doors:
 3. a multi-user website (PWA) — Phase 2,
 4. later Windows/mobile wrappers around the PWA.
 
-> Status: **v1.5.0 — a weekly Persian digest email from the user's own
-> Supabase project (Resend key theirs, NASIM uninvolved), an operator
-> dashboard at `/internal/*` with masked identities, and browser-native
-> voice input for the chat** — on top of v1.4.0's streaming chat (SSE
+> Status: **v1.6.0 — shared SQLite counters so `uvicorn --workers` can
+> no longer silently multiply the «۱۰ پیام در روز» promise
+> (`NASIM_SHARED_STATE_DB`), and a settings card that manages the
+> weekly digest subscription straight into the user's own Supabase** — on top of v1.4.0's streaming chat (SSE
 > + quota peek + the dependency-free JS client), v1.3.0's free-tier LLM
 > chat, multi-city push digests (v1.2.0), web push without a NASIM-side
 > sender (v1.1.0), accounts & sync without an account server (v1.0.0),
@@ -136,7 +136,7 @@ print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
 | --- | --- | --- |
 | Lint + format | `uv run ruff check .` / `uv run ruff format --check .` | clean |
 | Types | `uv run mypy` (strict) | clean |
-| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_voice.mjs` · `node scripts/test_client_js.mjs` · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | 470 pytest (core 303 · API 421 · MCP · client 16) + 20 Deno (13 digest + 7 push) + 9 voice + 8 client-js socket tests + 33 JS contract tests |
+| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_voice.mjs` · `node scripts/test_digest_ui.mjs` · `node scripts/test_client_js.mjs` · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | 486 pytest (core 310 · API 430 · MCP · client 16) + 20 Deno (13 digest + 7 push) + 9 voice + 8 digest-UI + 8 client-js socket tests + 33 JS contract tests |
 | Dependency audit | `uv run pip-audit --skip-editable` | blocking in CI |
 
 Tests never call live services. Recorded fixtures plus `httpx.MockTransport`
@@ -179,7 +179,8 @@ CI runs on every push/PR (ruff, mypy, pytest with coverage, pip-audit).
 | v1.3.0 ✅ | Chat with NASIM: free-tier LLM providers, 10 msgs/day server quota, real weather context, no storage; `chat_with_nasim` (MCP) + `client.chat()` + PWA view |
 | v1.4.0 ✅ | Streaming chat over SSE with an honest `error` event; `GET /v1/chat/quota` peek; `packages/client-js` (dependency-free, socket-tested in CI); PWA delta rendering with plain-POST fallback |
 | v1.5.0 ✅ | Weekly digest email from the user's own Supabase project (`nasim-digest` + Resend, Persian weekday scheduling); `/internal/stats` + `/internal/dashboard` behind `NASIM_ADMIN_TOKEN` with masked identities; PWA voice input via the Web Speech API (fa-IR) |
-| v1.6.0+ | Shared multi-replica counters (only if a deployment needs them); digest subscriptions UI in the PWA |
+| v1.6.0 ✅ | `NASIM_SHARED_STATE_DB`: one SQLite file so uvicorn workers share the rate limit and the daily quota (BEGIN IMMEDIATE atomic spend, wall clock, single-host honesty); settings-card digest subscription UI (`digest.js` + sync.js REST glue, ≤4 cities, honest PGRST205/RLS error mapping) |
+| v1.7.0+ | Multi-host counters (Redis) only if a real deployment asks; worker-count visibility in `/internal/stats` |
 
 ## License
 

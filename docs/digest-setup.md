@@ -7,7 +7,7 @@ Open-Meteo — بدون پیش‌بینی از خودمان. تابع لبه (`n
 
 ## چطور کار می‌کند
 
-- جدول `digest_subscriptions` در پروژه‌ی شما: هر سطر یک ایمیل + روز هفته
+- جدول `nasim_digest_subscriptions` در پروژه‌ی شما: هر سطر یک ایمیل + روز هفته
   (شماره‌ی ۰ تا ۶، **شنبه=۰ … جمعه=۶**) + شهرها.
 - کرون روزانه تابع را صدا می‌زند؛ تابع سطرهای «امروزِ‌شان» را می‌فرستد —
   پس «هفتگی» یعنی هر کاربر روز هفته‌ی دلخواهش را انتخاب می‌کند.
@@ -22,7 +22,7 @@ Open-Meteo — بدون پیش‌بینی از خودمان. تابع لبه (`n
 ## ۱. جدول و امنیت (SQL Editor)
 
 ```sql
-create table if not exists digest_subscriptions (
+create table if not exists nasim_digest_subscriptions (
   user_id uuid primary key references auth.users on delete cascade,
   email text not null,
   digest_weekday int not null check (digest_weekday between 0 and 6),
@@ -30,14 +30,27 @@ create table if not exists digest_subscriptions (
   created_at timestamptz not null default now()
 );
 
-alter table digest_subscriptions enable row level security;
+alter table nasim_digest_subscriptions enable row level security;
 
-create policy "own rows only" on digest_subscriptions
+create policy "own rows only" on nasim_digest_subscriptions
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 ```
 
 کلاینت‌ها با anon key فقط سطر خودشان را می‌بینند؛ تابع با service role
 درون پروژه‌ی خودتان می‌خواند (همان مرز اعتماد داشبورد Supabase).
+
+## از نسخه‌ی ۱.۵.۰ می‌آیید؟
+
+جدول در v1.6.0 به `nasim_digest_subscriptions` تغییر نام کرد (هم‌سویی با
+قرارداد `nasim_*`):
+
+```sql
+ALTER TABLE digest_subscriptions RENAME TO nasim_digest_subscriptions;
+```
+
+و از همین نسخه، کارت **«دیجست هفتگی ایمیلی»** در تنظیمات PWA همین
+جدول را می‌سازد و پر می‌کند — دیگر نیازی به دست‌کاری SQL نیست؛ فقط
+اتصال Supabase + ورود کافی است و ردیف در پروژه‌ی خودتان ذخیره می‌شود.
 
 ## ۲. کلیدها
 

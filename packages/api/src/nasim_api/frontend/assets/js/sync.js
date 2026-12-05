@@ -199,6 +199,43 @@
       return true;
     }
 
+    async function saveDigestSubscription(row) {
+      const session = await ensureFresh();
+      if (!session) throw new NasimSyncError("برای ثبت دیجست وارد شوید", "not_signed_in");
+      await request(
+        "/rest/v1/nasim_digest_subscriptions",
+        [Object.assign({ user_id: session.user_id }, row)],
+        { Prefer: "resolution=merge-duplicates" },
+      );
+      return true;
+    }
+
+    async function loadDigestSubscription() {
+      const session = await ensureFresh();
+      if (!session) return null;
+      const rows = await request(
+        "/rest/v1/nasim_digest_subscriptions?select=email,digest_weekday,cities&user_id=eq."
+          + encodeURIComponent(session.user_id),
+        undefined,
+        { Accept: "application/json" },
+        "GET",
+      );
+      return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+    }
+
+    async function deleteDigestSubscription() {
+      const session = await ensureFresh();
+      if (!session) throw new NasimSyncError("برای حذف دیجست وارد شوید", "not_signed_in");
+      await request(
+        "/rest/v1/nasim_digest_subscriptions?user_id=eq."
+          + encodeURIComponent(session.user_id),
+        undefined,
+        { Accept: "application/json" },
+        "DELETE",
+      );
+      return true;
+    }
+
     async function deleteSubscription(endpoint) {
       const session = await ensureFresh();
       if (!session) throw new NasimSyncError("برای حذف push وارد شوید", "not_signed_in");
@@ -219,6 +256,9 @@
       signOut: signOut,
       saveSubscription: saveSubscription,
       deleteSubscription: deleteSubscription,
+      saveDigestSubscription: saveDigestSubscription,
+      loadDigestSubscription: loadDigestSubscription,
+      deleteDigestSubscription: deleteDigestSubscription,
       restore: ensureFresh,
       currentEmail: function () {
         var s = loadSession();

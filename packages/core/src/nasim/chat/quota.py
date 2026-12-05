@@ -12,9 +12,11 @@ reset happens at local midnight, not UTC.
 
 from __future__ import annotations
 
+import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from nasim.calendar_fa.jalali import gregorian_to_jalali
@@ -101,6 +103,143 @@ class DailyQuota:
             "global_spent": self._global,
             "global_budget": self.global_budget,
             "spent_by_identity": dict(self._identity),
+        }
+
+
+SQLITE_GLOBAL = "GLOBAL"
+
+
+class SqliteDailyQuota(DailyQuota):
+    """The same quota, one SQLite file: shared across processes.
+
+    ``uvicorn --workers 4`` turns the in-process «۱۰ پیام در روز» into
+    40/day without anyone deciding so — each worker keeps its own
+    counters. This store puts the counters in a single SQLite file so
+    every worker (and restart) sees the same day. The honesty scope
+    widens from "one process" to "one host": replicas must share the
+    volume; multi-host needs a real server (Redis) and is explicitly
+    NOT supported — documented, not hidden (ADR 0020).
+
+    Every mutation runs in a ``BEGIN IMMEDIATE`` transaction: the
+    read-modify-write race between processes is serialized by SQLite,
+    so the budget can never be overspent. Same public surface as
+    :class:`DailyQuota` — the API layer picks the store from env, code
+    above does not care which.
+    """
+
+    def __init__(
+        self,
+        per_identity: int = DEFAULT_PER_IDENTITY,
+        global_budget: int = DEFAULT_GLOBAL_BUDGET,
+        *,
+        clock: Callable[[], datetime] = _default_clock,
+        path: str,
+    ) -> None:
+        super().__init__(per_identity, global_budget, clock=clock)
+        self._path = path
+        parent = Path(path).expanduser().parent
+        if str(parent):
+            parent.mkdir(parents=True, exist_ok=True)
+        conn = self._open()  # WAL is persistent; set it once at creation
+        try:
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS quota"
+                " (day TEXT NOT NULL, bucket TEXT NOT NULL, spent INTEGER NOT NULL,"
+                " PRIMARY KEY (day, bucket))"
+            )
+        finally:
+            conn.close()
+
+    def _open(self) -> sqlite3.Connection:
+        """A fresh per-operation connection.
+
+        The shared sqlite3 connection is not thread-safe and uvicorn
+        runs sync handlers in a thread pool — every method opens its
+        own connection and closes it. For a few hundred quota ops a
+        day this costs nothing; correctness is the feature here.
+        """
+        conn = sqlite3.connect(self._path, timeout=10, isolation_level=None)
+        conn.execute("PRAGMA synchronous=NORMAL")
+        conn.execute("PRAGMA busy_timeout=5000")
+        return conn
+
+    def try_spend(self, identity: str) -> QuotaDecision:
+        """Atomic spend: day roll, budget check and increment in one tx."""
+        conn = self._open()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            day = self.day_fa()
+            conn.execute("DELETE FROM quota WHERE day != ?", (day,))
+            global_row = conn.execute(
+                "SELECT spent FROM quota WHERE day = ? AND bucket = ?",
+                (day, SQLITE_GLOBAL),
+            ).fetchone()
+            global_spent = global_row[0] if global_row else 0
+            if global_spent >= self.global_budget:
+                conn.execute("COMMIT")
+                return QuotaDecision(False, 0, day, "budget")
+            used = conn.execute(
+                "SELECT spent FROM quota WHERE day = ? AND bucket = ?",
+                (day, identity),
+            ).fetchone()
+            used = used[0] if used else 0
+            if used >= self.per_identity:
+                conn.execute("COMMIT")
+                return QuotaDecision(False, 0, day, "identity")
+            for bucket in (SQLITE_GLOBAL, identity):
+                conn.execute(
+                    "INSERT INTO quota (day, bucket, spent) VALUES (?, ?, 1)"
+                    " ON CONFLICT (day, bucket) DO UPDATE SET spent = spent + 1",
+                    (day, bucket),
+                )
+            conn.execute("COMMIT")
+            return QuotaDecision(True, self.per_identity - used - 1, day, "ok")
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise
+        finally:
+            conn.close()
+
+    def peek(self, identity: str) -> int:
+        conn = self._open()
+        try:
+            day = self.day_fa()
+            used = conn.execute(
+                "SELECT spent FROM quota WHERE day = ? AND bucket = ?",
+                (day, identity),
+            ).fetchone()
+        finally:
+            conn.close()
+        return max(0, self.per_identity - (used[0] if used else 0))
+
+    def budget_left(self) -> int:
+        conn = self._open()
+        try:
+            day = self.day_fa()
+            row = conn.execute(
+                "SELECT spent FROM quota WHERE day = ? AND bucket = ?",
+                (day, SQLITE_GLOBAL),
+            ).fetchone()
+        finally:
+            conn.close()
+        return max(0, self.global_budget - (row[0] if row else 0))
+
+    def snapshot(self) -> dict[str, object]:
+        conn = self._open()
+        try:
+            day = self.day_fa()
+            rows = conn.execute(
+                "SELECT bucket, spent FROM quota WHERE day = ?",
+                (day,),
+            ).fetchall()
+        finally:
+            conn.close()
+        return {
+            "day_fa": day,
+            "global_spent": next((int(s) for b, s in rows if b == SQLITE_GLOBAL), 0),
+            "global_budget": self.global_budget,
+            "spent_by_identity": {b: int(s) for b, s in rows if b != SQLITE_GLOBAL},
         }
 
 

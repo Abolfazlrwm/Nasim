@@ -4,12 +4,16 @@ Two endpoints behind ``X-Admin-Token`` (``NASIM_ADMIN_TOKEN``; unset ⇒
 404, honest): ``GET /internal/stats`` returns the rate-limiter and chat
 quota state as JSON, ``GET /internal/dashboard`` renders it as a small
 self-contained RTL page. Nothing is stored, nothing new is collected —
-this is the in-process limiter/quota snapshot, read-only, with every
-client identity masked before it leaves the process (ADR 0019).
+this is the limiter/quota snapshot, read-only, with every client
+identity masked before it leaves the process (ADR 0019); v1.7.0 adds
+process/worker visibility (pid, declared, live heartbeat) and an
+honest advisory when declared workers multiply in-process counters
+(ADR 0021).
 """
 
 from __future__ import annotations
 
+import os
 import secrets
 import time
 from typing import Annotated
@@ -24,6 +28,11 @@ from nasim_api.hardening import mask_identity
 router = APIRouter(prefix="/internal", tags=["internal"])
 
 _TOP = 10
+
+
+def _fa_number(value: int) -> str:
+    """Latin digits look wrong inside a Persian sentence — translate."""
+    return str(value).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
 
 
 def admin_guard(request: Request) -> None:
@@ -53,11 +62,22 @@ def _top_masked(counts: dict[str, int]) -> list[dict[str, object]]:
 
 def _stats_payload(request: Request) -> dict[str, object]:
     limiter = request.app.state.limiter
+    settings = request.app.state.settings
     snapshot = limiter.snapshot()
+    shared_state = bool(getattr(settings, "shared_state_db", None))
     payload: dict[str, object] = {
         "version": __version__,
         "environment": request.app.state.environment,
         "uptime_s": round(time.monotonic() - request.app.state.started_at),
+        "process": {
+            # one /internal/stats response comes from ONE worker — the pid
+            # makes the round-robin (and the multiplication) visible
+            "pid": os.getpid(),
+            "shared_state": shared_state,
+            "workers_declared": settings.workers,
+            # None on the in-memory limiter: other processes are invisible
+            "workers_live": limiter.live_workers(),
+        },
         "limiter": {
             "window_s": limiter.window_seconds,
             "max_requests": limiter.max_requests,
@@ -66,6 +86,12 @@ def _stats_payload(request: Request) -> dict[str, object]:
             "top": _top_masked(snapshot),
         },
     }
+    if settings.workers > 1 and not shared_state:
+        payload["advisory_fa"] = (
+            f"شمارنده‌ها درون‌فرآیندی‌اند و با {_fa_number(settings.workers)} worker "
+            "سهمیه‌ی «۱۰ پیام در روز» و سقف درخواست به همان تعداد ضرب می‌شوند — "
+            "برای شمارنده‌ی مشترک، NASIM_SHARED_STATE_DB را تنظیم کنید."
+        )
     chat: dict[str, object] = {"enabled": False}
     engine = resolve_chat_engine()  # cached singleton; provider None ⇒ disabled
     if engine.provider is not None:
@@ -98,6 +124,7 @@ def internal_stats(
     request: Request,
     _admin: Annotated[None, Depends(admin_guard)],
 ) -> JSONResponse:
+    request.app.state.limiter.touch_worker()
     return JSONResponse(_stats_payload(request))
 
 
@@ -167,6 +194,12 @@ async function load() {
           <p>ضربه‌ها در پنجره: ${s.limiter.total_hits_in_window}</p>
           ${table(s.limiter.top)}
           </div>
+        <div class="card"><h3>فرآیند و workerها</h3>
+          <p>PID پاسخ‌دهنده: ${s.process.pid}</p>
+          <p>شمارنده‌ها: ${s.process.shared_state ? "مشترک (SQLite)" : "درون‌فرآیندی"}</p>
+          <p>worker اعلام‌شده: ${s.process.workers_declared}</p>
+          <p>worker زنده (۶۰ ثانیه‌ی اخیر): ${s.process.workers_live ?? "نامشخص — درون‌فرآیندی"}</p>
+          </div>
         <div class="card"><h3>چت با نسیم</h3>
           ${s.chat.enabled
             ? `<p>فراهم‌کننده: ${s.chat.provider} (${s.chat.model})</p>
@@ -176,7 +209,9 @@ async function load() {
                ${table(s.chat.top_identities)}`
             : "<p class='hint'>چت غیرفعال است.</p>"}</div>
       </div>
-      <p class="hint">نسخه ${s.version} · محیط ${s.environment} · آپتایم ${up}</p>`;
+      ${s.advisory_fa ? '<div class="warn">' + s.advisory_fa + "</div>" : ""}
+      <p class="hint">نسخه ${s.version} · محیط ${s.environment} · آپتایم ${up} ·
+        هر پاسخ از یک worker می‌آید — PID بالا بین رفرش‌ها عوض شود یعنی چند worker.</p>`;
   } catch (error) {
     out.innerHTML = '<div class="warn">دریافت نشد: ' + error.message + "</div>";
   }

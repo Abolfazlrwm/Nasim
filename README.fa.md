@@ -12,10 +12,10 @@
 3. وب‌سایت چندکاربره (PWA) — فاز ۲،
 4. بعداً اپ ویندوز و موبایل به‌صورت پوسته‌ی همان PWA.
 
-> وضعیت: **v1.6.0 — شمارنده‌های مشترک SQLite تا `uvicorn --workers`
-> دیگر وعده‌ی «۱۰ پیام در روز» را بی‌سروصدا ضرب نکند
-> (`NASIM_SHARED_STATE_DB`)، و کارت تنظیمات برای مدیریت اشتراک دیجست
-> هفتگی مستقیم در پروژه‌ی Supabase خودِ کاربر** — روی چت جریانی
+> وضعیت: **v1.7.0 — نمایان‌سازی workerها: داشبورد حالا می‌گوید کدام
+> pid پاسخ داده، چند worker اعلام و زنده است، و وقتی workerهای اعلامی
+> سهمیه‌ی درون‌فرآیندی «۱۰ پیام در روز» را ضرب می‌کنند — به فارسی
+> هشدار می‌دهد (`NASIM_WORKERS` + advisory صادقانه)** — روی چت جریانی
 > v1.4.0 (SSE + پیک سهمیه + کلاینت JS)، چت رایگان v1.3.0، بریف چندشهری
 > (v1.2.0)، push بدون فرستنده‌ی سمت نسیم (v1.1.0)، حساب و همگام‌سازی بدون
 > سرورِ حساب (v1.0.0)، سرویس سخت‌سازی‌شده‌ی FastAPI (۱۷ اندپوینت GET + دو
@@ -131,7 +131,7 @@ print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
 | --- | --- | --- |
 | لینت و قالب | `uv run ruff check .` / `uv run ruff format --check .` | بدون خطا |
 | تایپ‌ها | `uv run mypy` (strict) | بدون خطا |
-| تست‌ها | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_voice.mjs` · `node scripts/test_digest_ui.mjs` · `node scripts/test_client_js.mjs` · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | ۴۸۶ pytest (هسته ۳۱۰ · API ۴۳۰ · MCP · کلاینت ۱۶) + ۲۰ دنو (۱۳ دیجست + ۷ push) + ۹ صدا + ۸ digest-UI + ۸ سوکت client-js + ۳۳ قرارداد JS |
+| تست‌ها | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_voice.mjs` · `node scripts/test_digest_ui.mjs` · `node scripts/test_client_js.mjs` · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | ۴۹۵ pytest (هسته ۳۱۰ · API ۱۲۳ · MCP ۴۶ · کلاینت ۱۶) + ۲۰ دنو (۱۳ دیجست + ۷ push) + ۹ صدا + ۸ digest-UI + ۸ سوکت client-js + ۳۳ قرارداد JS |
 | ممیزی وابستگی‌ها | `uv run pip-audit --skip-editable` | مسدودکننده در CI |
 
 تست‌ها هرگز به سرویس زنده وصل نمی‌شوند؛ همه با فیکسچرهای ضبط‌شده و
@@ -176,7 +176,8 @@ CI روی هر push/PR اجرا می‌شود (ruff، mypy، pytest با پوش�
 | v1.4.0 ✅ | چت جریانی روی SSE با رویداد صادقانه‌ی `error`؛ پیکِ سهمیه با `GET /v1/chat/quota`؛ `packages/client-js` (بدون وابستگی، تست در CI)؛ رندر دلتا در PWA با fallback |
 | v1.5.0 ✅ | دیجست هفتگی ایمیلی از پروژه‌ی خود کاربر (`nasim-digest` + Resend، روزهای هفته‌ی فارسی)؛ `/internal/stats` + `/internal/dashboard` با `NASIM_ADMIN_TOKEN` و شناسه‌های ماسک‌شده؛ ورودی صوتی PWA با Web Speech API (fa-IR) |
 | v1.6.0 ✅ | `NASIM_SHARED_STATE_DB`: یک فایل SQLite تا workerهای uvicorn سقف rate و سهمیه‌ی روز را مشترک ببینند (خرج اتمیک با BEGIN IMMEDIATE، ساعت دیوار، صداقت تک‌میزبان)؛ کارت اشتراک دیجست در تنظیمات (`digest.js` + چسب REST در sync.js، تا ۴ شهر، نگاشت صادقانه‌ی خطاهای PGRST205/RLS) |
-| v1.7.0 به بعد | شمارنده‌ی چند‌میزبانی (Redis) فقط اگر استقرار واقعی بخواهد؛ نمایش تعداد worker در `/internal/stats` |
+| v1.7.0 ✅ | نمایان‌سازی workerها (ADR 0021): `process.pid` در `/internal/stats`، تعداد اعلامی `NASIM_WORKERS` با اعتبارسنجی fail-fast، heartbeat در فایل مشترک (پنجره‌ی ۶۰ ثانیه، سواری در تراکنش ضربه)، advisory فارسی صادقانه وقتی اعلامی‌>۱ و شمارنده درون‌فرآیندی است؛ `docs/deploy-workers.md` با مثال systemd و Docker |
+| v1.8.0 به بعد | فقط بر اساس بازخورد واقعی — چیز نظری روی نقشه نیست |
 
 ## مجوز
 

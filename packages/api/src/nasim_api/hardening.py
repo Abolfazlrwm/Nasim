@@ -20,10 +20,13 @@ import time
 import uuid
 from collections import defaultdict, deque
 from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from starlette.requests import Request
 from starlette.responses import Response
+
+if TYPE_CHECKING:
+    import sqlite3
 
 _logger = logging.getLogger("nasim_api")
 
@@ -43,6 +46,14 @@ class SlidingWindowRateLimiter:
         self._hits: dict[str, deque[float]] = defaultdict(deque)
         # Hard cap so an attacker cannot grow the store with fake keys.
         self._max_keys = 10_000
+
+    def touch_worker(self, now: float | None = None) -> None:
+        """In-memory limiter cannot see other processes — unknown."""
+        return None
+
+    def live_workers(self, now: float | None = None) -> int | None:
+        """In-memory limiter cannot see other processes — unknown."""
+        return None
 
     def hit(self, key: str, now: float | None = None) -> tuple[bool, float]:
         """Record one hit; return ``(allowed, retry_after_seconds)``."""
@@ -106,16 +117,22 @@ class SqliteSlidingWindowRateLimiter(SlidingWindowRateLimiter):
         parent = Path(path).expanduser().parent
         if str(parent):
             parent.mkdir(parents=True, exist_ok=True)
+        self._worker_id = uuid.uuid4().hex[:12]  # per-instance heartbeat key
         conn = sqlite3.connect(path, timeout=10, isolation_level=None)
         try:
             conn.execute("PRAGMA journal_mode=WAL")
             conn.execute("CREATE TABLE IF NOT EXISTS hits (key TEXT NOT NULL, ts REAL NOT NULL)")
             conn.execute("CREATE INDEX IF NOT EXISTS hits_ts ON hits (ts)")
             conn.execute("CREATE INDEX IF NOT EXISTS hits_key_ts ON hits (key, ts)")
+            # worker heartbeat (v1.7.0): pids seen recently in this file
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS state_meta"
+                " (key TEXT PRIMARY KEY, last_seen REAL NOT NULL)"
+            )
         finally:
             conn.close()
 
-    def _open(self):
+    def _open(self) -> sqlite3.Connection:
         import sqlite3
 
         conn = sqlite3.connect(self._path, timeout=10, isolation_level=None)
@@ -142,6 +159,7 @@ class SqliteSlidingWindowRateLimiter(SlidingWindowRateLimiter):
                 conn.execute("COMMIT")
                 return False, retry_after
             conn.execute("INSERT INTO hits (key, ts) VALUES (?, ?)", (key, moment))
+            self._touch(conn, moment)
             conn.execute("COMMIT")
             return True, 0.0
         except Exception:
@@ -149,6 +167,46 @@ class SqliteSlidingWindowRateLimiter(SlidingWindowRateLimiter):
             raise
         finally:
             conn.close()
+
+    def _touch(self, conn: Any, moment: float) -> None:
+        """Heartbeat this instance into the shared file (piggyback, same tx).
+
+        One heartbeat id per limiter instance — each uvicorn worker
+        builds the limiter once at startup, so instance ≈ process.
+        Stale ids expire with the 60 s window; nothing grows.
+        """
+        conn.execute(
+            "INSERT INTO state_meta (key, last_seen) VALUES (?, ?)"
+            " ON CONFLICT (key) DO UPDATE SET last_seen = excluded.last_seen",
+            (f"worker:{self._worker_id}", moment),
+        )
+
+    def touch_worker(self, now: float | None = None) -> None:
+        """Explicit heartbeat (stats calls with no limiter hit to piggyback)."""
+        moment = time.time() if now is None else now
+        conn = self._open()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            self._touch(conn, moment)
+            conn.execute("COMMIT")
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise
+        finally:
+            conn.close()
+
+    def live_workers(self, now: float | None = None) -> int | None:
+        """Distinct pids heartbeating within the last 60 seconds."""
+        moment = time.time() if now is None else now
+        conn = self._open()
+        try:
+            count = conn.execute(
+                "SELECT COUNT(*) FROM state_meta WHERE key LIKE 'worker:%' AND last_seen > ?",
+                (moment - 60,),
+            ).fetchone()[0]
+        finally:
+            conn.close()
+        return int(count)
 
     def snapshot(self, now: float | None = None) -> dict[str, int]:
         """Read-only per-key counts inside the window (dashboard)."""

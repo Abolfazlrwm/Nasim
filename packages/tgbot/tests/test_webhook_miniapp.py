@@ -46,9 +46,7 @@ def client(recorder: _Recording, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     from nasim_tgbot import integration
 
     monkeypatch.setattr(integration, "_make_adapter", lambda _s: recorder)
-    return TestClient(
-        build_app(Settings(tg_bot_token=TOKEN, tg_webhook_secret=SECRET))
-    )
+    return TestClient(build_app(Settings(tg_bot_token=TOKEN, tg_webhook_secret=SECRET)))
 
 
 class _Recording:
@@ -90,9 +88,7 @@ class TestWebhook:
         )
         assert response.status_code == 403
 
-    def test_valid_update_flows_to_the_bot(
-        self, client: TestClient, recorder: _Recording
-    ) -> None:
+    def test_valid_update_flows_to_the_bot(self, client: TestClient, recorder: _Recording) -> None:
         update = {
             "update_id": 1,
             "message": {"chat": {"id": 7}, "text": "/about"},
@@ -115,9 +111,7 @@ class TestMiniApp:
         assert "/bot/miniapp/auth" in html
 
     def test_valid_init_data_is_verified(self, client: TestClient) -> None:
-        response = client.post(
-            "/bot/miniapp/auth", json={"init_data": _signed_init_data()}
-        )
+        response = client.post("/bot/miniapp/auth", json={"init_data": _signed_init_data()})
         body = response.json()
         assert response.status_code == 200
         assert body["valid"] is True

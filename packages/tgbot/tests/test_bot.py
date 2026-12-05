@@ -37,15 +37,11 @@ class RecordingAdapter(BotApiAdapter):
         self.markups.append(reply_markup)
         return {"ok": True}
 
-    async def edit_message_text(
-        self, chat_id: int | str, message_id: int, text: str
-    ) -> dict:
+    async def edit_message_text(self, chat_id: int | str, message_id: int, text: str) -> dict:
         self.edits.append((chat_id, message_id, text))
         return {"ok": True}
 
-    async def answer_callback_query(
-        self, callback_query_id: str, text: str | None = None
-    ) -> Any:
+    async def answer_callback_query(self, callback_query_id: str, text: str | None = None) -> Any:
         self.answered.append((callback_query_id, text))
         return {"ok": True}
 
@@ -137,9 +133,7 @@ class TestCommandHandling:
     async def test_weather_command_sends_the_card(
         self, bot: NasimBot, adapter: RecordingAdapter
     ) -> None:
-        await bot.handle_update(
-            {"message": {"chat": {"id": 7}, "text": "/weather تهران"}}
-        )
+        await bot.handle_update({"message": {"chat": {"id": 7}, "text": "/weather تهران"}})
         assert adapter.sent
         chat_id, text = adapter.sent[0]
         assert chat_id == 7
@@ -149,18 +143,14 @@ class TestCommandHandling:
     async def test_unknown_city_is_an_honest_refusal(
         self, bot: NasimBot, adapter: RecordingAdapter
     ) -> None:
-        await bot.handle_update(
-            {"message": {"chat": {"id": 7}, "text": "/weather ناکجاآباد"}}
-        )
+        await bot.handle_update({"message": {"chat": {"id": 7}, "text": "/weather ناکجاآباد"}})
         assert "پیدا نشد" in adapter.sent[0][1]
 
     @pytest.mark.anyio
     async def test_cities_replies_with_inline_keyboard(
         self, bot: NasimBot, adapter: RecordingAdapter
     ) -> None:
-        await bot.handle_update(
-            {"message": {"chat": {"id": 7}, "text": "/cities شیراز"}}
-        )
+        await bot.handle_update({"message": {"chat": {"id": 7}, "text": "/cities شیراز"}})
         markup = adapter.markups[0]
         assert markup and markup["inline_keyboard"]
         first = markup["inline_keyboard"][0][0]
@@ -191,17 +181,13 @@ class TestCommandHandling:
     async def test_unknown_command_gets_help(
         self, bot: NasimBot, adapter: RecordingAdapter
     ) -> None:
-        await bot.handle_update(
-            {"message": {"chat": {"id": 7}, "text": "سلام"}}
-        )
+        await bot.handle_update({"message": {"chat": {"id": 7}, "text": "سلام"}})
         assert "فرمان را نمی‌شناسم" in adapter.sent[0][1]
 
     @pytest.mark.anyio
     async def test_brief_uses_the_app_formatter(
         self, bot: NasimBot, adapter: RecordingAdapter
     ) -> None:
-        await bot.handle_update(
-            {"message": {"chat": {"id": 7}, "text": "/brief تهران"}}
-        )
+        await bot.handle_update({"message": {"chat": {"id": 7}, "text": "/brief تهران"}})
         text = adapter.sent[0][1]
         assert text.strip() != ""  # the real brief formatter ran

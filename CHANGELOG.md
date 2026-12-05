@@ -5,6 +5,12 @@ All notable changes to NASIM are documented here. Format follows
 [SemVer](https://semver.org/). Releases are tagged in the repository; the
 project is fully open source (MIT) since v0.2.0.
 
+## [1.9.1] - 2026-12-05
+
+**فقط قالب‌بندی:** گیت «ruff format --check» در CI قرمز شد — پیش از
+کامیت v1.9.0 آن گیت را اجرا نکرده بودم (فقط `ruff check` را). کد و
+رفتار تغییری نکرد؛ درس فرآیندی تکرار می‌شود: هر گیت، هر بار.
+
 ## [1.9.0] - 2026-12-05
 
 **همه‌جا — بخش ۱:** نسیم حالا داخل چت هم هست. یک موتور داده، چند سطح:

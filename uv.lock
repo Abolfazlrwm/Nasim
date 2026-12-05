@@ -15,6 +15,7 @@ members = [
     "nasim-client",
     "nasim-core",
     "nasim-mcp",
+    "nasim-tgbot",
 ]
 
 [[package]]
@@ -1397,13 +1398,14 @@ wheels = [
 
 [[package]]
 name = "nasim"
-version = "1.8.0"
+version = "1.9.0"
 source = { virtual = "." }
 dependencies = [
     { name = "nasim-api" },
     { name = "nasim-client" },
     { name = "nasim-core" },
     { name = "nasim-mcp" },
+    { name = "nasim-tgbot" },
 ]
 
 [package.dev-dependencies]
@@ -1424,6 +1426,7 @@ requires-dist = [
     { name = "nasim-client", editable = "packages/client" },
     { name = "nasim-core", editable = "packages/core" },
     { name = "nasim-mcp", editable = "packages/mcp" },
+    { name = "nasim-tgbot", editable = "packages/tgbot" },
 ]
 
 [package.metadata.requires-dev]
@@ -1438,7 +1441,7 @@ docs = [{ name = "mkdocs-material", specifier = ">=9.5" }]
 
 [[package]]
 name = "nasim-api"
-version = "0.15.0"
+version = "0.16.0"
 source = { editable = "packages/api" }
 dependencies = [
     { name = "fastapi" },
@@ -1487,6 +1490,23 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "mcp", specifier = ">=2.3.0" },
+    { name = "nasim-core", editable = "packages/core" },
+]
+
+[[package]]
+name = "nasim-tgbot"
+version = "0.1.0"
+source = { editable = "packages/tgbot" }
+dependencies = [
+    { name = "fastapi" },
+    { name = "httpx" },
+    { name = "nasim-core" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = ">=0.115" },
+    { name = "httpx", specifier = ">=0.28" },
     { name = "nasim-core", editable = "packages/core" },
 ]
 

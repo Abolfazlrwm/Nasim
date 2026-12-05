@@ -100,6 +100,17 @@ CI-tested yet (no Docker daemon in CI). See ADR 0010 for the full
 reasoning, including why there is no auth/rate limiting before the
 Supabase-backed v0.7.0.
 
+## بات پیام‌رسان و مینی‌اپ تلگرام (v1.9.0)
+
+با `NASIM_TG_BOT_TOKEN` + `NASIM_TG_WEBHOOK_SECRET`، مسیرهای بات سوار
+می‌شوند: `POST /bot/webhook/{secret}` (دو قفل: قطعه‌ی مسیر + هدر
+`X-Telegram-Bot-Api-Secret-Token`، مقایسه‌ی زمان‌ثابت)، `GET
+/bot/miniapp` و `POST /bot/miniapp/auth` (اعتبارسنجی رسمی initData با
+HMAC-SHA256؛ سند کهنه‌تر از ۲۴ ساعت مردود است). بدون پیکربندی:
+۴۰۴ ساختارمند. `NASIM_TG_BOT_API_BASE` پایه‌ی Bot API را عوض می‌کند
+(تلگرام‌سازگارها). ثبت وب‌هوک: `python -m nasim_tgbot.cli
+set-webhook …`. راهنمای کامل: `docs/everywhere.md`.
+
 ## نمایان‌سازی workerها (v1.7.0)
 
 `/internal/stats` حالا `process` را می‌دهد: `pid` پاسخ‌دهنده،

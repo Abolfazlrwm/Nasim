@@ -35,7 +35,7 @@ jobs:
         run: uv run mypy
 
       - name: Pytest with coverage gate
-        run: uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov-report=term-missing --cov-fail-under=85
+        run: uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov=nasim_tgbot --cov-report=term-missing --cov-fail-under=85
 
       - name: Setup Deno (push Edge Function type check)
         uses: denoland/setup-deno@v2

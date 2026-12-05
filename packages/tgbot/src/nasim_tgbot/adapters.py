@@ -1,0 +1,96 @@
+"""Bot API adapter — one client for every Telegram-compatible messenger.
+
+Telegram, and the messengers that forked its Bot API (Bale-style),
+all expose ``POST {base}/bot{token}/{method}`` returning
+``{"ok": true, "result": …}``. The adapter speaks exactly that shape;
+the base URL comes from settings, so supporting a new compatible
+messenger is an env var — not a code change. Endpoints we have not
+read documentation for are deliberately NOT hardcoded.
+"""
+
+from __future__ import annotations
+
+from typing import Any, cast
+
+import httpx
+
+
+class BotApiError(Exception):
+    """The Bot API answered ``ok: false`` (or the transport failed)."""
+
+    def __init__(self, method: str, description_fa: str) -> None:
+        super().__init__(description_fa)
+        self.method = method
+        self.description_fa = description_fa
+
+
+class BotApiAdapter:
+    """Async client for a Telegram-compatible Bot API deployment."""
+
+    def __init__(
+        self,
+        base_url: str,
+        token: str,
+        client: httpx.AsyncClient | None = None,
+    ) -> None:
+        self._base = base_url.rstrip("/")
+        self._token = token
+        self._client = client or httpx.AsyncClient(timeout=15.0)
+
+    async def call(self, method: str, payload: dict[str, Any] | None = None) -> Any:
+        try:
+            response = await self._client.post(
+                f"{self._base}/bot{self._token}/{method}",
+                json=payload or {},
+            )
+            response.raise_for_status()
+            data = response.json()
+        except httpx.HTTPError as error:  # network/status-level failure
+            raise BotApiError(method, f"تماس Bot API ناموفق بود: {error}") from error
+        if not data.get("ok"):
+            raise BotApiError(
+                method,
+                f"Bot API پاسخ ok=false داد: {data.get('description', 'نامشخص')}",
+            )
+        return data.get("result")
+
+    async def get_me(self) -> dict[str, Any]:
+        return cast("dict[str, Any]", await self.call("getMe"))
+
+    async def send_message(
+        self,
+        chat_id: int | str,
+        text: str,
+        reply_markup: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {"chat_id": chat_id, "text": text}
+        if reply_markup is not None:
+            payload["reply_markup"] = reply_markup
+        return cast("dict[str, Any]", await self.call("sendMessage", payload))
+
+    async def edit_message_text(
+        self, chat_id: int | str, message_id: int, text: str
+    ) -> dict[str, Any]:
+        return cast(
+            "dict[str, Any]",
+            await self.call(
+                "editMessageText",
+                {"chat_id": chat_id, "message_id": message_id, "text": text},
+            ),
+        )
+
+    async def answer_callback_query(self, callback_query_id: str, text: str | None = None) -> Any:
+        payload: dict[str, Any] = {"callback_query_id": callback_query_id}
+        if text:
+            payload["text"] = text
+        return await self.call("answerCallbackQuery", payload)
+
+    async def set_webhook(self, url: str, secret_token: str) -> Any:
+        return await self.call(
+            "setWebhook",
+            {
+                "url": url,
+                "secret_token": secret_token,
+                "allowed_updates": ["message", "callback_query"],
+            },
+        )

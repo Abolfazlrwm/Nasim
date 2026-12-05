@@ -1,11 +1,12 @@
 [project]
 name = "nasim"
-version = "1.8.1"
+version = "1.9.0"
 description = "NASIM (نسیم) — Persian weather, air quality & Hafez — for people and AI."
 requires-python = ">=3.11"
-dependencies = ["nasim-core", "nasim-mcp", "nasim-api", "nasim-client"]
+dependencies = ["nasim-core", "nasim-mcp", "nasim-api", "nasim-client", "nasim-tgbot"]
 
 [tool.uv.sources]
+nasim-tgbot = { workspace = true }
 nasim-core = { workspace = true }
 nasim-mcp = { workspace = true }
 nasim-api = { workspace = true }
@@ -28,7 +29,7 @@ docs = [
 package = false
 
 [tool.uv.workspace]
-members = ["packages/core", "packages/api", "packages/mcp", "packages/client"]
+members = ["packages/core", "packages/api", "packages/mcp", "packages/client", "packages/tgbot"]
 
 [tool.ruff]
 line-length = 100
@@ -46,7 +47,7 @@ known-first-party = ["nasim"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
-files = ["packages/core/src", "packages/mcp/src", "packages/client/src"]
+files = ["packages/core/src", "packages/mcp/src", "packages/client/src", "packages/tgbot/src"]
 plugins = ["pydantic.mypy"]
 
 # The official `mcp` SDK (2.x) ships without a py.typed marker, so every
@@ -58,7 +59,7 @@ module = "nasim_mcp.*"
 disallow_untyped_decorators = false
 
 [tool.pytest.ini_options]
-testpaths = ["packages/core/tests", "packages/mcp/tests", "packages/api/tests", "packages/client/tests"]
+testpaths = ["packages/core/tests", "packages/mcp/tests", "packages/api/tests", "packages/client/tests", "packages/tgbot/tests"]
 # Live-service checks are opt-in: run with `pytest -m integration`.
 addopts = "-m 'not integration'"
 markers = [

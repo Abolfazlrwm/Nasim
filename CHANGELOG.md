@@ -5,6 +5,52 @@ All notable changes to NASIM are documented here. Format follows
 [SemVer](https://semver.org/). Releases are tagged in the repository; the
 project is fully open source (MIT) since v0.2.0.
 
+## [1.2.0] - 2026-12-05
+
+**Multi-city push digests + the push glue EXECUTED offline** — which
+caught and fixed a real v1.1.0 notification bug — and the first
+`nasim-client` release. The NASIM API is unchanged (0.9.0): rate
+limiting from the roadmap turned out to have shipped in v0.4.0
+(ADR 0016 records the scope correction).
+
+### Added
+
+- **Multi-city digests**: subscription table key is now
+  `(endpoint, city_id)` — a device registers up to three cities (first
+  three favorites, current city as fallback); `buildMultiBrief` sends
+  ONE notification, worst-AQI city first, advisories from the worst
+  city; expired devices delete every row of their endpoint. Upgrade
+  SQL in `supabase/push-migration.sql`.
+- **Glue execution tests** (`tests/deno/index_test.ts`, 7 tests): the
+  Edge Function's `handleRequest` takes env/supabase/fetch/now as
+  parameters; the pipeline runs under real Deno with mocked Open-Meteo,
+  a fake push service, and full RFC 8291 payload decryption asserting
+  the actual Persian titles and grouping.
+- **`nasim-client` 0.1.0** (`packages/client`): dependency-free Python
+  client for the public API (stdlib urllib, pluggable transport);
+  contract tests drive the real app in-process via a stdlib ASGI
+  adapter + one real-socket test; every method is pinned to a live
+  OpenAPI operation.
+- `packages/client` wired into the workspace, mypy files and the
+  pytest testpaths; coverage gate now includes `--cov=nasim_client`.
+
+### Fixed
+
+- **Push payload bug (v1.1.0)**: the sender transmitted the brief's
+  body as bare text while the service worker parses
+  `event.data.json()` — notifications rendered the generic fallback
+  text instead of the real brief. The payload is now the full note
+  JSON (title + body + tag); a decrypting Deno test pins it.
+
+### Honesty notes
+
+- 7 new Deno tests, 10 client tests; 20 decision tests (6 multi-city);
+  API 389 tests unchanged; mypy strict now covers `nasim_client`.
+- The rate-limit roadmap line is corrected, not implemented:
+  `SlidingWindowRateLimiter` with Persian 429 + `Retry-After` +
+  `trust_proxy` has been in the API since v0.4.0 and stays per-process
+  by design (documented in `docs/api.md`).
+
 ## [1.1.0] - 2026-12-05
 
 **Real web push, still without any NASIM-side sender**: the sender is

@@ -103,7 +103,7 @@ async function pushCloudPrefs() {
   try {
     await syncClient.push(payload);
     syncState = { dirty: false, lastSync: new Date().toLocaleString("fa-IR"), error: null };
-    await refreshSubscriptionCity().catch(() => {}); // keep the push row's city fresh
+    await refreshSubscriptionCities().catch(() => {}); // keep the digest's cities fresh
   } catch (error) {
     if (error.code === "not_signed_in") return; // quiet — the card shows why
     syncState = { ...syncState, dirty: true, error: error.message_fa };
@@ -944,7 +944,7 @@ async function signUpForSync(email, password) {
  * hour the brief should come for. ---------- */
 
 const PUSH_VAPID_KEY = "nasim.push.vapid.pub";
-const PUSH_SUB_KEY = "nasim.push.sub"; // {endpoint, city_id, notify_hour}
+const PUSH_SUB_KEY = "nasim.push.sub"; // {endpoint, p256dh, auth, cities, notify_hour}
 
 function urlB64ToUint8Array(value) {
   const padding = "=".repeat((4 - (value.length % 4)) % 4);
@@ -961,30 +961,62 @@ function storedPushSub() {
   }
 }
 
-async function refreshSubscriptionCity() {
-  // City changed since subscribing — refresh the stored row's city and
-  // coordinates so the brief follows the user. Non-fatal by design.
-  const stored = storedPushSub();
-  if (!stored || stored.city_id === prefs.lastCity) return;
-  const list = await fetchJSON("/cities?q=" + encodeURIComponent(prefs.lastCity || ""));
-  const city = list[0];
-  if (!city) return;
-  await syncClient.saveSubscription({
-    endpoint: stored.endpoint,
-    p256dh: stored.p256dh,
-    auth: stored.auth,
-    city_id: city.name_fa,
-    city_label: city.name_fa,
-    latitude: city.lat,
-    longitude: city.lon,
-    notify_hour: stored.notify_hour,
-    timezone: "Asia/Tehran",
-  });
+/* Multi-city brief (v1.2.0): the digest covers up to three cities —
+ * the first three favorites (or the current city as fallback). One row
+ * per (endpoint, city) in the user's project; the Edge Function groups
+ * rows by endpoint and sends ONE notification, worst AQI first. */
+
+async function subscriptionCityNames() {
+  const names = [...new Set((prefs.favorites || []).slice(0, 3))];
+  if (names.length === 0 && prefs.lastCity) names.push(prefs.lastCity);
+  return names;
+}
+
+async function rebuildSubscriptionRows(stored, notifyHour) {
+  // Replace this device's city rows with the current favorites.
+  // delete-then-upsert leaves a seconds-wide gap — acceptable for a
+  // personal-scale daily digest, and much simpler than diffing.
+  const names = await subscriptionCityNames();
+  await syncClient.deleteSubscription(stored.endpoint);
+  const kept = [];
+  for (const name of names) {
+    try {
+      const list = await fetchJSON("/cities?q=" + encodeURIComponent(name));
+      const city = list[0];
+      if (!city) continue;
+      await syncClient.saveSubscription({
+        endpoint: stored.endpoint,
+        p256dh: stored.p256dh,
+        auth: stored.auth,
+        city_id: city.name_fa,
+        city_label: city.name_fa,
+        latitude: city.lat,
+        longitude: city.lon,
+        notify_hour: notifyHour,
+        timezone: "Asia/Tehran",
+      });
+      kept.push(city.name_fa);
+    } catch (error) {
+      // a broken city lookup must not break the whole digest
+    }
+  }
+  if (kept.length === 0) throw new Error("no city could be resolved");
   localStorage.setItem(PUSH_SUB_KEY, JSON.stringify({
     ...stored,
-    city_id: city.name_fa,
-    p256dh: stored.p256dh,
+    notify_hour: notifyHour,
+    cities: kept,
   }));
+  return kept;
+}
+
+async function refreshSubscriptionCities() {
+  // Favorites changed since subscribing — rebuild the city rows so the
+  // digest follows the user. Non-fatal by design (caller catches).
+  const stored = storedPushSub();
+  if (!stored) return;
+  const names = await subscriptionCityNames();
+  if (names.join("|") === (stored.cities || []).join("|")) return;
+  await rebuildSubscriptionRows(stored, stored.notify_hour);
 }
 
 function pushCard() {
@@ -1033,30 +1065,14 @@ function pushCard() {
       });
       const json = subscription.toJSON();
       if (!json?.endpoint || !json?.keys?.p256dh) { setNote("اشتراک مرورگر ناقص بود."); return; }
-      const list = await fetchJSON("/cities?q=" + encodeURIComponent(prefs.lastCity || ""));
-      const city = list[0];
-      if (!city) { setNote("شهر فعلی پیدا نشد — اول شهری را انتخاب کنید."); return; }
       const hour = Number(hourSelect.value);
-      await syncClient.saveSubscription({
-        endpoint: json.endpoint,
-        p256dh: json.keys.p256dh,
-        auth: json.keys.auth,
-        city_id: city.name_fa,
-        city_label: city.name_fa,
-        latitude: city.lat,
-        longitude: city.lon,
-        notify_hour: hour,
-        timezone: "Asia/Tehran",
-      });
       localStorage.setItem(PUSH_VAPID_KEY, publicKey);
-      localStorage.setItem(PUSH_SUB_KEY, JSON.stringify({
+      const kept = await rebuildSubscriptionRows({
         endpoint: json.endpoint,
         p256dh: json.keys.p256dh,
         auth: json.keys.auth,
-        city_id: city.name_fa,
-        notify_hour: hour,
-      }));
-      setNote(`اشتراک ثبت شد — بریف هر روز حدود ${faNumber(hour)}:۰۰ به وقت تهران.`);
+      }, hour);
+      setNote(`اشتراک ثبت شد — بریف هر روز حدود ${faNumber(hour)}:۰۰ به وقت تهران برای: ${kept.join("، ")}.`);
       viewSettings();
     } catch (error) {
       setNote(error.message_fa || "ثبت اشتراک ناموفق بود: " + (error.message || ""));
@@ -1087,6 +1103,8 @@ function pushCard() {
   card.append(
     el("p", { class: "hint" },
       "فرستنده، تابع Edge Function داخل پروژه‌ی خودِ شماست؛ پیام‌ها رمزنگاری‌شده‌اند و هیچ سروری جز پروژه‌ی شما محتوایشان را نمی‌بیند."),
+    el("p", { class: "hint" },
+      "بریف روزانه حداکثر ۳ شهر از علاقه‌مندی‌ها را در یک اعلان می‌آورد (بدون علاقه‌مندی: شهر فعلی)."),
     pubInput,
     hourSelect,
     subscribe,
@@ -1099,7 +1117,8 @@ function pushCard() {
     .then((registration) => registration.pushManager.getSubscription())
     .then((subscription) => {
       if (subscription) {
-        setNote(`اشتراک این دستگاه فعال است (${stored?.city_id || "شهر"} — ساعت ${faNumber(stored?.notify_hour ?? 6)}).`);
+        const cities = (stored?.cities || ["شهر فعلی"]).join("، ");
+        setNote(`اشتراک این دستگاه فعال است (${cities} — ساعت ${faNumber(stored?.notify_hour ?? 6)}).`);
       } else {
         setNote("این دستگاه هنوز مشترک نشده است.");
       }

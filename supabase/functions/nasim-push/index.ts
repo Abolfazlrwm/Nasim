@@ -6,41 +6,112 @@
 // decision module, and sends it with the dependency-free WebCrypto
 // sender. The NASIM API is never involved (ADR 0015).
 //
-// Deploy (from docs/push-setup.md):
+// Since v1.2.0 the glue is EXECUTED offline: handleRequest takes every
+// dependency as a parameter (env, fetch, supabase client factory, now)
+// and tests/deno/index_test.ts runs the whole pipeline under `deno
+// test` — mocked Open-Meteo, a fake push service, and real payload
+// decryption. Deno.serve below is only the platform wrapper.
+//
+// Deploy (docs/push-setup.md):
 //   supabase functions deploy nasim-push
 //   supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=…
 //                    VAPID_SUBJECT=mailto:you@example.com
 //                    NASIM_PUSH_CRON_SECRET=<random>
-// Trigger hourly by pg_cron/pg_net (SQL in docs/push-setup.md) with the
-// x-nasim-cron header; a signed-in user can also POST {"test": true}
-// for an immediate test notification to their own subscriptions.
-//
-// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected by the
-// platform automatically (service role bypasses RLS INSIDE the user's
-// own project — the same trust boundary as the dashboard).
+// Trigger hourly by pg_cron/pg_net with the x-nasim-cron header; a
+// signed-in user can also POST {"test": true} for an immediate test
+// notification. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are
+// injected by the platform automatically (service role bypasses RLS
+// INSIDE the user's own project — the same trust boundary as the
+// dashboard).
 
-import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildBrief, isDue } from "./decision.mjs";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { buildBrief, buildMultiBrief, isDue } from "./decision.mjs";
 import { sendPush } from "./send.mjs";
 
-const REQUIRED_SECRETS = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "NASIM_PUSH_CRON_SECRET"];
-
-function vapidFromEnv() {
-  const publicKey = Deno.env.get("VAPID_PUBLIC_KEY");
-  const privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
-  const subject = Deno.env.get("VAPID_SUBJECT");
-  const missing = [publicKey, privateKey, subject].filter((v) => !v);
-  if (missing.length > 0) {
-    throw new Error(`missing secrets: set them with \`supabase secrets set\` (missing ${missing.length})`);
-  }
-  return { publicKey: publicKey!, privateKey: privateKey!, subject: subject! };
+export interface NasimEnv {
+  SUPABASE_URL: string;
+  SUPABASE_SERVICE_ROLE_KEY: string;
+  VAPID_PUBLIC_KEY: string;
+  VAPID_PRIVATE_KEY: string;
+  VAPID_SUBJECT: string;
+  NASIM_PUSH_CRON_SECRET?: string;
 }
 
-function supabaseAdmin() {
-  const url = Deno.env.get("SUPABASE_URL");
-  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !key) throw new Error("SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not injected");
-  return createClient(url, key, { auth: { persistSession: false } });
+export interface HandlerDeps {
+  env: NasimEnv;
+  fetchImpl?: typeof fetch; // tests inject Open-Meteo + push service
+  supabaseFactory?: (env: NasimEnv) => SupabaseClient;
+  now?: Date; // tests pin the sweep time
+}
+
+export interface SubRow {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  user_id: string;
+  city_id: string;
+  city_label: string;
+  latitude: number;
+  longitude: number;
+  notify_hour: number;
+  timezone: string;
+}
+
+/** All subscription rows of one device, grouped for a single digest. */
+export interface DeviceGroup {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  userId: string;
+  dueRow: SubRow;
+  cities: SubRow[]; // deduped by city_id, input order
+}
+
+export function groupByEndpoint(subs: SubRow[]): DeviceGroup[] {
+  const groups = new Map<string, DeviceGroup>();
+  for (const row of subs) {
+    let group = groups.get(row.endpoint);
+    if (!group) {
+      group = {
+        endpoint: row.endpoint,
+        keys: { p256dh: row.p256dh, auth: row.auth },
+        userId: row.user_id,
+        dueRow: row,
+        cities: [],
+      };
+      groups.set(row.endpoint, group);
+    }
+    if (!group.cities.some((city) => city.city_id === row.city_id)) {
+      group.cities.push(row);
+    }
+  }
+  return [...groups.values()];
+}
+
+export function platformEnv(): NasimEnv {
+  const get = (name: string) => Deno.env.get(name);
+  const env: NasimEnv = {
+    SUPABASE_URL: get("SUPABASE_URL")!,
+    SUPABASE_SERVICE_ROLE_KEY: get("SUPABASE_SERVICE_ROLE_KEY")!,
+    VAPID_PUBLIC_KEY: get("VAPID_PUBLIC_KEY")!,
+    VAPID_PRIVATE_KEY: get("VAPID_PRIVATE_KEY")!,
+    VAPID_SUBJECT: get("VAPID_SUBJECT")!,
+    NASIM_PUSH_CRON_SECRET: get("NASIM_PUSH_CRON_SECRET"),
+  };
+  const missing = Object.entries(env)
+    .filter(([name, value]) => name !== "NASIM_PUSH_CRON_SECRET" && !value)
+    .map(([name]) => name);
+  if (missing.length > 0) {
+    throw new Error(`missing platform env: ${missing.join(", ")}`);
+  }
+  return env;
+}
+
+function vapidFromEnv(env: NasimEnv) {
+  return {
+    publicKey: env.VAPID_PUBLIC_KEY,
+    privateKey: env.VAPID_PRIVATE_KEY,
+    subject: env.VAPID_SUBJECT,
+  };
 }
 
 /** Decode the JWT payload of an Authorization header without
@@ -59,20 +130,12 @@ function userIdFromAuth(header: string | null): string | null {
   }
 }
 
-interface PushSubscriptionRow {
-  endpoint: string;
-  p256dh: string;
-  auth: string;
-  user_id: string;
-  city_id: string;
-  city_label: string;
-  latitude: number;
-  longitude: number;
-  notify_hour: number;
-  timezone: string;
-}
-
-async function fetchBriefData(lat: number, lon: number, cityLabel: string) {
+async function fetchBriefData(
+  lat: number,
+  lon: number,
+  cityLabel: string,
+  fetchImpl: typeof fetch,
+) {
   const weatherUrl = "https://api.open-meteo.com/v1/forecast"
     + `?latitude=${lat}&longitude=${lon}`
     + "&current=temperature_2m,wind_speed_10m,weather_code";
@@ -80,8 +143,8 @@ async function fetchBriefData(lat: number, lon: number, cityLabel: string) {
     + `?latitude=${lat}&longitude=${lon}`
     + "&current=us_aqi";
   const [weatherRes, airRes] = await Promise.all([
-    fetch(weatherUrl, { signal: AbortSignal.timeout(15000) }),
-    fetch(airUrl, { signal: AbortSignal.timeout(15000) }),
+    fetchImpl(weatherUrl, { signal: AbortSignal.timeout(15000) }),
+    fetchImpl(airUrl, { signal: AbortSignal.timeout(15000) }),
   ]);
   if (!weatherRes.ok || !airRes.ok) {
     throw new Error(`upstream fetch failed (weather ${weatherRes.status}, air ${airRes.status})`);
@@ -99,69 +162,33 @@ async function fetchBriefData(lat: number, lon: number, cityLabel: string) {
   };
 }
 
-async function prefsFor(supabase: ReturnType<typeof supabaseAdmin>, userId: string) {
+async function prefsFor(supabase: SupabaseClient, userId: string) {
   const { data } = await supabase
     .from("nasim_prefs")
     .select("prefs")
     .eq("user_id", userId)
     .maybeSingle();
-  const prefs = data?.prefs ?? {};
+  const prefs = (data as { prefs?: Record<string, unknown> } | null)?.prefs ?? {};
   return { group: prefs.group, alertThresholds: prefs.alertThresholds ?? null };
 }
 
-async function pushForSubscriptions(
-  supabase: ReturnType<typeof supabaseAdmin>,
-  subs: PushSubscriptionRow[],
-  now: Date,
-  test: boolean,
-): Promise<{ sent: number; failed: number; deleted: number; results: Array<Record<string, unknown>> }> {
-  const vapid = vapidFromEnv();
-  const results: Array<Record<string, unknown>> = [];
-  let sent = 0;
-  let failed = 0;
-  let deleted = 0;
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 
-  for (const sub of subs) {
-    try {
-      const data = await fetchBriefData(sub.latitude, sub.longitude, sub.city_label);
-      const prefs = await prefsFor(supabase, sub.user_id);
-      const note = buildBrief(data, prefs, { test });
-      const outcome = await sendPush(
-        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-        note.body,
-        vapid,
-      );
-      if (outcome.status === 404 || outcome.status === 410) {
-        // subscription expired — delete the row (RFC 8030 guidance)
-        await supabase.from("nasim_push_subscriptions").delete().eq("endpoint", sub.endpoint);
-        deleted += 1;
-        results.push({ endpoint: sub.endpoint.slice(-12), status: outcome.status, deleted: true });
-      } else if (outcome.ok) {
-        sent += 1;
-        results.push({ endpoint: sub.endpoint.slice(-12), status: outcome.status });
-      } else {
-        failed += 1;
-        results.push({ endpoint: sub.endpoint.slice(-12), status: outcome.status, error: "push rejected" });
-      }
-    } catch (error) {
-      failed += 1;
-      results.push({ endpoint: sub.endpoint.slice(-12), error: String(error) });
-    }
-  }
-  return { sent, failed, deleted, results };
-}
-
-Deno.serve(async (req: Request) => {
+export async function handleRequest(req: Request, deps: HandlerDeps): Promise<Response> {
   if (req.method !== "POST") {
-    return new Response(JSON.stringify({ error: "POST only" }), {
-      status: 405,
-      headers: { "Content-Type": "application/json" },
-    });
+    return json({ error: "POST only" }, 405);
   }
-  const supabase = supabaseAdmin();
-  const cronSecret = Deno.env.get("NASIM_PUSH_CRON_SECRET");
-  const isCron = cronSecret !== undefined && req.headers.get("x-nasim-cron") === cronSecret;
-  const userId = userIdFromAuth(req.headers.get("Authorization"));
+  const env = deps.env;
+  const supabase = deps.supabaseFactory?.(env)
+    ?? createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { persistSession: false },
+    });
+  const fetchImpl = deps.fetchImpl ?? fetch;
+  const now = deps.now ?? new Date();
 
   let body: { test?: boolean } = {};
   try {
@@ -170,35 +197,108 @@ Deno.serve(async (req: Request) => {
     // empty body from the cron trigger is fine
   }
 
+  const isCron = env.NASIM_PUSH_CRON_SECRET !== undefined
+    && req.headers.get("x-nasim-cron") === env.NASIM_PUSH_CRON_SECRET;
+  const userId = userIdFromAuth(req.headers.get("Authorization"));
+
   if (!isCron && !(userId && body.test === true)) {
-    return new Response(JSON.stringify({
+    return json({
       error: "unauthorized: either the x-nasim-cron secret or a signed-in test request is required",
-    }), { status: 401, headers: { "Content-Type": "application/json" } });
+    }, 401);
   }
 
-  let query = supabase.from("nasim_push_subscriptions").select("*");
-  if (isCron) {
-    // the hourly sweep: the decision module filters by each user's
-    // local hour (personal scale — a handful of rows in one project)
-  } else {
-    query = query.eq("user_id", userId!);
-  }
-  const { data: subs, error } = await query;
-  if (error) {
-    return new Response(JSON.stringify({ error: error.message }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
+  try {
+    let rows: SubRow[];
+    if (isCron) {
+      const { data, error } = await supabase.from("nasim_push_subscriptions").select("*");
+      if (error) return json({ error: (error as Error).message }, 500);
+      rows = (data ?? []) as unknown as SubRow[];
+    } else {
+      const { data, error } = await supabase
+        .from("nasim_push_subscriptions")
+        .select("*")
+        .eq("user_id", userId!);
+      if (error) return json({ error: (error as Error).message }, 500);
+      rows = (data ?? []) as unknown as SubRow[];
+    }
+
+    const vapid = vapidFromEnv(env);
+    const groups = groupByEndpoint(rows);
+    const due = isCron
+      ? groups.filter((group) => isDue(group.dueRow, now))
+      : groups;
+
+    let sent = 0;
+    let failed = 0;
+    let deleted = 0;
+    const results: Array<Record<string, unknown>> = [];
+
+    for (const group of due) {
+      const tail = group.endpoint.slice(-12);
+      try {
+        // one digest per device: fetch every city, brief the worst
+        const datas: Array<{ cityLabel: string; temp: number; wind: number; wmoCode: number; usAqi: number }> = [];
+        const cityErrors: string[] = [];
+        for (const city of group.cities) {
+          try {
+            datas.push(await fetchBriefData(city.latitude, city.longitude, city.city_label, fetchImpl));
+          } catch (error) {
+            cityErrors.push(`${city.city_id}: ${String(error)}`);
+          }
+        }
+        if (datas.length === 0) {
+          failed += 1;
+          results.push({ endpoint: tail, error: "all city fetches failed", cityErrors });
+          continue;
+        }
+        const prefs = await prefsFor(supabase, group.userId);
+        const note = datas.length === 1
+          ? buildBrief(datas[0], prefs, { test: !isCron })
+          : buildMultiBrief(datas, prefs, { test: !isCron });
+        // the payload is the full note JSON — the service worker renders
+        // title/body/tag from it (fixed in v1.2.0; v1.1.0 sent bare text,
+        // which event.data.json() could not parse)
+        const outcome = await sendPush(
+          { endpoint: group.endpoint, keys: group.keys },
+          JSON.stringify(note),
+          vapid,
+          fetchImpl,
+        );
+        if (outcome.status === 404 || outcome.status === 410) {
+          // subscription expired — delete every row of this endpoint
+          await supabase
+            .from("nasim_push_subscriptions")
+            .delete()
+            .eq("endpoint", group.endpoint);
+          deleted += group.cities.length;
+          results.push({ endpoint: tail, status: outcome.status, deleted: true, cities: group.cities.length });
+        } else if (outcome.ok) {
+          sent += 1;
+          results.push({ endpoint: tail, status: outcome.status, cities: datas.length, cityErrors });
+        } else {
+          failed += 1;
+          results.push({ endpoint: tail, status: outcome.status, error: "push rejected" });
+        }
+      } catch (error) {
+        failed += 1;
+        results.push({ endpoint: tail, error: String(error) });
+      }
+    }
+
+    return json({
+      mode: isCron ? "cron" : "test",
+      devices: groups.length,
+      considered: due.length,
+      sent,
+      failed,
+      deleted,
+      results,
     });
+  } catch (error) {
+    return json({ error: String(error) }, 500);
   }
+}
 
-  const now = new Date();
-  const due = isCron
-    ? (subs as PushSubscriptionRow[]).filter((sub) => isDue(sub, now))
-    : (subs as PushSubscriptionRow[]);
-  const summary = await pushForSubscriptions(supabase, due, now, !isCron);
-  return new Response(JSON.stringify({
-    mode: isCron ? "cron" : "test",
-    considered: due.length,
-    ...summary,
-  }), { headers: { "Content-Type": "application/json" } });
-});
+if (import.meta.main) {
+  Deno.serve((req: Request) => handleRequest(req, { env: platformEnv() }));
+}

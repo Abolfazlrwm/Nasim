@@ -35,7 +35,7 @@ jobs:
         run: uv run mypy
 
       - name: Pytest with coverage gate
-        run: uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov-report=term-missing --cov-fail-under=85
+        run: uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov-report=term-missing --cov-fail-under=85
 
       - name: Setup Deno (push Edge Function type check)
         uses: denoland/setup-deno@v2
@@ -44,6 +44,11 @@ jobs:
 
       - name: Deno check the push Edge Function
         run: deno check supabase/functions/nasim-push/index.ts
+
+      - name: Deno EXECUTION tests for the push pipeline
+        # The glue runs for real: mocked Open-Meteo + fake push service +
+        # payload decryption, asserting the Persian brief end to end.
+        run: deno test tests/deno/ -A
 
       - name: JS contract tests (sync + push, plain node)
         # The Supabase transport and push crypto can't reach live

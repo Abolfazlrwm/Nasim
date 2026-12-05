@@ -12,11 +12,12 @@
 3. وب‌سایت چندکاربره (PWA) — فاز ۲،
 4. بعداً اپ ویندوز و موبایل به‌صورت پوسته‌ی همان PWA.
 
-> وضعیت: **v1.1.0 — push واقعی وب بدون هیچ فرستنده‌ای سمت نسیم: فرستنده یک
-> Edge Function داخل پروژه‌ی Supabase خودِ کاربر است (پیمایش ساعتی با cron،
-> رمزنگاری RFC 8291 بدون هیچ وابستگی npm)** — روی حساب و همگام‌سازی ابری
-> بدون سرورِ حساب (v1.0.0)، هسته‌ی فاز ۱، موتور هشدار، سرویس سخت‌سازی‌شده‌ی
-> FastAPI (۱۷ اندپوینت، MCP با ۱۷ ابزار)، سایت مستندات و اتوماسیون ریلیز.
+> وضعیت: **v1.2.0 — بریف چندشهری، اجرای واقعی چسبِ push زیر `deno test`
+> (که یک باگ واقعی v1.1.0 را شکار کرد) و `nasim-client`: کلاینت پایتونی بدون
+> وابستگی با تست قرارداد روی API واقعی** — روی push واقعی بدون فرستنده‌ی سمت
+> نسیم (v1.1.0)، حساب و همگام‌سازی بدون سرورِ حساب (v1.0.0)، سرویس
+> سخت‌سازی‌شده‌ی FastAPI (۱۷ اندپوینت، MCP با ۱۷ ابزار)، سایت مستندات و
+> اتوماسیون ریلیز.
 > نقشه‌ی راه: [CHANGELOG.md](CHANGELOG.md). مجوز: **MIT (کاملاً اوپن‌سورس)**
 > — [LICENSE](LICENSE) را ببینید.
 
@@ -128,7 +129,7 @@ print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
 | --- | --- | --- |
 | لینت و قالب | `uv run ruff check .` / `uv run ruff format --check .` | بدون خطا |
 | تایپ‌ها | `uv run mypy` (strict) | بدون خطا |
-| تست‌ها | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov-fail-under=85` · `node scripts/test_sync_client.mjs` · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | ۳۸۹ تست API + ۳۳ تست قرارداد JS (همگام‌سازی ۱۳، تصمیم push ۱۴، فرستنده push ۶) |
+| تست‌ها | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | ۳۸۹ تست API + ۱۰ کلاینت + ۷ چسب دنو + ۳۳ قرارداد JS |
 | ممیزی وابستگی‌ها | `uv run pip-audit --skip-editable` | مسدودکننده در CI |
 
 تست‌ها هرگز به سرویس زنده وصل نمی‌شوند؛ همه با فیکسچرهای ضبط‌شده و
@@ -168,7 +169,8 @@ CI روی هر push/PR اجرا می‌شود (ruff، mypy، pytest با پوش�
 | v0.9.0 ✅ | وب‌اپ نسخه ۲: نمودار SVG پیش‌بینی، آستانه‌های هشدار سفارشی، ۵۰۲ فارسی برای خطای آپ‌استریم |
 | v1.0.0 ✅ | حساب و همگام‌سازی ابری (Supabase مال خودِ کاربر، RLS، بدون SDK)؛ خروجی گرفتن داده |
 | v1.1.0 ✅ | push واقعی وب با Edge Function مال خودِ کاربر (pg_cron، VAPID، بدون وابستگی) |
-| v1.2.0 به بعد | rate limiting در لبه؛ بریف چندشهری؛ کلاینت‌های OpenAPI |
+| v1.2.0 ✅ | اشتراک بریف چندشهری (یک ردیف به‌ازای هر دستگاه+شهر)؛ اجرای چسب push زیر `deno test`؛ `nasim-client` 0.1.0 (بدون وابستگی، تست قرارداد) |
+| v1.3.0 به بعد | یادداشت rate limiting چندنمونه‌ای؛ صفحه‌ی بریف نسخه ۲؛ کلاینت‌های JS |
 
 ## مجوز
 

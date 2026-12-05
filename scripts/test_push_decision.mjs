@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 
 const decision = await import("../supabase/functions/nasim-push/decision.mjs");
-const { aqiCategory, wmoLabelFa, localHour, isDue, buildBrief, AQI_LABELS_FA } = decision;
+const { aqiCategory, wmoLabelFa, localHour, isDue, buildBrief, buildMultiBrief, AQI_LABELS_FA } = decision;
 
 async function test(name, fn) {
   try {
@@ -160,6 +160,89 @@ await test("brief: missing usAqi is an error, never a blank push", () => {
     () => buildBrief({ cityLabel: "تهران", temp: 20, wind: 5, wmoCode: 0 }, {}, {}),
     /usAqi/,
   );
+});
+
+
+// ---- multi-city brief (v1.2.0) ----
+await test("multi brief: two cities, worst AQI first", () => {
+  const note = buildMultiBrief(
+    [
+      { cityLabel: "شیراز", temp: 24, wind: 10, wmoCode: 1, usAqi: 48 },
+      { cityLabel: "تهران", temp: 20, wind: 8, wmoCode: 3, usAqi: 120 },
+    ],
+    { group: "none" },
+    {},
+  );
+  assert.equal(note.title, "نسیم — بریف ۲ شهر");
+  const lines = note.body.split("\n");
+  assert.ok(lines[0].startsWith("تهران:"), "worst city first");
+  assert.ok(lines[1].startsWith("شیراز:"));
+  assert.equal(lines.length, 3); // two city lines + USG advisory of the worst
+  assert.equal(lines[2], "هوا برای گروه\u200cهای حساس ناسالم است.");
+});
+
+await test("multi brief: ties keep input order", () => {
+  const note = buildMultiBrief(
+    [
+      { cityLabel: "قم", temp: 20, wind: 5, wmoCode: 0, usAqi: 60 },
+      { cityLabel: "کاشان", temp: 20, wind: 5, wmoCode: 0, usAqi: 60 },
+    ],
+    { group: "none" },
+    {},
+  );
+  assert.ok(note.body.split("\n")[0].startsWith("قم:"));
+  assert.ok(note.body.split("\n")[1].startsWith("کاشان:"));
+});
+
+await test("multi brief: four cities drop to three, worst kept", () => {
+  const note = buildMultiBrief(
+    [
+      { cityLabel: "اهواز", temp: 20, wind: 5, wmoCode: 2, usAqi: 180 },
+      { cityLabel: "شیراز", temp: 24, wind: 10, wmoCode: 1, usAqi: 48 },
+      { cityLabel: "تبریز", temp: 15, wind: 12, wmoCode: 3, usAqi: 40 },
+      { cityLabel: "مشهد", temp: 18, wind: 9, wmoCode: 2, usAqi: 35 },
+    ],
+    { group: "none" },
+    {},
+  );
+  const lines = note.body.split("\n");
+  assert.equal(note.title, "نسیم — بریف ۳ شهر");
+  assert.ok(lines[0].startsWith("اهواز:"));
+  assert.ok(!note.body.includes("مشهد"), "4th city dropped");
+});
+
+await test("multi brief: advisories come from the worst city only", () => {
+  const note = buildMultiBrief(
+    [
+      { cityLabel: "بندرعباس", temp: 44, wind: 8, wmoCode: 0, usAqi: 90 },
+      { cityLabel: "تبریز", temp: 15, wind: 55, wmoCode: 3, usAqi: 40 },
+    ],
+    { group: "none" },
+    {},
+  );
+  const lines = note.body.split("\n");
+  assert.equal(lines.length, 3); // 2 city lines + heat only (worst has wind 8 < 50)
+  assert.ok(lines[2].includes("گرمای شدید"));
+  assert.ok(!note.body.includes("باد شدید"), "wind advisory must NOT come from a non-worst city");
+});
+
+await test("multi brief: one city delegates exactly to buildBrief", () => {
+  const data = { cityLabel: "شیراز", temp: 24, wind: 10, wmoCode: 1, usAqi: 48 };
+  const single = buildBrief(data, { group: "none" }, { test: true });
+  const multi = buildMultiBrief([data], { group: "none" }, { test: true });
+  assert.deepEqual(multi, single);
+});
+
+await test("multi brief: test mode + empty input throws", () => {
+  const note = buildMultiBrief(
+    [{ cityLabel: "قم", temp: 20, wind: 5, wmoCode: 0, usAqi: 60 },
+     { cityLabel: "کاشان", temp: 20, wind: 5, wmoCode: 0, usAqi: 60 }],
+    { group: "none" },
+    { test: true },
+  );
+  assert.equal(note.title, "نسیم (تست) — بریف ۲ شهر");
+  assert.throws(() => buildMultiBrief([], {}, {}), /no cities/);
+  assert.throws(() => buildMultiBrief("داده", {}, {}), /no cities/);
 });
 
 console.log("\nAll push-decision tests passed.");

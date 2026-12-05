@@ -99,3 +99,28 @@ the non-editable install is verified, the image build itself is not
 CI-tested yet (no Docker daemon in CI). See ADR 0010 for the full
 reasoning, including why there is no auth/rate limiting before the
 Supabase-backed v0.7.0.
+
+## کلاینت پایتونی رسمی (v1.2.0)
+
+`nasim-client` (بسته‌ی `packages/client`) کلاینتی بدون وابستگی برای همین
+API است: با `urllib` کتابخانه‌ی استاندارد، مکتوب روی قرارداد OpenAPI و
+تست‌شده روی خودِ اپ واقعی. هر خطا به شکل `NasimApiError` با `message_fa`
+و `request_id` سرور بالا می‌آید:
+
+```python
+from nasim_client import NasimClient, NasimApiError
+
+nasim = NasimClient("https://your-nasim-host")
+nasim.weather("تهران")
+nasim.compare("تهران", "اصفهان")
+
+try:
+    nasim.weather("شهری-که-نیست")
+except NasimApiError as error:
+    print(error.status, error.code, error.message_fa, error.request_id)
+```
+
+تست‌های قرارداد (`packages/client/tests`) با یک مبدل ASGI بدون سوکت خودِ
+API را صدا می‌زنند و با یک تست سوکت واقعی (uvicorn روی localhost) مسیر
+حمل‌ونقل urllib را هم می‌پوشانند؛ اگر مسیری در API جابه‌جا شود، این تست‌ها
+قبل از هر فراخواننده‌ای قرمز می‌شوند.

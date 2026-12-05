@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -82,6 +83,7 @@ def build_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.environment = settings.environment
     app.state.settings = settings
+    app.state.started_at = time.monotonic()
 
     app.add_middleware(GZipMiddleware, minimum_size=1024)
     app.add_middleware(
@@ -94,11 +96,10 @@ def build_app(settings: Settings | None = None) -> FastAPI:
     register_exception_handlers(app)
     register_routes(app, card_at_root=frontend_dir is None)
     install_security_headers(app)
-    request_context(
-        app,
-        settings,
-        SlidingWindowRateLimiter(settings.rate_limit_max, settings.rate_limit_window_s),
+    app.state.limiter = SlidingWindowRateLimiter(
+        settings.rate_limit_max, settings.rate_limit_window_s
     )
+    request_context(app, settings, app.state.limiter)
 
     if frontend_dir is not None:
         # Mounted last: it only receives paths no router claimed. The

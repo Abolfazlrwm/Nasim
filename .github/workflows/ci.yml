@@ -58,6 +58,7 @@ jobs:
         run: |
           npm install --no-audit --no-fund --prefix scripts/push-e2e
           node scripts/test_sync_client.mjs
+          node scripts/test_voice.mjs
           node scripts/test_client_js.mjs
           node scripts/test_push_decision.mjs
           node scripts/test_push_sender.mjs
@@ -65,4 +66,9 @@ jobs:
       - name: Dependency audit
         # Blocking since the repository is public (v0.2.0+): known
         # advisories in runtime or dev dependencies must fail the build.
-        run: uv run pip-audit --skip-editable
+        # audit the PROJECT's locked production deps, not whatever
+        # else happens to live in the ambient interpreter (the
+        # --skip-editable env audit mixes in unrelated site-packages)
+        run: |
+          uv export --format requirements-txt --no-dev --no-hashes -o /tmp/nasim-reqs.txt
+          uv run pip-audit -r /tmp/nasim-reqs.txt

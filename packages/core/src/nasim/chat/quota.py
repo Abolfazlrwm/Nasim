@@ -89,6 +89,20 @@ class DailyQuota:
         self._roll_day()
         return max(0, self.global_budget - self._global)
 
+    def snapshot(self) -> dict[str, object]:
+        """Read-only view for the operator dashboard (v1.5.0).
+
+        Identities come out RAW — the API layer masks them before any
+        byte leaves the process. Spending nothing, changing nothing.
+        """
+        self._roll_day()
+        return {
+            "day_fa": self._day_fa,
+            "global_spent": self._global,
+            "global_budget": self.global_budget,
+            "spent_by_identity": dict(self._identity),
+        }
+
 
 def utc_now_iso() -> str:
     return datetime.now(UTC).isoformat()

@@ -1,0 +1,202 @@
+"""Operator dashboard — the server shows what it already knows.
+
+Two endpoints behind ``X-Admin-Token`` (``NASIM_ADMIN_TOKEN``; unset ⇒
+404, honest): ``GET /internal/stats`` returns the rate-limiter and chat
+quota state as JSON, ``GET /internal/dashboard`` renders it as a small
+self-contained RTL page. Nothing is stored, nothing new is collected —
+this is the in-process limiter/quota snapshot, read-only, with every
+client identity masked before it leaves the process (ADR 0019).
+"""
+
+from __future__ import annotations
+
+import secrets
+import time
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse
+
+from nasim_api._version import __version__
+from nasim_api.deps import chat_engine as resolve_chat_engine
+from nasim_api.hardening import mask_identity
+
+router = APIRouter(prefix="/internal", tags=["internal"])
+
+_TOP = 10
+
+
+def admin_guard(request: Request) -> None:
+    """404 when disabled, 401 on a wrong token — both honest Persian."""
+    settings = request.app.state.settings
+    if not settings.admin_token:
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "code": "internal_disabled",
+                "message_fa": "داشبورد اپراتور غیرفعال است؛ برای فعال‌سازی، "
+                "NASIM_ADMIN_TOKEN را در تنظیمات سرور تنظیم کنید.",
+            },
+        )
+    token = request.headers.get("X-Admin-Token", "")
+    if not secrets.compare_digest(token, settings.admin_token):
+        raise HTTPException(
+            status_code=401,
+            detail={"code": "internal_forbidden", "message_fa": "توکن ادمین نامعتبر است."},
+        )
+
+
+def _top_masked(counts: dict[str, int]) -> list[dict[str, object]]:
+    ranked = sorted(counts.items(), key=lambda item: item[1], reverse=True)[:_TOP]
+    return [{"identity": mask_identity(key), "count": count} for key, count in ranked]
+
+
+def _stats_payload(request: Request) -> dict[str, object]:
+    limiter = request.app.state.limiter
+    snapshot = limiter.snapshot()
+    payload: dict[str, object] = {
+        "version": __version__,
+        "environment": request.app.state.environment,
+        "uptime_s": round(time.monotonic() - request.app.state.started_at),
+        "limiter": {
+            "window_s": limiter.window_seconds,
+            "max_requests": limiter.max_requests,
+            "active_keys": len(snapshot),
+            "total_hits_in_window": sum(snapshot.values()),
+            "top": _top_masked(snapshot),
+        },
+    }
+    chat: dict[str, object] = {"enabled": False}
+    engine = resolve_chat_engine()  # cached singleton; provider None ⇒ disabled
+    if engine.provider is not None:
+        quota_view = engine.quota.snapshot()
+        chat = {
+            "enabled": True,
+            "provider": engine.provider.name,
+            "model": engine.provider.model,
+            "day_fa": quota_view["day_fa"],
+            "global_spent": quota_view["global_spent"],
+            "global_budget": quota_view["global_budget"],
+            "active_identities": len(quota_view["spent_by_identity"]),
+            "top_identities": _top_masked(quota_view["spent_by_identity"]),
+        }
+    payload["chat"] = chat
+    return payload
+
+
+@router.get(
+    "/stats",
+    operation_id="internal_stats",
+    summary="وضعیت rate-limit و سهمیه چت (ادمین)",
+    description=(
+        "همان شمارنده‌های درون‌فرآیندی که سرویس از قبل دارد — فقط‌خواندنی، "
+        "بدون ذخیره‌ی جدید. شناسه‌ها ماسک می‌شوند (IPv4: دو اکتت اول). "
+        "نیاز به هدر `X-Admin-Token` با مقدار `NASIM_ADMIN_TOKEN`."
+    ),
+)
+def internal_stats(
+    request: Request,
+    _admin: Annotated[None, Depends(admin_guard)],
+) -> JSONResponse:
+    return JSONResponse(_stats_payload(request))
+
+
+_DASHBOARD_HTML = """<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نسیم — داشبورد اپراتور</title>
+<style>
+  :root { color-scheme: dark; }
+  body { background:#0e1116; color:#dbe2ea; font-family:Vazirmatn,Tahoma,sans-serif;
+         margin:0; padding:clamp(1rem,3vw,2.5rem); }
+  h1 { font-size:clamp(1.2rem,4vw,1.7rem); }
+  .hint { color:#8b98a8; font-size:.9rem; }
+  .token-row { margin:1rem 0; display:flex; gap:.5rem; flex-wrap:wrap; }
+  input { background:#1a212b; color:#dbe2ea; border:1px solid #2a3442;
+          border-radius:.5rem; padding:.5rem .75rem; min-width:14rem; }
+  button { background:#2f6f4f; color:#fff; border:0; border-radius:.5rem;
+           padding:.5rem 1.1rem; cursor:pointer; }
+  .grid { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(18rem,1fr)); }
+  .card { background:#151b23; border:1px solid #2a3442; border-radius:.75rem;
+          padding:1rem; margin-top:1rem; }
+  table { width:100%; border-collapse:collapse; margin-top:.5rem; }
+  th, td { text-align:right; padding:.35rem .5rem; border-bottom:1px solid #222b36; }
+  th { color:#8b98a8; font-weight:600; }
+  .warn { background:#2a1e1e; border:1px solid #5a3232; color:#e8b4b4;
+          padding:.6rem .9rem; border-radius:.5rem; margin-top:1rem; }
+</style>
+</head>
+<body>
+<h1>داشبورد اپراتور نسیم</h1>
+<p class="hint">همان شمارنده‌های حافظه‌ی همین فرآیند — فقط‌خواندنی؛ هیچ داده‌ای
+اینجا ذخیره نمی‌شود و شناسه‌ها ماسک‌اند. بعد از رفرش صفحه، توکن را دوباره نمی‌خواهیم
+(در sessionStorage می‌ماند، هرگز به سرور جز در همین هدر نمی‌رود).</p>
+<div class="token-row">
+  <input id="tok" type="password" placeholder="X-Admin-Token" autocomplete="off">
+  <button id="load">نمایش وضعیت</button>
+</div>
+<div id="out"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+async function load() {
+  const token = $("tok").value.trim();
+  const out = $("out");
+  try {
+    const resp = await fetch("/internal/stats", { headers: { "X-Admin-Token": token } });
+    if (resp.status === 401 || resp.status === 404) {
+      const body = await resp.json().catch(() => null);
+      out.innerHTML = '<div class="warn">' + (body?.detail?.message_fa || "خطا") + "</div>";
+      return;
+    }
+    if (!resp.ok) { out.innerHTML = '<div class="warn">HTTP ' + resp.status + "</div>"; return; }
+    sessionStorage.setItem("nasim_admin_token", token);
+    const s = await resp.json();
+    const table = (rows) => rows.length === 0 ? "<p class='hint'>— خالی —</p>" :
+      "<table><tr><th>شناسه (ماسک)</th><th>تعداد</th></tr>" +
+      rows.map((r) => `<tr><td>${r.identity}</td><td>${r.count}</td></tr>`).join("") + "</table>";
+    const hours = Math.floor(s.uptime_s / 3600);
+    const minutes = Math.floor((s.uptime_s % 3600) / 60);
+    const up = s.uptime_s >= 3600 ? hours + " ساعت " + minutes + " دقیقه" : minutes + " دقیقه";
+    out.innerHTML = `
+      <div class="grid">
+        <div class="card"><h3>Rate limiter</h3>
+          <p>پنجره‌ی ${s.limiter.window_s} ثانیه، سقف ${s.limiter.max_requests} درخواست</p>
+          <p>کلیدهای فعال: ${s.limiter.active_keys}</p>
+          <p>ضربه‌ها در پنجره: ${s.limiter.total_hits_in_window}</p>
+          ${table(s.limiter.top)}
+          </div>
+        <div class="card"><h3>چت با نسیم</h3>
+          ${s.chat.enabled
+            ? `<p>فراهم‌کننده: ${s.chat.provider} (${s.chat.model})</p>
+               <p>روز جلالی: ${s.chat.day_fa}</p>
+               <p>مصرف کل: ${s.chat.global_spent} از ${s.chat.global_budget}</p>
+               <p>شناسه‌های فعال: ${s.chat.active_identities}</p>
+               ${table(s.chat.top_identities)}`
+            : "<p class='hint'>چت غیرفعال است.</p>"}</div>
+      </div>
+      <p class="hint">نسخه ${s.version} · محیط ${s.environment} · آپتایم ${up}</p>`;
+  } catch (error) {
+    out.innerHTML = '<div class="warn">دریافت نشد: ' + error.message + "</div>";
+  }
+}
+$("load").addEventListener("click", load);
+const saved = sessionStorage.getItem("nasim_admin_token");
+if (saved) { $("tok").value = saved; load(); }
+</script>
+</body>
+</html>"""
+
+
+@router.get(
+    "/dashboard",
+    operation_id="internal_dashboard",
+    response_class=HTMLResponse,
+    include_in_schema=False,
+)
+def internal_dashboard(
+    request: Request,
+    _admin: Annotated[None, Depends(admin_guard)],
+) -> HTMLResponse:
+    return HTMLResponse(_DASHBOARD_HTML)

@@ -59,6 +59,20 @@ class SlidingWindowRateLimiter:
             self._drop_oldest_keys()
         return True, 0.0
 
+    def snapshot(self, now: float | None = None) -> dict[str, int]:
+        """Read-only per-key hit counts inside the current window.
+
+        The dashboard's raw material (v1.5.0) — pruning first so stale
+        keys never show up. Keys are masked by the caller before display.
+        """
+        moment = time.monotonic() if now is None else now
+        counts: dict[str, int] = {}
+        for key, bucket in self._hits.items():
+            self._prune(bucket, moment)
+            if bucket:
+                counts[key] = len(bucket)
+        return counts
+
     def _prune(self, bucket: deque[float], now: float) -> None:
         horizon = now - self.window_seconds
         while bucket and bucket[0] <= horizon:
@@ -68,6 +82,22 @@ class SlidingWindowRateLimiter:
         oldest = sorted(self._hits.items(), key=lambda kv: kv[1][0] if kv[1] else 0.0)
         for key, _ in oldest[: len(oldest) // 2]:
             del self._hits[key]
+
+
+def mask_identity(key: str) -> str:
+    """Mask a rate-limit/quota identity for display (v1.5.0 dashboard).
+
+    IPv4 keeps its first two octets, IPv6 its first two groups, anything
+    else its first six characters — enough to correlate log lines,
+    little enough that a full client address never leaves the process.
+    """
+    parts = key.split(".")
+    if len(parts) == 4 and all(part.isdigit() for part in parts):
+        return f"{parts[0]}.{parts[1]}.••.••"
+    if ":" in key:
+        groups = [group for group in key.split(":") if group]
+        return f"{groups[0]}:{groups[1]}::••" if len(groups) >= 2 else "••"
+    return key[:6] + "…" if len(key) > 6 else key
 
 
 def client_ip(request: Request, *, trust_proxy: bool) -> str:
@@ -82,6 +112,15 @@ def client_ip(request: Request, *, trust_proxy: bool) -> str:
 def is_exempt(path: str) -> bool:
     """Probes, docs and static assets bypass the limiter and log line."""
     return path.startswith(_EXEMPT_PATHS)
+
+
+def is_limiter_exempt(path: str) -> bool:
+    """Exempt from the limiter only: adds the operator's /internal/*.
+
+    Unlike :func:`is_exempt` these paths still get their request log
+    line — the operator wants the dashboard itself audited too.
+    """
+    return is_exempt(path) or path.startswith("/internal/")
 
 
 def request_context(
@@ -100,7 +139,7 @@ def request_context(
         request.state.request_id = request_id
         started = time.perf_counter()
 
-        if not is_exempt(path) and limiter.max_requests > 0:
+        if not is_limiter_exempt(path) and limiter.max_requests > 0:
             allowed, retry_after = limiter.hit(client_ip(request, trust_proxy=settings.trust_proxy))
             if not allowed:
                 _log_request(request, request_id, 429, time.perf_counter() - started)

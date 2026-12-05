@@ -5,6 +5,39 @@ All notable changes to NASIM are documented here. Format follows
 [SemVer](https://semver.org/). Releases are tagged in the repository; the
 project is fully open source (MIT) since v0.2.0.
 
+## [1.5.0] - 2026-12-05
+
+**سه وعده‌ی نقشه، یک نسخه:** دیجست هفتگی ایمیلی در پروژه‌ی خود کاربر،
+داشبورد اپراتور با شناسه‌های ماسک‌شده، و ورودی صوتی بومی مرورگر.
+
+### Added
+
+- **دیجست هفتگی ایمیلی (`supabase/functions/nasim-digest`)**: تابع لبه
+  دنو داخل پروژه‌ی Supabase خود کاربر — جدول `digest_subscriptions`
+  (ایمیل + روز هفته‌ی فارسی ۰=شنبه…۶=جمعه + شهرها)، داده‌ی روز از
+  Open-Meteo، ارسال با کلید Resend خود کاربر؛ نسیم هیچ نقشی ندارد.
+  AQI خالی صادقانه «در دسترس نیست» است — تست‌های آفلاین یک باگ واقعی را
+  شکار کردند (`Number(null)=0`، AQI خالی «سالم» می‌شد). ۱۳ تست دنو +
+  [docs/digest-setup.md](docs/digest-setup.md).
+- **داشبورد اپراتور (`/internal/stats` + `/internal/dashboard`)**:
+  نمای فقط‌خواندنیِ همان شمارنده‌های حافظه (rate limiter و سهمیه‌ی چت)،
+  پشت `NASIM_ADMIN_TOKEN` (نامعین ⇒ 404 صادقانه، اشتباه ⇒ 401 با
+  `secrets.compare_digest`)؛ شناسه‌ها قبل از ترک فرآیند ماسک می‌شوند
+  (IPv4: دو اکتت). `/internal/*` از limiter معاف ولی لاگ می‌شود.
+  پشت‌صحنه: `SlidingWindowRateLimiter.snapshot()` (api) و
+  `DailyQuota.snapshot()` (core 0.8.0).
+- **ورودی صوتی PWA (`voice.js`)**: Web Speech API بومی با `fa-IR`؛
+  مرورگر بدون SpeechRecognition ⇒ دکمه‌ی میک حذف می‌شود، نه فیک. متن در
+  فیلد چت می‌نشیند تا کاربر ویرایش و ارسال کند؛ صدا از نسیم عبور
+  نمی‌کند. ۹ تست قرارداد (`scripts/test_voice.mjs`) با فیک شناساگر.
+
+### Honesty notes
+
+- 470 pytest (+15، پوشش ۹۲٪) · ۲۰ تست دنو (۱۳ دیجست + ۷ push) · ۹ صدا ·
+  ۸ client-js · ۳۳ قرارداد JS؛ همه‌ی دروازه‌ها سبز.
+- «هفتگی» یعنی روز هفته‌ی دلخواه هر کاربر؛ روزِ از‌دست‌رفته (کرون نخورد /
+  Resend رد کرد) همان روزِ از‌دست‌رفته است — وعده‌ی دروغین نداریم.
+
 ## [1.4.0] - 2026-12-05
 
 **«چت با نسیم» حالا جریانی است.** پاسخ‌ها قطعه‌قطعه (SSE) در حباب رندر

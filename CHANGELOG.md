@@ -5,6 +5,43 @@ All notable changes to NASIM are documented here. Format follows
 [SemVer](https://semver.org/). Releases are tagged in the repository; the
 project is fully open source (MIT) since v0.2.0.
 
+## [1.0.0] - 2026-12-05
+
+First stable release — **accounts & cloud sync, without an account
+server**: the PWA connects to the user's own Supabase project and the
+NASIM API stays stateless. This is the milestone that was originally
+planned as "accounts (Supabase) + real web push"; server-side push
+moved to v1.1 (it needs a scheduler holding VAPID keys — half-shipping
+it here would be dishonest).
+
+### Added
+
+- **`sync.js` transport** (plain `fetch`, no SDK, no CDN): Supabase
+  Auth sign-up/sign-in, transparent token refresh, PostgREST pull and
+  `merge-duplicates` upsert, Persian error mapping for every failure
+  mode (bad credentials, unconfirmed email, dead refresh token,
+  network, 404 = SQL not run).
+- **Settings card «حساب و همگام‌سازی»**: connect by pasting the
+  project URL + anon key (public-safe behind mandatory RLS), account
+  creation, sync-now, data export («دانلود داده‌های من» →
+  `nasim-data.json`), sign out. Connection values never sync.
+- **Merge policy**: cloud wins for group/favorites/thresholds/last
+  city; theme and notification state stay device-only; fresh accounts
+  are seeded from the device; saves push debounced; offline failures
+  surface as a quiet dirty flag inside the card.
+- **Boot restore**: on start the session is restored and remote prefs
+  pulled silently; any failure keeps the local-first experience.
+- **docs/supabase-setup.md**: step-by-step provisioning with the exact
+  RLS SQL, what-syncs table, troubleshooting, Persian quick start.
+
+### Quality
+
+- 11 new transport tests (`scripts/test_sync_client.mjs`, plain node,
+  fake router) pinning the auth/PostgREST contract; 389 API tests
+  unchanged (no API change — nasim-api stays 0.9.0); SW cache v4 adds
+  `sync.js` to the offline shell; PRIVACY.md rewritten for the
+  user-owned backend; ADR 0014 records the architecture.
+
 ## [0.9.0] - 2026-12-04
 
 Ninth milestone — **PWA v2**: a hand-drawn forecast chart, custom

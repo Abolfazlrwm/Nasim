@@ -62,3 +62,18 @@ them to `/v1/alerts` as query params, and the banner is labeled
 not customizable on purpose (see
 [ADR 0013](decisions/0013-pwa-v2.md)). Everything stays in
 localStorage — nothing is registered on the server.
+
+## Accounts & cloud sync (v1.0.0)
+
+The settings card «حساب و همگام‌سازی» connects the PWA to the user's
+own Supabase project (URL + anon key — public-safe behind mandatory
+RLS). Sign-up/sign-in is email+password through Supabase Auth, called
+with plain `fetch` from `sync.js` — no SDK, no CDN. Synced keys:
+sensitive group, favorites, custom thresholds, last city. Theme and
+notifications stay device-only. First sign-in seeds the cloud from the
+device; afterwards saves push (debounced 3 s) and «همگام‌سازی الان»
+pulls. Offline failures set a quiet dirty flag shown inside the card —
+the app never depends on the cloud. Setup guide + SQL + the security
+model: [Accounts & cloud sync](supabase-setup.md) and
+[ADR 0014](decisions/0014-accounts.md). Transport contract pinned by
+`scripts/test_sync_client.mjs` (plain `node`, fake router).

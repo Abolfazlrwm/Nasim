@@ -39,6 +39,7 @@ class TestPwaMounted:
         for path, content_type in (
             ("/assets/css/app.css", "text/css"),
             ("/assets/js/app.js", "javascript"),
+            ("/assets/js/sync.js", "javascript"),
             ("/assets/icons/icon-192.png", "image/png"),
             ("/assets/icons/icon-512.png", "image/png"),
             ("/assets/icons/icon-maskable-512.png", "image/png"),

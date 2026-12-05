@@ -65,6 +65,70 @@ try {
 
 function savePrefs() {
   localStorage.setItem(STORE_KEY, JSON.stringify(prefs));
+  scheduleCloudSync();
+}
+
+/* ---------- cloud sync (v1.0.0) — user-owned Supabase, plain fetch.
+ * The NASIM API never sees an identity (ADR 0014): the browser talks
+ * to the user's own project (URL + anon key entered in settings, RLS
+ * guards every row). Device-only keys (theme, notifications) never
+ * sync; everything else rides in the user's own database. ---------- */
+
+const SYNCED_KEYS = ["group", "favorites", "alertThresholds", "lastCity", "lastProvince"];
+let syncClient = null;
+let syncTimer = null;
+let syncState = { dirty: false, lastSync: null, error: null };
+
+function loadSyncClient() {
+  if (typeof NasimSync === "undefined") return null;
+  const conn = NasimSync.loadConnection(localStorage);
+  if (!conn) return null;
+  try {
+    return NasimSync.createSyncClient(conn);
+  } catch {
+    return null; // malformed stored connection — stay local-only
+  }
+}
+
+function scheduleCloudSync() {
+  if (!syncClient) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(pushCloudPrefs, 3000); // debounced burst-save
+}
+
+async function pushCloudPrefs() {
+  if (!syncClient) return;
+  const payload = {};
+  for (const key of SYNCED_KEYS) payload[key] = prefs[key];
+  try {
+    await syncClient.push(payload);
+    syncState = { dirty: false, lastSync: new Date().toLocaleString("fa-IR"), error: null };
+  } catch (error) {
+    if (error.code === "not_signed_in") return; // quiet — the card shows why
+    syncState = { ...syncState, dirty: true, error: error.message_fa };
+  }
+}
+
+async function pullCloudPrefs() {
+  const remote = await syncClient.pull();
+  if (!remote) {
+    await pushCloudPrefs(); // fresh account: seed the cloud from this device
+    return false;
+  }
+  let changed = false;
+  for (const key of SYNCED_KEYS) {
+    if (remote[key] !== undefined
+      && JSON.stringify(remote[key]) !== JSON.stringify(prefs[key])) {
+      prefs[key] = remote[key];
+      changed = true;
+    }
+  }
+  if (changed) {
+    savePrefs(); // also schedules a push of the merged result
+    applyTheme();
+  }
+  syncState = { dirty: false, lastSync: new Date().toLocaleString("fa-IR"), error: null };
+  return changed;
 }
 
 function applyTheme() {
@@ -663,6 +727,7 @@ function viewSettings() {
     ),
     el("div", { class: "card" }, el("h2", {}, "علاقه‌مندی‌ها"), favs),
     thresholdsCard(),
+    accountCard(),
     notificationCard(),
     el("div", { class: "card" }, el("h2", {}, "نصب"), installBtn),
     el("div", { class: "card" }, el("h2", {}, "درباره"), el("div", { id: "about" }, "…")),
@@ -734,6 +799,141 @@ function thresholdsCard() {
       "این مقادیر فقط آستانه‌ی «هشدار» را جابه‌جا می‌کنند؛ سطح «خطر» شواهدمحور ثابت می‌ماند و دست‌کاری نمی‌شود."),
   );
   return card;
+}
+
+function accountCard() {
+  const card = el("div", { class: "card" }, el("h2", {}, "حساب و همگام‌سازی"));
+  const conn = typeof NasimSync !== "undefined"
+    ? NasimSync.loadConnection(localStorage)
+    : null;
+
+  card.append(
+    el("p", { class: "hint" },
+      "داده‌های شما فقط در پروژه‌ی Supabase خودتان ذخیره می‌شوند و سرور نسیم هویت را نمی‌بیند؛ "
+      + "راه‌اندازی: بخش «حساب و همگام‌سازی» در مستندات."),
+  );
+
+  if (!conn) {
+    const urlInput = el("input", {
+      type: "url",
+      placeholder: "https://xxxx.supabase.co",
+      dir: "ltr",
+      "aria-label": "آدرس پروژه‌ی Supabase",
+    });
+    const keyInput = el("input", {
+      type: "text",
+      placeholder: "anon key (کلید عمومی — امن است)",
+      dir: "ltr",
+      "aria-label": "کلید عمومی anon",
+    });
+    const connect = el("button", { type: "button" }, "اتصال به پروژه");
+    connect.addEventListener("click", () => {
+      try {
+        NasimSync.saveConnection(localStorage, urlInput.value, keyInput.value);
+        syncClient = loadSyncClient();
+        viewSettings();
+      } catch (error) {
+        card.append(errorBox(error));
+      }
+    });
+    card.append(urlInput, keyInput, connect);
+    return card;
+  }
+
+  if (!syncClient || !syncClient.currentEmail()) {
+    const email = el("input", {
+      type: "email",
+      inputmode: "email",
+      placeholder: "ایمیل",
+      dir: "ltr",
+      "aria-label": "ایمیل",
+    });
+    const password = el("input", {
+      type: "password",
+      placeholder: "گذرواژه (حداقل ۶ نویسه)",
+      dir: "ltr",
+      "aria-label": "گذرواژه",
+    });
+    const feedback = el("p", { class: "hint" }, "");
+    const submit = async (action, label) => {
+      feedback.textContent = "…";
+      try {
+        const result = await action(email.value.trim(), password.value);
+        if (result && result.status === "confirm_email") {
+          feedback.textContent = "ایمیل تأیید فرستاده شد — لینک را باز کنید و دوباره وارد شوید.";
+          return;
+        }
+        await pullCloudPrefs().catch(() => {});
+        viewSettings();
+      } catch (error) {
+        feedback.textContent = error.message_fa || "ورود ناموفق بود";
+      }
+    };
+    const signin = el("button", { type: "button" }, "ورود");
+    signin.addEventListener("click", () => submit(signInForSync, "ورود"));
+    const signup = el("button", { type: "button", class: "secondary" }, "ساخت حساب");
+    signup.addEventListener("click", () => submit(signUpForSync, "ساخت حساب"));
+    const disconnect = el("button", { type: "button", class: "secondary" }, "قطع اتصال");
+    disconnect.addEventListener("click", () => {
+      NasimSync.clearConnection(localStorage);
+      syncClient = null;
+      viewSettings();
+    });
+    card.append(el("p", { class: "muted" }, `متصل به: ${conn.url}`), email, password, signin, signup, feedback, disconnect);
+    return card;
+  }
+
+  const status = el("p", { class: "hint" }, "");
+  const renderStatus = (note) => {
+    status.textContent = (note ? note + " · " : "")
+      + (syncState.lastSync ? `آخرین همگام‌سازی: ${syncState.lastSync}` : "")
+      + (syncState.dirty ? " · تغییرات ارسال‌نشده دارید" : "")
+      + (syncState.error ? ` · ${syncState.error}` : "");
+  };
+  const syncNow = el("button", { type: "button" }, "همگام‌سازی الان");
+  syncNow.addEventListener("click", async () => {
+    syncNow.disabled = true;
+    try {
+      const changed = await pullCloudPrefs();
+      renderStatus(changed ? "از ابر به‌روز شد" : "همه‌چیز به‌روز بود");
+    } catch (error) {
+      renderStatus(error.message_fa || "همگام‌سازی نشد");
+    }
+    syncNow.disabled = false;
+  });
+  const exportBtn = el("button", { type: "button", class: "secondary" }, "دانلود داده‌های من");
+  exportBtn.addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(prefs, null, 2)], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "nasim-data.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
+  const signout = el("button", { type: "button", class: "secondary" }, "خروج");
+  signout.addEventListener("click", async () => {
+    clearTimeout(syncTimer);
+    await pushCloudPrefs().catch(() => {}); // flush before leaving
+    await syncClient.signOut();
+    viewSettings();
+  });
+  card.append(
+    el("p", {}, `وارد شده: ${syncClient.currentEmail()}`),
+    syncNow,
+    exportBtn,
+    signout,
+    status,
+  );
+  renderStatus();
+  return card;
+}
+
+async function signInForSync(email, password) {
+  await syncClient.signIn(email, password);
+}
+
+async function signUpForSync(email, password) {
+  return syncClient.signUp(email, password);
 }
 
 function notificationCard() {
@@ -815,4 +1015,20 @@ if ("serviceWorker" in navigator) {
 fetchJSON("/about").then((card) => { $("#ver").textContent = `نسخه ${card["نسخه"]}`; }).catch(() => {});
 
 applyTheme();
+
+/* Cloud sync boots silently: restore the session, pull remote prefs;
+ * any failure keeps the app fully usable offline. */
+syncClient = loadSyncClient();
+if (syncClient) {
+  syncClient
+    .restore()
+    .then((session) => {
+      if (!session) return null;
+      return pullCloudPrefs().then((changed) => {
+        if (changed) render(); // remote overrode local — repaint the view
+      });
+    })
+    .catch(() => {});
+}
+
 render();

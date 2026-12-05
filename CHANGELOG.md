@@ -5,6 +5,26 @@ All notable changes to NASIM are documented here. Format follows
 [SemVer](https://semver.org/). Releases are tagged in the repository; the
 project is fully open source (MIT) since v0.2.0.
 
+## [1.8.1] - 2026-12-05
+
+**دو خطای lint که گیت محلی من ندید — و چرا ندید.**
+
+CI روی main قرمز شد: دو خطای ruff در `scripts/smoke_deploy.py`
+(`SIM105`، `C401`) که در بازبینی آخر جا مانده بود. علت نشدن گیت محلی:
+خروجی `ruff check` را از میان pipe خوانده بودم و `tail`، exit code
+شکست را ماسک کرد — گزارشِ «۲ unsafe fixes» فوترِ خطای واقعی بود، نه
+پیشنهاد بی‌خطا. اصلاح شد (`contextlib.suppress` + set comprehension)
+و از این به بعد گیت‌ها بدون pipe یا با `pipefail` اجرا می‌شوند.
+
+### Fixed
+
+- `scripts/smoke_deploy.py`: دو خطای lint. کد و رفتار تغییری نکرد.
+
+### Honesty notes
+
+- بسته‌ها تغییری نکردند (`nasim-api` همان 0.15.0) — فقط bump ریشه.
+- دروازه‌ها بدون ماسک: ruff/format/mypy سبز، ۵۰۶ pytest سبز.
+
 ## [1.8.0] - 2026-12-05
 
 **نسخه‌ی بازرسی:** نقشه می‌گفت «فقط بازخورد-محور» — پس به‌جای ویژگی

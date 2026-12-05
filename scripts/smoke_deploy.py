@@ -22,6 +22,7 @@ operator should hear, then moves on.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import re
 import sys
@@ -90,10 +91,8 @@ def check_stats(base: str, token: str, probes: int = 3) -> tuple[bool, list[str]
         status, _, body = _get(base, "/internal/stats", token=token)
         if status != 200:
             detail = "نامشخص"
-            try:
+            with contextlib.suppress(Exception):
                 detail = json.loads(body).get("detail", {}).get("message_fa", "?")
-            except Exception:
-                pass
             print(f"  {FAIL} /internal/stats → HTTP {status} ({detail})")
             return False, warnings
         data = json.loads(body)
@@ -113,7 +112,7 @@ def check_stats(base: str, token: str, probes: int = 3) -> tuple[bool, list[str]
         else:
             print(f"  {OK} شمارنده‌ها درون‌فرآیندی · worker اعلامی: {declared}")
         time.sleep(0.15)
-    if len(set(p for p in pids if p is not None)) > 1:
+    if len({p for p in pids if p is not None}) > 1:
         print(f"  {OK} چند worker پشت سوکت‌اند — PIDها بین درخواست‌ها می‌چرخند: {pids}")
     else:
         print(f"  {OK} یک فرآیند پاسخ می‌دهد (PID {pids[0] if pids else '?'})")

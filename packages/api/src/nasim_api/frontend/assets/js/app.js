@@ -103,6 +103,7 @@ async function pushCloudPrefs() {
   try {
     await syncClient.push(payload);
     syncState = { dirty: false, lastSync: new Date().toLocaleString("fa-IR"), error: null };
+    await refreshSubscriptionCity().catch(() => {}); // keep the push row's city fresh
   } catch (error) {
     if (error.code === "not_signed_in") return; // quiet — the card shows why
     syncState = { ...syncState, dirty: true, error: error.message_fa };
@@ -728,6 +729,7 @@ function viewSettings() {
     el("div", { class: "card" }, el("h2", {}, "علاقه‌مندی‌ها"), favs),
     thresholdsCard(),
     accountCard(),
+    pushCard(),
     notificationCard(),
     el("div", { class: "card" }, el("h2", {}, "نصب"), installBtn),
     el("div", { class: "card" }, el("h2", {}, "درباره"), el("div", { id: "about" }, "…")),
@@ -934,6 +936,177 @@ async function signInForSync(email, password) {
 
 async function signUpForSync(email, password) {
   return syncClient.signUp(email, password);
+}
+
+/* ---------- push subscriptions (v1.1.0) — the sender is the user's own
+ * Edge Function (ADR 0015): the device only registers its browser push
+ * subscription into the user's own Supabase project, with the city and
+ * hour the brief should come for. ---------- */
+
+const PUSH_VAPID_KEY = "nasim.push.vapid.pub";
+const PUSH_SUB_KEY = "nasim.push.sub"; // {endpoint, city_id, notify_hour}
+
+function urlB64ToUint8Array(value) {
+  const padding = "=".repeat((4 - (value.length % 4)) % 4);
+  const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64);
+  return Uint8Array.from(raw, (char) => char.charCodeAt(0));
+}
+
+function storedPushSub() {
+  try {
+    return JSON.parse(localStorage.getItem(PUSH_SUB_KEY) || "null");
+  } catch {
+    return null;
+  }
+}
+
+async function refreshSubscriptionCity() {
+  // City changed since subscribing — refresh the stored row's city and
+  // coordinates so the brief follows the user. Non-fatal by design.
+  const stored = storedPushSub();
+  if (!stored || stored.city_id === prefs.lastCity) return;
+  const list = await fetchJSON("/cities?q=" + encodeURIComponent(prefs.lastCity || ""));
+  const city = list[0];
+  if (!city) return;
+  await syncClient.saveSubscription({
+    endpoint: stored.endpoint,
+    p256dh: stored.p256dh,
+    auth: stored.auth,
+    city_id: city.name_fa,
+    city_label: city.name_fa,
+    latitude: city.lat,
+    longitude: city.lon,
+    notify_hour: stored.notify_hour,
+    timezone: "Asia/Tehran",
+  });
+  localStorage.setItem(PUSH_SUB_KEY, JSON.stringify({
+    ...stored,
+    city_id: city.name_fa,
+    p256dh: stored.p256dh,
+  }));
+}
+
+function pushCard() {
+  const card = el("div", { class: "card" }, el("h2", {}, "اعلان فوری (push)"));
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+    card.append(el("p", { class: "hint" }, "مرورگر شما push را پشتیبانی نمی‌کند؛ اعلان‌های درون‌برنامه‌ای فعال می‌مانند."));
+    return card;
+  }
+  if (!syncClient || !syncClient.currentEmail()) {
+    card.append(el("p", { class: "hint" },
+      "برای push واقعی اول در «حساب و همگام‌سازی» وارد شوید: اشتراک در پروژه‌ی خودِ شما ذخیره می‌شود تا فرستنده‌ی مالِ خودتان آن را بفرستد."));
+    return card;
+  }
+
+  const status = el("p", { class: "hint" }, "");
+  const setNote = (text) => { status.textContent = text; };
+  const stored = storedPushSub();
+
+  const pubInput = el("input", {
+    type: "text",
+    placeholder: "کلید عمومی VAPID (خروجی generate_vapid_keys.mjs)",
+    dir: "ltr",
+    "aria-label": "کلید عمومی VAPID",
+    value: localStorage.getItem(PUSH_VAPID_KEY) || "",
+  });
+  const hourSelect = el("select", { "aria-label": "ساعت بریف صبحگاهی" });
+  for (const hour of [4, 5, 6, 7, 8, 9]) {
+    const option = el("option", { value: String(hour) }, faNumber(hour) + " صبح");
+    if (hour === (stored?.notify_hour ?? 6)) option.selected = true;
+    hourSelect.append(option);
+  }
+
+  const subscribe = el("button", { type: "button" }, "فعال‌سازی push روی این دستگاه");
+  subscribe.addEventListener("click", async () => {
+    subscribe.disabled = true;
+    try {
+      const publicKey = pubInput.value.trim();
+      if (!publicKey) { setNote("کلید عمومی VAPID را از راه‌اندازی کپی کنید."); return; }
+      if (typeof Notification === "undefined") { setNote("مرورگر شما Notification ندارد."); return; }
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") { setNote("مجوز اعلان داده نشد."); return; }
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlB64ToUint8Array(publicKey),
+      });
+      const json = subscription.toJSON();
+      if (!json?.endpoint || !json?.keys?.p256dh) { setNote("اشتراک مرورگر ناقص بود."); return; }
+      const list = await fetchJSON("/cities?q=" + encodeURIComponent(prefs.lastCity || ""));
+      const city = list[0];
+      if (!city) { setNote("شهر فعلی پیدا نشد — اول شهری را انتخاب کنید."); return; }
+      const hour = Number(hourSelect.value);
+      await syncClient.saveSubscription({
+        endpoint: json.endpoint,
+        p256dh: json.keys.p256dh,
+        auth: json.keys.auth,
+        city_id: city.name_fa,
+        city_label: city.name_fa,
+        latitude: city.lat,
+        longitude: city.lon,
+        notify_hour: hour,
+        timezone: "Asia/Tehran",
+      });
+      localStorage.setItem(PUSH_VAPID_KEY, publicKey);
+      localStorage.setItem(PUSH_SUB_KEY, JSON.stringify({
+        endpoint: json.endpoint,
+        p256dh: json.keys.p256dh,
+        auth: json.keys.auth,
+        city_id: city.name_fa,
+        notify_hour: hour,
+      }));
+      setNote(`اشتراک ثبت شد — بریف هر روز حدود ${faNumber(hour)}:۰۰ به وقت تهران.`);
+      viewSettings();
+    } catch (error) {
+      setNote(error.message_fa || "ثبت اشتراک ناموفق بود: " + (error.message || ""));
+    } finally {
+      subscribe.disabled = false;
+    }
+  });
+
+  const unsubscribe = el("button", { type: "button", class: "secondary" }, "لغو اشتراک push");
+  unsubscribe.addEventListener("click", async () => {
+    unsubscribe.disabled = true;
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const existing = await registration.pushManager.getSubscription();
+      if (existing) await existing.unsubscribe();
+      const storedRow = storedPushSub();
+      if (storedRow) await syncClient.deleteSubscription(storedRow.endpoint);
+      localStorage.removeItem(PUSH_SUB_KEY);
+      setNote("اشتراک لغو شد و ردیف آن از پروژه‌ی شما حذف شد.");
+      viewSettings();
+    } catch (error) {
+      setNote(error.message_fa || "لغو اشتراک ناموفق بود");
+    } finally {
+      unsubscribe.disabled = false;
+    }
+  });
+
+  card.append(
+    el("p", { class: "hint" },
+      "فرستنده، تابع Edge Function داخل پروژه‌ی خودِ شماست؛ پیام‌ها رمزنگاری‌شده‌اند و هیچ سروری جز پروژه‌ی شما محتوایشان را نمی‌بیند."),
+    pubInput,
+    hourSelect,
+    subscribe,
+    unsubscribe,
+    status,
+  );
+
+  // surface the device's actual subscription state, honestly and async
+  navigator.serviceWorker.ready
+    .then((registration) => registration.pushManager.getSubscription())
+    .then((subscription) => {
+      if (subscription) {
+        setNote(`اشتراک این دستگاه فعال است (${stored?.city_id || "شهر"} — ساعت ${faNumber(stored?.notify_hour ?? 6)}).`);
+      } else {
+        setNote("این دستگاه هنوز مشترک نشده است.");
+      }
+    })
+    .catch(() => {});
+
+  return card;
 }
 
 function notificationCard() {

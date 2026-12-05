@@ -238,4 +238,61 @@ await test("connection save/load round-trip", () => {
   assert.equal(NasimSync.loadConnection(storage), null);
 });
 
+// ---- 12. push subscription upsert (v1.1.0) ----
+await test("saveSubscription upserts with user_id + merge header", async () => {
+  const inits = [];
+  const storage = fakeStorage();
+  storage.setItem(NasimSync.SESSION_KEY, JSON.stringify({
+    access_token: "at-1", refresh_token: "rt-1", expires_at: NOW + 3600_000,
+    user_id: "u-111", email: "a@b.ir",
+  }));
+  const c = NasimSync.createSyncClient({
+    url: "https://demo.supabase.co",
+    apikey: "anon-key",
+    storage,
+    now: () => NOW,
+    fetchImpl: async (input, init) => {
+      inits.push({ url: String(input), init });
+      return json(201, []);
+    },
+  });
+  await c.saveSubscription({
+    endpoint: "https://fcm.googleapis.com/fcm/send/xyz",
+    p256dh: "pub", auth: "secret",
+    city_id: "تهران", city_label: "تهران",
+    latitude: 35.7, longitude: 51.4,
+    notify_hour: 6, timezone: "Asia/Tehran",
+  });
+  assert.equal(inits.length, 1);
+  assert.ok(inits[0].url.includes("/rest/v1/nasim_push_subscriptions"));
+  assert.equal(inits[0].init.headers.Prefer, "resolution=merge-duplicates");
+  const row = JSON.parse(inits[0].init.body)[0];
+  assert.equal(row.user_id, "u-111");
+  assert.equal(row.notify_hour, 6);
+  assert.equal(row.timezone, "Asia/Tehran");
+});
+
+// ---- 13. push subscription delete ----
+await test("deleteSubscription sends DELETE with encoded endpoint", async () => {
+  const inits = [];
+  const storage = fakeStorage();
+  storage.setItem(NasimSync.SESSION_KEY, JSON.stringify({
+    access_token: "at-1", refresh_token: "rt-1", expires_at: NOW + 3600_000,
+    user_id: "u-111", email: "a@b.ir",
+  }));
+  const c = NasimSync.createSyncClient({
+    url: "https://demo.supabase.co",
+    apikey: "anon-key",
+    storage,
+    now: () => NOW,
+    fetchImpl: async (input, init) => {
+      inits.push({ url: String(input), init });
+      return json(204, undefined);
+    },
+  });
+  await c.deleteSubscription("https://fcm.googleapis.com/fcm/send/xyz?tok=a b");
+  assert.equal(inits[0].init.method, "DELETE");
+  assert.ok(inits[0].url.includes(encodeURIComponent("https://fcm.googleapis.com/fcm/send/xyz?tok=a b")));
+});
+
 console.log("\nAll sync-client tests passed.");

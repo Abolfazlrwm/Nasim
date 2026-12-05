@@ -12,10 +12,11 @@
 3. وب‌سایت چندکاربره (PWA) — فاز ۲،
 4. بعداً اپ ویندوز و موبایل به‌صورت پوسته‌ی همان PWA.
 
-> وضعیت: **v1.0.0 — حساب و همگام‌سازی ابری بدون سرورِ حساب: وب‌اپ مستقیم با
-> پروژه‌ی Supabase خودِ کاربر حرف می‌زند (URL + anon key با RLS)؛ API بی‌حالت
-> می‌ماند** — روی هسته‌ی فاز ۱، موتور هشدار، سرویس سخت‌سازی‌شده‌ی FastAPI
-> (۱۷ اندپوینت، MCP با ۱۷ ابزار)، سایت مستندات و اتوماسیون ریلیز.
+> وضعیت: **v1.1.0 — push واقعی وب بدون هیچ فرستنده‌ای سمت نسیم: فرستنده یک
+> Edge Function داخل پروژه‌ی Supabase خودِ کاربر است (پیمایش ساعتی با cron،
+> رمزنگاری RFC 8291 بدون هیچ وابستگی npm)** — روی حساب و همگام‌سازی ابری
+> بدون سرورِ حساب (v1.0.0)، هسته‌ی فاز ۱، موتور هشدار، سرویس سخت‌سازی‌شده‌ی
+> FastAPI (۱۷ اندپوینت، MCP با ۱۷ ابزار)، سایت مستندات و اتوماسیون ریلیز.
 > نقشه‌ی راه: [CHANGELOG.md](CHANGELOG.md). مجوز: **MIT (کاملاً اوپن‌سورس)**
 > — [LICENSE](LICENSE) را ببینید.
 
@@ -127,7 +128,7 @@ print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
 | --- | --- | --- |
 | لینت و قالب | `uv run ruff check .` / `uv run ruff format --check .` | بدون خطا |
 | تایپ‌ها | `uv run mypy` (strict) | بدون خطا |
-| تست‌ها | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov-fail-under=85` · `node scripts/test_sync_client.mjs` | ۳۸۹ تست API + ۱۱ تست قرارداد همگام‌سازی |
+| تست‌ها | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov-fail-under=85` · `node scripts/test_sync_client.mjs` · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | ۳۸۹ تست API + ۳۳ تست قرارداد JS (همگام‌سازی ۱۳، تصمیم push ۱۴، فرستنده push ۶) |
 | ممیزی وابستگی‌ها | `uv run pip-audit --skip-editable` | مسدودکننده در CI |
 
 تست‌ها هرگز به سرویس زنده وصل نمی‌شوند؛ همه با فیکسچرهای ضبط‌شده و
@@ -166,7 +167,8 @@ CI روی هر push/PR اجرا می‌شود (ruff، mypy، pytest با پوش�
 | v0.8.0 ✅ | هشدارها: موتور آستانه + `/v1/alerts` + `get_alerts` + بنر و اعلان در PWA (شروع فاز ۳) |
 | v0.9.0 ✅ | وب‌اپ نسخه ۲: نمودار SVG پیش‌بینی، آستانه‌های هشدار سفارشی، ۵۰۲ فارسی برای خطای آپ‌استریم |
 | v1.0.0 ✅ | حساب و همگام‌سازی ابری (Supabase مال خودِ کاربر، RLS، بدون SDK)؛ خروجی گرفتن داده |
-| v1.1.0 به بعد | push سمت سرور با Edge Functions؛ rate limiting در لبه |
+| v1.1.0 ✅ | push واقعی وب با Edge Function مال خودِ کاربر (pg_cron، VAPID، بدون وابستگی) |
+| v1.2.0 به بعد | rate limiting در لبه؛ بریف چندشهری؛ کلاینت‌های OpenAPI |
 
 ## مجوز
 

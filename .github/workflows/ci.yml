@@ -37,10 +37,24 @@ jobs:
       - name: Pytest with coverage gate
         run: uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov-report=term-missing --cov-fail-under=85
 
-      - name: Sync client contract tests (plain node)
-        # The Supabase transport can't reach a live service from CI; the
-        # protocol contract is pinned here instead (see ADR 0014).
-        run: node scripts/test_sync_client.mjs
+      - name: Setup Deno (push Edge Function type check)
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Deno check the push Edge Function
+        run: deno check supabase/functions/nasim-push/index.ts
+
+      - name: JS contract tests (sync + push, plain node)
+        # The Supabase transport and push crypto can't reach live
+        # services from CI; the contracts are pinned here instead — the
+        # push sender cross-validates against the reference web-push
+        # package in both directions (ADR 0015).
+        run: |
+          npm install --no-audit --no-fund --prefix scripts/push-e2e
+          node scripts/test_sync_client.mjs
+          node scripts/test_push_decision.mjs
+          node scripts/test_push_sender.mjs
 
       - name: Dependency audit
         # Blocking since the repository is public (v0.2.0+): known

@@ -28,3 +28,7 @@ Thumbs.db
 .idea/
 .vscode/
 site/
+
+# --- push cross-validation dev harness (v1.1.0) ---
+scripts/push-e2e/node_modules/
+scripts/push-e2e/package-lock.json

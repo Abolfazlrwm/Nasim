@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Literal
 
@@ -61,3 +62,21 @@ class ChatReply:
     provider: str
     model: str
     remaining_today: int  # per-identity quota left after this message
+
+
+@dataclass(slots=True)
+class StreamedReply:
+    """A streaming variant of :class:`ChatReply` (v1.4.0).
+
+    ``chunks`` yields text deltas once iteration starts; the quota is
+    already spent when this object is handed out, so the meta block is
+    final even before the first delta. Provider failures surface as
+    :class:`~nasim.errors.ProviderError` raised *during* iteration —
+    partial output is possible and callers must show an honest note
+    instead of pretending the answer is complete.
+    """
+
+    chunks: Iterator[str]
+    provider: str
+    model: str
+    remaining_today: int

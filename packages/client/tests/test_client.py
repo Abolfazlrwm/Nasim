@@ -191,3 +191,86 @@ def test_chat_disabled_is_a_persian_503(client: NasimClient) -> None:
     assert error.status == 503
     assert error.code == "chat_disabled"
     assert "NASIM_CHAT_API_KEY" in error.message_fa
+
+
+# ---- chat streaming (v1.4.0) — over a real uvicorn socket ----
+
+
+def echo_chat_server(monkeypatch: pytest.MonkeyPatch) -> tuple[NasimClient, object]:
+    """Uvicorn on port 0 with the echo chat provider; reset deps caches."""
+    import uvicorn
+    from nasim_api import deps as api_deps
+
+    monkeypatch.setenv("NASIM_CHAT_PROVIDER", "echo")
+    monkeypatch.delenv("NASIM_CHAT_API_KEY", raising=False)
+    monkeypatch.setattr(api_deps, "_settings", None)
+    monkeypatch.setattr(api_deps, "_chat_engine", None)
+    monkeypatch.setattr(api_deps, "_city_repository", None)
+    config = uvicorn.Config(build_app(), host="127.0.0.1", port=0, log_level="warning")
+    server = uvicorn.Server(config)
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    for _ in range(100):
+        if server.started:
+            break
+        threading.Event().wait(0.05)
+    assert server.started, "uvicorn did not start"
+    base = f"http://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}"
+    return NasimClient(base_url=base), server
+
+
+def test_chat_stream_over_a_real_socket(monkeypatch: pytest.MonkeyPatch) -> None:
+    client, server = echo_chat_server(monkeypatch)
+    try:
+        events = list(client.chat_stream("امروز چقدر گرم است؟", city="تهران"))
+        types = [event["type"] for event in events]
+        assert types[0] == "meta" and types[-1] == "done"
+        assert all(event_type == "delta" for event_type in types[1:-1])
+        assert events[0]["provider"] == "echo" and events[0]["remaining_today"] == 9
+        streamed = "".join(event["text"] for event in events if event["type"] == "delta")
+        assert "(حالت آزمایشی)" in streamed
+        assert client.chat("چیه؟")["remaining_today"] == 8  # same process quota
+    finally:
+        server.should_exit = True
+
+
+def test_chat_stream_quota_over_a_real_socket(monkeypatch: pytest.MonkeyPatch) -> None:
+    client, server = echo_chat_server(monkeypatch)
+    try:
+        for _ in range(10):
+            client.chat("پیام")
+        with pytest.raises(NasimApiError) as exc_info:
+            list(client.chat_stream("یکی دیگر"))
+        error = exc_info.value
+        assert error.status == 429 and error.code == "chat_quota_exhausted"
+        assert "۱۰ پیام در روز" in error.message_fa
+    finally:
+        server.should_exit = True
+
+
+def test_chat_stream_disabled_is_a_persian_503(monkeypatch: pytest.MonkeyPatch) -> None:
+    import uvicorn as _uvicorn
+    from nasim_api import deps as api_deps
+
+    monkeypatch.delenv("NASIM_CHAT_API_KEY", raising=False)
+    monkeypatch.delenv("NASIM_CHAT_PROVIDER", raising=False)
+    monkeypatch.setattr(api_deps, "_settings", None)
+    monkeypatch.setattr(api_deps, "_chat_engine", None)
+    config = _uvicorn.Config(build_app(), host="127.0.0.1", port=0, log_level="warning")
+    server = _uvicorn.Server(config)
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    for _ in range(100):
+        if server.started:
+            break
+        threading.Event().wait(0.05)
+    try:
+        base = f"http://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}"
+        client = NasimClient(base_url=base)
+        with pytest.raises(NasimApiError) as exc_info:
+            list(client.chat_stream("سلام"))
+        assert exc_info.value.status == 503
+        assert exc_info.value.code == "chat_disabled"
+        assert "NASIM_CHAT_API_KEY" in exc_info.value.message_fa
+    finally:
+        server.should_exit = True

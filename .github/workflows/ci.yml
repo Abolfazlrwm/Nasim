@@ -58,6 +58,7 @@ jobs:
         run: |
           npm install --no-audit --no-fund --prefix scripts/push-e2e
           node scripts/test_sync_client.mjs
+          node scripts/test_client_js.mjs
           node scripts/test_push_decision.mjs
           node scripts/test_push_sender.mjs
 

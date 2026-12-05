@@ -27,6 +27,28 @@ from nasim.errors import ChatDisabledError, NasimError, ProviderError
 TEHRAN = ZoneInfo("Asia/Tehran")
 
 
+class StreamingProvider:
+    """Test double: yields canned deltas, records nothing, can fail mid-stream."""
+
+    name = "streaming"
+    model = "streaming-1"
+
+    def __init__(self, deltas: list[str] | None = None, fail_after: int = -1) -> None:
+        self.deltas = deltas if deltas is not None else ["س", "لام", "، دنیا"]
+        self.fail_after = fail_after
+
+    def complete(self, system_fa, turns, *, max_tokens=300):
+        return "".join(self.deltas)
+
+    def complete_stream(self, system_fa, turns, *, max_tokens=300):
+        for index, delta in enumerate(self.deltas):
+            if self.fail_after >= 0 and index >= self.fail_after:
+                from nasim.errors import ProviderError
+
+                raise ProviderError("stream broke mid-flight")
+            yield delta
+
+
 def tehran_clock(year: int, month: int, day: int, hour: int = 12):
     fixed = datetime(year, month, day, hour, 0, 0, tzinfo=TEHRAN)
     return lambda: fixed
@@ -282,3 +304,92 @@ class TestBuildChatProvider:
     def test_unknown_provider(self) -> None:
         with pytest.raises(ValueError):
             build_chat_provider("chatgpt", "k")
+
+
+# ---------- streaming (v1.4.0) ----------
+
+
+class TestReplyStream:
+    def _engine(self, provider, per_identity=10, budget=100):
+        return ChatEngine(
+            provider,
+            DailyQuota(
+                per_identity=per_identity, global_budget=budget, clock=tehran_clock(2026, 12, 4)
+            ),
+        )
+
+    def test_deltas_join_to_the_full_answer_and_spend_once(self) -> None:
+        engine = self._engine(StreamingProvider(["سلام، ", "دنیا"]))
+        first = engine.reply_stream("سلام", identity="ip")
+        assert first.provider == "streaming"
+        assert first.remaining_today == 9
+        assert "".join(first.chunks) == "سلام، دنیا"
+        second = engine.reply_stream("سلام", identity="ip")
+        assert second.remaining_today == 8
+
+    def test_echo_stream_matches_non_streaming_reply(self) -> None:
+        engine = self._engine(EchoChatProvider())
+        streamed = "".join(engine.reply_stream("چیه؟", identity="ip").chunks)
+        assert streamed == engine.reply("چیه؟", identity="ip").reply_fa
+
+    def test_mid_stream_failure_raises_provider_error(self) -> None:
+        engine = self._engine(StreamingProvider(fail_after=2))
+        streamed = engine.reply_stream("سلام", identity="ip")
+        it = streamed.chunks
+        assert next(it) == "س"  # partial output arrives first…
+        assert next(it) == "لام"
+        with pytest.raises(ProviderError):
+            next(it)  # …then the honest failure
+
+    def test_hard_cap_applies_to_streamed_text(self) -> None:
+        engine = self._engine(StreamingProvider(["ن" * 100] * 30))
+        assert len("".join(engine.reply_stream("سلام", identity="ip").chunks)) == MAX_REPLY_CHARS
+
+    def test_gate_errors_come_before_any_chunk(self) -> None:
+        engine = self._engine(EchoChatProvider())
+        with pytest.raises(NasimError):
+            engine.reply_stream("", identity="ip")
+        quota = DailyQuota(per_identity=1, global_budget=10, clock=tehran_clock(2026, 12, 4))
+        engine = ChatEngine(EchoChatProvider(), quota)
+        engine.reply_stream("اول", identity="ip")
+        with pytest.raises(ChatQuotaError):
+            engine.reply_stream("دوم", identity="ip")
+
+    def _gemini_stream(self, events: list[str], status: int = 200) -> GeminiChatProvider:
+        def handler(request: httpx.Request) -> httpx.Response:
+            assert "streamGenerateContent" in str(request.url)
+            assert request.headers["x-goog-api-key"] == "test-key"
+            return httpx.Response(status, content=(event.encode() + b"\n\n" for event in events))
+
+        return GeminiChatProvider("test-key", client=_fake_client(handler))
+
+    def test_gemini_sse_deltas(self) -> None:
+        provider = self._gemini_stream(
+            [
+                'data: {"candidates":[{"content":{"parts":[{"text":"امروز"}]}}]}',
+                'data: {"candidates":[{"content":{"parts":[{"text":" هوای تهران"}]}}]}',
+            ]
+        )
+        assert list(provider.complete_stream("s", [ChatTurn("user", "x")])) == [
+            "امروز",
+            " هوای تهران",
+        ]
+
+    def test_gemini_error_event_raises(self) -> None:
+        provider = self._gemini_stream(['data: {"error":{"message":"quota"}}'])
+        with pytest.raises(ProviderError):
+            list(provider.complete_stream("s", [ChatTurn("user", "x")]))
+
+    def test_openrouter_sse_deltas_until_done(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            assert b'"stream":true' in request.read()
+            events = [
+                'data: {"choices":[{"delta":{"content":"صاف"}}]}\n\n',
+                'data: {"choices":[{"delta":{"content":" است"}}]}\n\n',
+                "data: [DONE]\n\n",
+                'data: {"choices":[{"delta":{"content":"نباید بیاید"}}]}\n\n',
+            ]
+            return httpx.Response(200, content=(event.encode() for event in events))
+
+        provider = OpenRouterChatProvider("test-key", client=_fake_client(handler))
+        assert list(provider.complete_stream("s", [ChatTurn("user", "x")])) == ["صاف", " است"]

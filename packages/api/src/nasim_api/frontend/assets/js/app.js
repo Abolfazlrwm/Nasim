@@ -203,6 +203,51 @@ async function postJSON(path, payload) {
   }
 }
 
+async function streamChatSSE(payload, handlers) {
+  // POST /v1/chat/stream — SSE: meta → delta… → error? → done (ADR 0018)
+  const resp = await fetch("/v1/chat/stream", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!resp.ok) {
+    const json = await resp.json().catch(() => null);
+    throw new ApiError(json?.detail, resp.status);
+  }
+  if (!resp.body) {
+    // very old browsers: the caller falls back to the plain POST
+    const noStream = new Error("stream-unsupported");
+    noStream.streamUnsupported = true;
+    throw noStream;
+  }
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buffer = "";
+  let eventType = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let index;
+    while ((index = buffer.indexOf("\n")) >= 0) {
+      const line = buffer.slice(0, index).trim();
+      buffer = buffer.slice(index + 1);
+      if (line.startsWith("event:")) {
+        eventType = line.slice(6).trim();
+      } else if (line.startsWith("data:")) {
+        let data = {};
+        try {
+          data = JSON.parse(line.slice(5).trim());
+        } catch {
+          data = {};
+        }
+        if (handlers[eventType]) handlers[eventType](data);
+        eventType = "";
+      }
+    }
+  }
+}
+
 function errorBox(error) {
   const lines = [error instanceof ApiError ? error.message : "خطای غیرمنتظره"];
   if (error instanceof ApiError && error.body?.errors) {
@@ -1242,28 +1287,67 @@ function viewChat() {
     input.value = "";
     const status = el("span", { class: "hint" }, "…");
     quota.replaceChildren(status);
+    const payload = {
+      message,
+      city: prefs.lastCity || undefined,
+      history: log.slice(0, -1).slice(-4),
+    };
+    // the nasim bubble is created up front so deltas have somewhere to land
+    const bubbleEl = bubble("nasim", "");
+    let streamedText = "";
+    let metaInfo = null;
     try {
-      const reply = await postJSON("/v1/chat", {
-        message,
-        city: prefs.lastCity || undefined,
-        history: log.slice(0, -1).slice(-4),
+      await streamChatSSE(payload, {
+        meta: (data) => {
+          metaInfo = data;
+          quota.textContent = `در حال پاسخ… (${data.provider}) — باقی‌مانده: ${faNumber(data.remaining_today)} از ۱۰`;
+        },
+        delta: (data) => {
+          streamedText += data.text || "";
+          bubbleEl.textContent = streamedText;
+          list.append(bubbleEl);
+          list.scrollTop = list.scrollHeight;
+        },
+        error: (data) => {
+          bubbleEl.textContent = `${streamedText}\n⚠️ ${data.message_fa || "پاسخ نیمه‌کاره ماند."}`;
+        },
+        done: () => {},
       });
-      log.push({ role: "assistant", content: reply.reply_fa });
+      log.push({ role: "assistant", content: streamedText });
       localStorage.setItem(CHAT_LOG_KEY, JSON.stringify(log.slice(-CHAT_MAX_TURNS)));
-      list.append(bubble("nasim", reply.reply_fa));
-      quota.textContent = `پیام‌های باقی‌مانده‌ی امروز: ${faNumber(reply.remaining_today)} از ۱۰ (${reply.provider})`;
-    } catch (error) {
-      const note = error instanceof ApiError ? error.message : "ارسال نشد؛ دوباره تلاش کنید.";
-      if (error instanceof ApiError && error.body?.hint_fa) {
-        quota.textContent = `${error.message} — ${error.body.hint_fa}`;
-      } else {
-        quota.textContent = note;
+      if (metaInfo) {
+        quota.textContent = `پیام‌های باقی‌مانده‌ی امروز: ${faNumber(metaInfo.remaining_today)} از ۱۰ (${metaInfo.provider})`;
       }
-      // the refused message stays on screen but is not persisted
-      log.pop();
+    } catch (error) {
+      if (error && error.streamUnsupported) {
+        // honest fallback: plain POST, whole answer at once
+        try {
+          const reply = await postJSON("/v1/chat", payload);
+          log.push({ role: "assistant", content: reply.reply_fa });
+          localStorage.setItem(CHAT_LOG_KEY, JSON.stringify(log.slice(-CHAT_MAX_TURNS)));
+          list.append(bubble("nasim", reply.reply_fa));
+          quota.textContent = `پیام‌های باقی‌مانده‌ی امروز: ${faNumber(reply.remaining_today)} از ۱۰ (${reply.provider})`;
+        } catch (fallbackError) {
+          showChatError(fallbackError, quota);
+          log.pop();
+        }
+      } else {
+        showChatError(error, quota);
+        log.pop();
+      }
     } finally {
       finish(status);
+      if (!streamedText && bubbleEl.parentNode === list) list.removeChild(bubbleEl);
       list.scrollTop = list.scrollHeight;
+    }
+  };
+
+  const showChatError = (error, quotaEl) => {
+    const note = error instanceof ApiError ? error.message : "ارسال نشد؛ دوباره تلاش کنید.";
+    if (error instanceof ApiError && error.body?.hint_fa) {
+      quotaEl.textContent = `${error.message} — ${error.body.hint_fa}`;
+    } else {
+      quotaEl.textContent = note;
     }
   };
 

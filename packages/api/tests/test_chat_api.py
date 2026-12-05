@@ -180,3 +180,109 @@ def test_no_key_answers_honest_503(monkeypatch) -> None:
     body = response.json()["detail"]
     assert body["code"] == "chat_disabled"
     assert "NASIM_CHAT_API_KEY" in body["message_fa"]
+
+
+# ---- streaming + quota (v1.4.0) ----
+
+
+def _parse_sse(text: str) -> list[tuple[str, dict]]:
+    import json
+
+    events: list[tuple[str, dict]] = []
+    event = ""
+    for line in text.splitlines():
+        if line.startswith("event:"):
+            event = line[6:].strip()
+        elif line.startswith("data:"):
+            events.append((event, json.loads(line[5:])))
+    return events
+
+
+class BrokenStreamProvider:
+    name = "broken"
+    model = "broken-1"
+
+    def __init__(self) -> None:
+        self.n = 0
+
+    def complete(self, system_fa, turns, *, max_tokens=300):
+        return "پاسخ"
+
+    def complete_stream(self, system_fa, turns, *, max_tokens=300):
+        yield "شروع…"
+        from nasim.errors import ProviderError
+
+        raise ProviderError("upstream died")
+
+
+def test_stream_events_contract(chat_client) -> None:
+    from fastapi.testclient import TestClient
+
+    client = TestClient(_with_echo(chat_client()))
+    response = client.post("/v1/chat/stream", json={"message": "امروز هوا چطوره؟"})
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    assert response.headers["X-Chat-Remaining"] == "9"
+    events = _parse_sse(response.text)
+    names = [name for name, _payload in events]
+    assert names[0] == "meta" and names[-1] == "done"
+    assert names[1:-1] and all(name == "delta" for name in names[1:-1])
+    meta = events[0][1]
+    assert meta["provider"] == "echo" and meta["remaining_today"] == 9
+    joined = "".join(payload["text"] for name, payload in events if name == "delta")
+    assert "(حالت آزمایشی)" in joined
+
+
+def test_stream_quota_exhaustion_is_json_429(chat_client) -> None:
+    from fastapi.testclient import TestClient
+
+    client = TestClient(_with_echo(chat_client()))
+    for _ in range(10):
+        client.post("/v1/chat", json={"message": "پیام"})
+    response = client.post("/v1/chat/stream", json={"message": "یکی دیگر"})
+    assert response.status_code == 429
+    assert response.json()["detail"]["code"] == "chat_quota_exhausted"
+
+
+def test_stream_mid_provider_failure_is_an_honest_event(chat_client) -> None:
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from fastapi.testclient import TestClient
+
+    from nasim.chat import ChatEngine, DailyQuota
+
+    app = _with_echo(chat_client())
+    fixed = datetime(2026, 12, 4, 12, 0, tzinfo=ZoneInfo("Asia/Tehran"))
+    app.dependency_overrides[chat_engine] = lambda: ChatEngine(
+        BrokenStreamProvider(), DailyQuota(clock=lambda: fixed)
+    )
+    client = TestClient(app)
+    response = client.post("/v1/chat/stream", json={"message": "سلام"})
+    assert response.status_code == 200  # the stream itself opens
+    events = _parse_sse(response.text)
+    names = [name for name, _payload in events]
+    assert "error" in names and names[-1] == "done"  # honest failure, then done
+
+
+def test_quota_endpoint_peeks_without_spending(chat_client) -> None:
+    from fastapi.testclient import TestClient
+
+    client = TestClient(_with_echo(chat_client()))
+    first = client.get("/v1/chat/quota")
+    assert first.status_code == 200
+    assert first.json() == {"remaining_today": 10, "daily_quota": 10}
+    client.post("/v1/chat", json={"message": "سلام"})
+    second = client.get("/v1/chat/quota")
+    assert second.json()["remaining_today"] == 9
+    again = client.get("/v1/chat/quota")
+    assert again.json()["remaining_today"] == 9  # a peek spends nothing
+
+
+def test_quota_endpoint_honest_503_when_disabled(chat_client) -> None:
+    from fastapi.testclient import TestClient
+
+    client = TestClient(chat_client())  # no engine override → no key
+    response = client.get("/v1/chat/quota")
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "chat_disabled"

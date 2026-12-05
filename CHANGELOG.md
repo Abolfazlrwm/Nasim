@@ -5,6 +5,42 @@ All notable changes to NASIM are documented here. Format follows
 [SemVer](https://semver.org/). Releases are tagged in the repository; the
 project is fully open source (MIT) since v0.2.0.
 
+## [1.4.0] - 2026-12-05
+
+**«چت با نسیم» حالا جریانی است.** پاسخ‌ها قطعه‌قطعه (SSE) در حباب رندر
+می‌شوند، یک اندپوینت سهمیه قبل از خرج کردن پیام وضعیت را می‌گوید، و
+کلاینت JS بدون وابستگی همان سطح تایپ‌دار پایتونی را می‌دهد.
+
+### Added
+
+- **`nasim/chat` (core 0.7.0)**: `complete_stream` روی هر سه فراهم‌کننده
+  (echo سه‌تکه؛ Gemini و OpenRouter روی SSE واقعی خودشان)،
+  `engine.reply_stream()` → `StreamedReply` با سقف نویسه و سهمیه‌ی
+  یک‌بارمصرف — همان دروازه‌ی قبل از هر تماس. ۸ تست جدید.
+- **`POST /v1/chat/stream` (api 0.11.0)**: قرارداد SSE صریح
+  (`meta → delta… → error? → done`)؛ خطاهای دروازه (422/429/503) قبل از
+  باز شدن جریان همان JSON فارسی می‌مانند؛ خرابی میانه‌ی جریان یک رویداد
+  `error` صادقانه است، نه پایان جعلی. **`GET /v1/chat/quota`**: پیک
+  بدون خرج + مستندسازی دامنه‌ی صداقت شمارنده (multi-replica note).
+- **`client.chat_stream()` (nasim-client 0.3.0)**: ترنسپورت استریم
+  استاندارد-کتابخانه‌ای؛ تست قرارداد روی سوکت واقعی uvicorn (۳ تست؛
+  آداپتر ASGI دستی با BaseHTTPMiddleware جور نمی‌شد — سوکت هارنس
+  صادقانه‌تر است).
+- **`packages/client-js` 0.1.0**: کلاینت ESM بدون وابستگی برای Node ≥ 18
+  و مرورگر — کل سطح `/v1` + `chat` / `chatStream` (async generator) /
+  `chatQuota`؛ ۸ تست قرارداد (`scripts/test_client_js.mjs`) روی سوکت
+  واقعی، در CI. اعضای workspace صریح شدند تا پوشه‌ی JS پایتونی پندارده
+  نشود.
+- **PWA**: دلتاها همان لحظه در حباب رندر می‌شوند؛ fallback صادقانه به
+  POST ساده وقتی مرورگر `response.body` ندارد.
+
+### Honesty notes
+
+- 455 pytest (+16)، پوشش ۹۱٪؛ استریم یک‌بار تلاش می‌شود (جریان قابل
+  replay نیست) و سهمیه‌ی خرج‌شده در خرابی میانه پس گرفته نمی‌شود —
+  محافظ بودجه‌ی روزانه است.
+- سرویس هنوز فقط دو اندپوینت POST دارد؛ بقیه GET فقط‌خواندنی.
+
 ## [1.3.0] - 2026-12-05
 
 **«چت با نسیم» — a Persian chat assistant over free-tier LLM APIs, with

@@ -22,9 +22,15 @@ def asgi_transport(app: Any) -> Transport:  # a FastAPI/ASGI app
         raw_headers: list[tuple[bytes, bytes]] = []
         request_body = _json.dumps(json_body).encode("utf-8") if json_body is not None else b""
         body = bytearray()
+        received = {"done": False}
 
         async def receive() -> dict[str, Any]:
-            return {"type": "http.request", "body": request_body, "more_body": False}
+            # one body message, then disconnect — streaming responses
+            # keep calling receive until they see it
+            if not received["done"]:
+                received["done"] = True
+                return {"type": "http.request", "body": request_body, "more_body": False}
+            return {"type": "http.disconnect"}
 
         async def send(message: Mapping[str, Any]) -> None:
             nonlocal status, raw_headers, body

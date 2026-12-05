@@ -100,6 +100,25 @@ CI-tested yet (no Docker daemon in CI). See ADR 0010 for the full
 reasoning, including why there is no auth/rate limiting before the
 Supabase-backed v0.7.0.
 
+## چت جریانی — `POST /v1/chat/stream` (v1.4.0)
+
+همان درخواستِ `/v1/chat` با پاسخ **Server-Sent Events**: اول
+`event: meta` (فراهم‌کننده، مدل، پیام‌های باقی‌مانده)، سپس برای هر قطعه
+`event: delta`، در صورت قطعی میانه یک `event: error` صادقانه، و در پایان
+`event: done`. خطاهای دروازه (سهمیه 429، غیرفعال 503، اعتبارسنجی 422)
+قبل از شروع جریان همان JSON فارسی می‌مانند.
+
+```bash
+curl -N -X POST http://localhost:8000/v1/chat/stream \
+  -H "Content-Type: application/json" \
+  -d '{"message": "فردا کوه‌پیمایی خوبه؟", "city": "تهران"}'
+```
+
+وضعیت سهمیه بدون خرج کردن پیام: `GET /v1/chat/quota` →
+`{"remaining_today": 10, "daily_quota": 10}`. شمارنده در فرآیند سرور است
+(ریستارت صفرش می‌کند؛ در استقرار چندنمونه‌ای هر نمونه شمارش خودش را دارد)
+— محافظ سخت، سقف کل روزانه است.
+
 ## چت با نسیم — `POST /v1/chat` (v1.3.0)
 
 اولین اندپوینت POST سرویس: یک پیام فارسی (اختیاری: شهر + حداکثر ۴ پیام
@@ -140,6 +159,26 @@ API را صدا می‌زنند و با یک تست سوکت واقعی (uvicorn
 حمل‌ونقل urllib را هم می‌پوشانند؛ اگر مسیری در API جابه‌جا شود، این تست‌ها
 قبل از هر فراخواننده‌ای قرمز می‌شوند.
 
+
+### چت جریانی از داخل کلاینت (v1.4.0)
+
+```python
+for event in nasim.chat_stream("فردا کوه‌پیمایی خوبه؟", city="تهران"):
+    if event["type"] == "delta":
+        print(event["text"], end="")
+    elif event["type"] == "error":
+        print("\n⚠️", event["message_fa"])
+```
+
+### کلاینت جاوااسکریپت (`packages/client-js`، v1.4.0)
+
+```js
+import { NasimClient, NasimApiError } from "./nasim-client.js";
+const nasim = new NasimClient("http://localhost:8000");
+for await (const event of nasim.chatStream("فردا باران می‌آید؟", { city: "تهران" })) {
+  if (event.type === "delta") process.stdout.write(event.text);
+}
+```
 
 ### چت از داخل کلاینت (v1.3.0)
 

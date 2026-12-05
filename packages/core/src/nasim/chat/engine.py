@@ -10,6 +10,8 @@ weather data, because the whole service is honesty-first.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 from nasim.chat.models import (
     MAX_HISTORY_TURNS,
     MAX_MESSAGE_CHARS,
@@ -18,6 +20,7 @@ from nasim.chat.models import (
     ChatContext,
     ChatReply,
     ChatTurn,
+    StreamedReply,
 )
 from nasim.chat.providers import ChatProvider
 from nasim.chat.quota import DailyQuota
@@ -85,15 +88,16 @@ class ChatEngine:
                 )
         return turns
 
-    def reply(
-        self,
-        message: str,
-        *,
-        identity: str,
-        context: ChatContext | None = None,
-        history: list[ChatTurn] | None = None,
-    ) -> ChatReply:
-        if self.provider is None:
+    def _gate(
+        self, message: str, history: list[ChatTurn] | None, identity: str
+    ) -> tuple[ChatProvider, list[ChatTurn], int]:
+        """Shared pre-flight: validate, spend quota — raise before any call.
+
+        Returns the (narrowed) provider, the capped turns, and the
+        remaining per-identity quota.
+        """
+        provider = self.provider
+        if provider is None:
             raise ChatDisabledError()
         turns = self._validate(message, history)
         decision = self.quota.try_spend(identity)
@@ -102,17 +106,68 @@ class ChatEngine:
             if decision.reason == "budget":
                 error.user_message_fa = "سهمیه‌ی روزانه‌ی کل سرویس پر شده است؛ فردا دوباره تلاش کنید."
             raise error
+        return provider, turns, decision.remaining
 
+    def _prompt_turns(
+        self, message: str, turns: list[ChatTurn], context: ChatContext | None
+    ) -> list[ChatTurn]:
         prompt = context_block(context)
         turns.append(ChatTurn("user", prompt + MESSAGE_LABEL + " ".join(message.split())))
-        text = self.provider.complete(
+        return turns
+
+    def reply(
+        self,
+        message: str,
+        *,
+        identity: str,
+        context: ChatContext | None = None,
+        history: list[ChatTurn] | None = None,
+    ) -> ChatReply:
+        provider, turns, remaining = self._gate(message, history, identity)
+        turns = self._prompt_turns(message, turns, context)
+        text = provider.complete(
             SYSTEM_PROMPT,
             turns,
             max_tokens=self.max_reply_tokens,
         )[:MAX_REPLY_CHARS].strip()
         return ChatReply(
             reply_fa=text,
-            provider=self.provider.name,
-            model=self.provider.model,
-            remaining_today=decision.remaining,
+            provider=provider.name,
+            model=provider.model,
+            remaining_today=remaining,
+        )
+
+    def reply_stream(
+        self,
+        message: str,
+        *,
+        identity: str,
+        context: ChatContext | None = None,
+        history: list[ChatTurn] | None = None,
+    ) -> StreamedReply:
+        """The streaming variant (v1.4.0): same gate, then SSE deltas.
+
+        The quota is spent once, before the first delta; provider
+        failures raise ProviderError during iteration — the API turns
+        those into an honest SSE ``error`` event after any partial text.
+        """
+        provider, turns, remaining = self._gate(message, history, identity)
+        turns = self._prompt_turns(message, turns, context)
+
+        def chunks() -> Iterator[str]:
+            total = 0
+            for delta in provider.complete_stream(
+                SYSTEM_PROMPT, turns, max_tokens=self.max_reply_tokens
+            ):
+                if total >= MAX_REPLY_CHARS:
+                    return
+                piece = delta[: MAX_REPLY_CHARS - total]
+                total += len(piece)
+                yield piece
+
+        return StreamedReply(
+            chunks=chunks(),
+            provider=provider.name,
+            model=provider.model,
+            remaining_today=remaining,
         )

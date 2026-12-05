@@ -6,7 +6,7 @@ import json as _json
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from typing import Any, cast
 
 Transport = Callable[[str, str, Mapping[str, str], Any], tuple[int, Mapping[str, str], bytes]]
@@ -33,6 +33,62 @@ class NasimApiError(Exception):
         self.hint_fa = hint_fa
         self.request_id = request_id
         super().__init__(f"[{status}] {code}: {message_fa}")
+
+
+def _error_from_body(status: int, raw: str) -> NasimApiError:
+    """Turn an error envelope (JSON text) into a NasimApiError."""
+    try:
+        detail = (_json.loads(raw) or {}).get("detail", {}) or {}
+    except ValueError:
+        detail = {}
+    return NasimApiError(
+        status=status,
+        code=str(detail.get("code", "http_error")),
+        message_fa=str(detail.get("message_fa", f"خطای HTTP {status}")),
+        hint_fa=detail.get("hint_fa"),
+        request_id=detail.get("request_id"),
+    )
+
+
+StreamTransport = Callable[
+    [str, str, Mapping[str, str], Any],
+    tuple[int, Mapping[str, str], Iterator[str]],
+]
+"""(method, url, headers, json_body|None) -> (status, headers, decoded line iterator).
+
+v1.4.0 addition for `POST /v1/chat/stream` (Server-Sent Events). On a
+non-200 status the iterator yields the JSON error body as one line.
+"""
+
+
+def urllib_stream_transport(timeout: float = 15.0) -> StreamTransport:
+    """SSE transport: same stdlib urllib, but lines stay unbuffered."""
+
+    def stream(
+        method: str, url: str, headers: Mapping[str, str], json_body: Any = None
+    ) -> tuple[int, Mapping[str, str], Iterator[str]]:
+        all_headers = dict(headers)
+        data = None
+        if json_body is not None:
+            data = _json.dumps(json_body).encode("utf-8")
+            all_headers["Content-Type"] = "application/json"
+        request = urllib.request.Request(url, method=method, headers=all_headers, data=data)
+        response = urllib.request.urlopen(request, timeout=timeout)
+        return (
+            response.status,
+            dict(response.headers.items()),
+            (line.decode("utf-8", errors="replace") for line in response),
+        )
+
+    def failing(
+        method: str, url: str, headers: Mapping[str, str], json_body: Any = None
+    ) -> tuple[int, Mapping[str, str], Iterator[str]]:
+        try:
+            return stream(method, url, headers, json_body)
+        except urllib.error.HTTPError as error:
+            return error.code, dict(error.headers.items()), iter([error.read().decode("utf-8")])
+
+    return failing
 
 
 def urllib_transport(timeout: float = 15.0) -> Transport:
@@ -69,9 +125,12 @@ class NasimClient:
         base_url: str = "",
         transport: Transport | None = None,
         timeout: float = 15.0,
+        *,
+        stream_transport: StreamTransport | None = None,
     ) -> None:
         self._base = base_url.rstrip("/")
         self._transport = transport or urllib_transport(timeout)
+        self._stream_transport = stream_transport or urllib_stream_transport(timeout)
 
     # ---- low level ----
 
@@ -183,6 +242,49 @@ class NasimClient:
         return cast("dict[str, Any]", self._get(f"/v1/poetry/weather-poem/{self._city(city)}"))
 
     # ---- chat (v1.3.0) ----
+
+    def _stream_lines(self, method: str, path: str, json_body: Any) -> tuple[int, Iterator[str]]:
+        status, _headers, lines = self._stream_transport(
+            method, self._base + path, {"Accept": "text/event-stream"}, json_body
+        )
+        return status, lines
+
+    def chat_stream(
+        self,
+        message: str,
+        city: str | None = None,
+        history: list[tuple[str, str]] | None = None,
+    ) -> Iterator[dict[str, Any]]:
+        """Stream «چت با نسیم» over SSE (v1.4.0) — yields event dicts.
+
+        Events: ``{"type": "meta", provider, model, remaining_today}``
+        first, then ``{"type": "delta", text}`` per chunk, optionally
+        ``{"type": "error", message_fa}`` after partial output, and a
+        final ``{"type": "done"}``. HTTP-level failures (quota 429,
+        disabled 503, validation 422) raise :class:`NasimApiError`
+        before any event.
+        """
+        payload: dict[str, Any] = {"message": message}
+        if city:
+            payload["city"] = city
+        if history:
+            payload["history"] = [{"role": role, "content": content} for role, content in history]
+        status, lines = self._stream_lines("POST", "/v1/chat/stream", payload)
+        if status >= 400:
+            raise _error_from_body(status, "".join(lines))
+        event_type, data = "", ""
+        for line in lines:
+            line = line.strip()
+            if line.startswith("event:"):
+                event_type = line[6:].strip()
+            elif line.startswith("data:"):
+                data = line[5:].strip()
+            elif not line and event_type:
+                payload_event: dict[str, Any] = {"type": event_type}
+                if data:
+                    payload_event.update(_json.loads(data))
+                event_type, data = "", ""
+                yield payload_event
 
     def chat(
         self,

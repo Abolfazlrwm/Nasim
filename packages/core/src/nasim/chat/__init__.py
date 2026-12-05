@@ -16,6 +16,7 @@ from nasim.chat.models import (
     ChatContext,
     ChatReply,
     ChatTurn,
+    StreamedReply,
 )
 from nasim.chat.providers import (
     ChatProvider,
@@ -46,6 +47,7 @@ __all__ = [
     "EchoChatProvider",
     "GeminiChatProvider",
     "OpenRouterChatProvider",
+    "StreamedReply",
     "build_chat_provider",
     "context_block",
 ]

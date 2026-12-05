@@ -1,0 +1,141 @@
+/* Functional contract tests for the dependency-free JS client
+ * (packages/client-js/nasim-client.js) against a REAL uvicorn socket:
+ *   node scripts/test_client_js.mjs
+ * The chat surfaces run with the deterministic echo provider (no key,
+ * no network); the offline endpoints use the bundled datasets. */
+
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { NasimApiError, NasimClient } from "../packages/client-js/nasim-client.js";
+
+let passed = 0;
+let failed = 0;
+
+async function test(name, fn) {
+  try {
+    await fn();
+    passed += 1;
+    console.log(`  ✓ ${name}`);
+  } catch (error) {
+    failed += 1;
+    console.log(`  ✗ ${name}\n    ${error.message}`);
+  }
+}
+
+/** uvicorn on port 0 with the echo chat provider; returns the client. */
+async function startServer(extraEnv = {}) {
+  const script = `
+import uvicorn
+from nasim_api.main import build_app
+config = uvicorn.Config(build_app(), host="127.0.0.1", port=0, log_level="info")  # the banner carries the port
+server = uvicorn.Server(config)
+server.run()
+`;
+  const child = spawn("uv", ["run", "--active", "python", "-c", script], {
+    env: { ...process.env, NASIM_CHAT_PROVIDER: "echo", NASIM_CHAT_API_KEY: "", ...extraEnv },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let out = "";
+  child.stdout.on("data", (chunk) => (out += chunk));
+  child.stderr.on("data", (chunk) => (out += chunk));
+
+  // uvicorn logs the bound address once listening: "Uvicorn running on http://127.0.0.1:PORT"
+  const deadline = Date.now() + 45_000;
+  while (Date.now() < deadline) {
+    const match = out.match(/Uvicorn running on (http:\/\/127\.0\.0\.1:\d+)/);
+    if (match) return { client: new NasimClient(match[1]), child };
+    if (child.exitCode !== null) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error(`uvicorn did not start:\n${out.slice(-600)}`);
+}
+
+function stopServer(child) {
+  child.kill("SIGTERM");
+}
+
+const { client, child } = await startServer();
+try {
+  await test("about + healthz", async () => {
+    const health = await client.healthz();
+    assert.equal(health.status, "ok");
+    const about = await client.about();
+    assert.match(about["نام"], /NASIM/); // the service card speaks Persian
+  });
+
+  await test("city + weather + air quality + brief", async () => {
+    const city = await client.getCity("تهران");
+    assert.equal(city.name_fa, "تهران");
+    const brief = await client.dailyBrief("تهران");
+    assert.equal(brief.brief.city.name_fa, "تهران");
+  });
+
+  await test("poetry: fal + ghazal 1", async () => {
+    const fal = await client.falHafez();
+    assert.ok(fal.poem && Array.isArray(fal.poem.couplets) && fal.poem.couplets.length > 0);
+    const ghazal = await client.getGhazal(1);
+    assert.ok(Array.isArray(ghazal.couplets) && ghazal.couplets.length > 0);
+  });
+
+  await test("chat over plain POST (echo)", async () => {
+    const reply = await client.chat("امروز چقدر گرم است؟", { city: "تهران" });
+    assert.match(reply.reply_fa, /\(حالت آزمایشی\)/);
+    assert.equal(reply.provider, "echo");
+    assert.equal(reply.remaining_today, 9);
+  });
+
+  await test("chatStream SSE contract (meta → delta… → done)", async () => {
+    const events = [];
+    for await (const event of client.chatStream("امروز هوا چطوره؟")) {
+      events.push(event);
+    }
+    const types = events.map((event) => event.type);
+    assert.equal(types[0], "meta");
+    assert.equal(types.at(-1), "done");
+    assert.ok(types.slice(1, -1).length >= 3);
+    assert.ok(types.slice(1, -1).every((t) => t === "delta"));
+    assert.equal(events[0].provider, "echo");
+    const joined = events.filter((e) => e.type === "delta").map((e) => e.text).join("");
+    assert.match(joined, /\(حالت آزمایشی\)/);
+  });
+
+  await test("chatQuota peeks without spending", async () => {
+    const quota = await client.chatQuota();
+    assert.deepEqual(quota, { remaining_today: 8, daily_quota: 10 }); // 1 chat + 1 stream spent
+    const again = await client.chatQuota();
+    assert.equal(again.remaining_today, 8);
+  });
+
+  await test("quota exhaustion → Persian 429", async () => {
+    for (let i = 0; i < 8; i += 1) await client.chat("پیام"); // 8 left after chat+stream
+    await assert.rejects(
+      () => client.chat("یکی دیگر"),
+      (error) => {
+        assert.ok(error instanceof NasimApiError);
+        assert.equal(error.status, 429);
+        assert.equal(error.code, "chat_quota_exhausted");
+        assert.match(error.messageFa, /۱۰ پیام در روز/);
+        return true;
+      },
+    );
+  });
+
+  await test("stream after exhaustion → 429 before any event", async () => {
+    await assert.rejects(
+      async () => {
+        let events = 0;
+        for await (const _event of client.chatStream("باز")) events += 1;
+        return events;
+      },
+      (error) => {
+        assert.equal(error.status, 429);
+        return true;
+      },
+    );
+  });
+} finally {
+  stopServer(child);
+}
+
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed === 0 ? 0 : 1);

@@ -18,7 +18,8 @@ provider.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import json
+from collections.abc import Callable, Iterator
 from typing import Any, Protocol
 
 import httpx
@@ -35,7 +36,12 @@ DEFAULT_OPENROUTER_MODEL = "openrouter/free"
 
 
 class ChatProvider(Protocol):
-    """Something that completes a short Persian conversation."""
+    """Something that completes a short Persian conversation.
+
+    ``complete`` returns the whole answer; ``complete_stream`` (v1.4.0)
+    yields text deltas over the provider's SSE stream — one attempt, no
+    retries, because a stream cannot be replayed mid-flight.
+    """
 
     name: str
     model: str
@@ -43,6 +49,29 @@ class ChatProvider(Protocol):
     def complete(
         self, system_fa: str, turns: list[ChatTurn], *, max_tokens: int = MAX_REPLY_TOKENS
     ) -> str: ...
+
+    def complete_stream(
+        self, system_fa: str, turns: list[ChatTurn], *, max_tokens: int = MAX_REPLY_TOKENS
+    ) -> Iterator[str]:
+        """Yield text deltas; raise ProviderError before or mid-stream."""
+        ...
+
+
+def _sse_payloads(lines: Iterator[str]) -> Iterator[dict[str, Any]]:
+    """Parse an SSE line stream into JSON payloads (skips non-data lines)."""
+    for line in lines:
+        line = line.strip()
+        if not line.startswith("data:"):
+            continue
+        payload = line[5:].strip()
+        if not payload or payload == "[DONE]":
+            return
+        try:
+            event = json.loads(payload)
+        except json.JSONDecodeError as error:
+            raise ProviderError(f"unparseable SSE chunk: {error}") from error
+        if isinstance(event, dict):
+            yield event
 
 
 class EchoChatProvider:
@@ -56,6 +85,15 @@ class EchoChatProvider:
     ) -> str:
         last = turns[-1].content if turns else "(بدون پیام)"
         return f"(حالت آزمایشی) پیام شما رسید: «{last}»"
+
+    def complete_stream(
+        self, system_fa: str, turns: list[ChatTurn], *, max_tokens: int = MAX_REPLY_TOKENS
+    ) -> Iterator[str]:
+        """The echo reply in deterministic thirds — testable streaming."""
+        text = self.complete(system_fa, turns, max_tokens=max_tokens)
+        third = max(1, len(text) // 3)
+        for start in range(0, len(text), third):
+            yield text[start : start + third]
 
 
 class GeminiChatProvider:
@@ -108,6 +146,43 @@ class GeminiChatProvider:
         payload = response.json()
         return _extract_gemini_text(payload, self.model)
 
+    def complete_stream(
+        self, system_fa: str, turns: list[ChatTurn], *, max_tokens: int = MAX_REPLY_TOKENS
+    ) -> Iterator[str]:
+        """SSE deltas from ``:streamGenerateContent?alt=sse`` (one attempt)."""
+        url = f"{GEMINI_BASE}/{self.model}:streamGenerateContent"
+        body = {
+            "systemInstruction": {"parts": [{"text": system_fa}]},
+            "contents": [
+                {
+                    "role": "user" if turn.role == "user" else "model",
+                    "parts": [{"text": turn.content}],
+                }
+                for turn in turns
+            ],
+            "generationConfig": {"maxOutputTokens": max_tokens, "temperature": 0.7},
+        }
+        with self._client.stream(
+            "POST",
+            url,
+            params={"alt": "sse"},
+            json=body,
+            headers={"x-goog-api-key": self.api_key},
+        ) as response:
+            if response.status_code >= 400:
+                raise ProviderError(f"gemini {self.model}: stream HTTP {response.status_code}")
+            for event in _sse_payloads(response.iter_lines()):
+                error = event.get("error")
+                if error:
+                    raise ProviderError(f"gemini {self.model}: {error}")
+                candidates = event.get("candidates") or []
+                parts = (
+                    (candidates[0].get("content") or {}).get("parts") or [] if candidates else []
+                )
+                text = "".join(str(part.get("text", "")) for part in parts)
+                if text:
+                    yield text
+
 
 class OpenRouterChatProvider:
     """OpenAI-compatible chat completions over OpenRouter's free models."""
@@ -145,6 +220,35 @@ class OpenRouterChatProvider:
         )
         payload = response.json()
         return _extract_openrouter_text(payload, self.model)
+
+    def complete_stream(
+        self, system_fa: str, turns: list[ChatTurn], *, max_tokens: int = MAX_REPLY_TOKENS
+    ) -> Iterator[str]:
+        """SSE deltas (``choices[0].delta.content``) until ``[DONE]``."""
+        messages = [{"role": "system", "content": system_fa}] + [
+            {"role": turn.role, "content": turn.content} for turn in turns
+        ]
+        with self._client.stream(
+            "POST",
+            OPENROUTER_BASE,
+            json={
+                "model": self.model,
+                "messages": messages,
+                "max_tokens": max_tokens,
+                "stream": True,
+            },
+            headers={"Authorization": f"Bearer {self.api_key}"},
+        ) as response:
+            if response.status_code >= 400:
+                raise ProviderError(f"openrouter {self.model}: stream HTTP {response.status_code}")
+            for event in _sse_payloads(response.iter_lines()):
+                error = event.get("error")
+                if error:
+                    raise ProviderError(f"openrouter {self.model}: {error}")
+                choices = event.get("choices") or []
+                delta = (choices[0].get("delta") or {}).get("content") if choices else None
+                if delta:
+                    yield str(delta)
 
 
 def _extract_gemini_text(payload: Any, model: str) -> str:

@@ -1,0 +1,30 @@
+# nasim-client-js (نسیم — کلاینت JS)
+
+نسخه‌ی جاوااسکریپتیِ [`nasim-client`](../client) پایتونی — بدون هیچ
+وابستگی، فقط `fetch` استاندارد؛ برای Node ≥ 18 و مرورگرهای مدرن.
+قراردادها با [`scripts/test_client_js.mjs`](../../scripts/test_client_js.mjs)
+روی سوکت واقعی uvicorn پین شده‌اند.
+
+```js
+import { NasimClient, NasimApiError } from "./nasim-client.js";
+
+const nasim = new NasimClient("http://localhost:8000");
+const brief = await nasim.dailyBrief("تهران");
+console.log(brief.brief.headline_fa);
+
+// چت با نسیم — جریانی
+try {
+  for await (const event of nasim.chatStream("فردا باران می‌آید؟", { city: "تهران" })) {
+    if (event.type === "delta") process.stdout.write(event.text);
+  }
+} catch (error) {
+  if (error instanceof NasimApiError) console.log(error.status, error.messageFa);
+}
+
+// یا یک‌جا
+const reply = await nasim.chat("هوای شیراز چطوره؟", { city: "شیراز" });
+console.log(reply.reply_fa, reply.remaining_today);
+```
+
+سهمیه‌ی چت (۱۰ پیام در روز) سمت سرور اعمال می‌شود؛ جزئیات در
+[docs/chat.md](../../docs/chat.md).

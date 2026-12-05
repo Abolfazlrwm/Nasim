@@ -5,8 +5,8 @@
 
 "use strict";
 
-const SHELL = "nasim-shell-v4";
-const DATA = "nasim-data-v4";
+const SHELL = "nasim-shell-v5";
+const DATA = "nasim-data-v5";
 
 const SHELL_ASSETS = [
   "/",
@@ -38,6 +38,39 @@ self.addEventListener("activate", (event) => {
         ),
       )
       .then(() => self.clients.claim()),
+  );
+});
+
+/* Push (v1.1.0): payloads are built by the user's own Edge Function
+ * (decision.mjs) and arrive RFC 8291-encrypted for this device only. */
+self.addEventListener("push", (event) => {
+  let payload = { title: "نسیم", body: "بریف صبحگاهی آماده است" };
+  try {
+    if (event.data) payload = event.data.json();
+  } catch (error) {
+    // unparseable payload → fall back to the honest default text
+  }
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      tag: payload.tag || "nasim-brief",
+      lang: "fa",
+      dir: "rtl",
+      icon: "/assets/icons/icon-192.png",
+      badge: "/assets/icons/favicon.svg",
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ("focus" in client) return client.focus();
+      }
+      return self.clients.openWindow("/");
+    }),
   );
 });
 

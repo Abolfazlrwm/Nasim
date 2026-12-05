@@ -77,3 +77,19 @@ the app never depends on the cloud. Setup guide + SQL + the security
 model: [Accounts & cloud sync](supabase-setup.md) and
 [ADR 0014](decisions/0014-accounts.md). Transport contract pinned by
 `scripts/test_sync_client.mjs` (plain `node`, fake router).
+
+## Real web push (v1.1.0)
+
+The «اعلان فوری (push)» card registers the device's browser push
+subscription (endpoint, p256dh/auth keys) into the user's own
+Supabase project — along with the brief city (coordinates from
+`/v1/cities`), the morning hour and `Asia/Tehran`. The **sender** is
+that project's Edge Function (`supabase/functions/nasim-push/`):
+hourly pg_cron sweep → Open-Meteo fetch → Persian brief from the
+shared `decision.mjs` → RFC 8291/8292 send via the dependency-free
+`send.mjs`. Expired subscriptions (404/410) delete their rows; a
+signed-in `{"test": true}` request sends an immediate test brief.
+Setup: [Real web push](push-setup.md) · rationale:
+[ADR 0015](decisions/0015-push-edge-function.md). The sender crypto is
+cross-validated against the reference `web-push` package (both
+directions) in `scripts/test_push_sender.mjs`.

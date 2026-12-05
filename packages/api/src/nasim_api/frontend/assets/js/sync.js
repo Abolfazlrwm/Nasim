@@ -185,12 +185,40 @@
 
     async function signOut() { saveSession(null); }
 
+    /* Push subscription rows (v1.1.0) — the sender runs in the user's
+     * own project (ADR 0015); rows are RLS-guarded like nasim_prefs. */
+
+    async function saveSubscription(sub) {
+      const session = await ensureFresh();
+      if (!session) throw new NasimSyncError("برای ثبت push وارد شوید", "not_signed_in");
+      await request(
+        "/rest/v1/nasim_push_subscriptions",
+        [Object.assign({ user_id: session.user_id }, sub)],
+        { Prefer: "resolution=merge-duplicates" },
+      );
+      return true;
+    }
+
+    async function deleteSubscription(endpoint) {
+      const session = await ensureFresh();
+      if (!session) throw new NasimSyncError("برای حذف push وارد شوید", "not_signed_in");
+      await request(
+        "/rest/v1/nasim_push_subscriptions?endpoint=eq." + encodeURIComponent(endpoint),
+        undefined,
+        { Accept: "application/json" },
+        "DELETE",
+      );
+      return true;
+    }
+
     return {
       signUp: signUp,
       signIn: signIn,
       pull: pull,
       push: push,
       signOut: signOut,
+      saveSubscription: saveSubscription,
+      deleteSubscription: deleteSubscription,
       restore: ensureFresh,
       currentEmail: function () {
         var s = loadSession();

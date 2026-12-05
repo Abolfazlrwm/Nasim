@@ -5,6 +5,46 @@ All notable changes to NASIM are documented here. Format follows
 [SemVer](https://semver.org/). Releases are tagged in the repository; the
 project is fully open source (MIT) since v0.2.0.
 
+## [1.1.0] - 2026-12-05
+
+**Real web push, still without any NASIM-side sender**: the sender is
+a Supabase Edge Function inside the user's own project, scheduled by
+that project's pg_cron — the natural continuation of ADR 0014. The
+NASIM API is unchanged (0.9.0).
+
+### Added
+
+- **`supabase/functions/nasim-push/`**: `decision.mjs` (pure Persian
+  brief builder — AQI categories and WMO labels cross-checked against
+  nasim-core), `send.mjs` (RFC 8291/8292 Web Push sender in pure
+  WebCrypto + fetch — **no npm dependency**, dual-runs Deno/Node) and
+  `index.ts` (glue: hourly sweep over the user's subscription rows,
+  direct Open-Meteo fetch, test mode, delete-on-404/410).
+- **PWA push card «اعلان فوری (push)»**: VAPID public key + morning
+  hour + subscribe/unsubscribe; per-device subscription rows
+  (city coordinates, hour, timezone) stored RLS-guarded in the
+  user's project; subscription city follows the last city on save.
+- **Service worker v5**: `push` → Persian notification (rtl, tag,
+  icon/badge), `notificationclick` → focus or open the app.
+- **`scripts/generate_vapid_keys.mjs`**: dependency-free VAPID keypair
+  generator, format validated against the reference implementation.
+- **docs/push-setup.md**: full setup (deploy, secrets, SQL migration
+  + cron, PWA subscribe, test mode) in English + Persian quick start.
+
+### Quality
+
+- **20 new offline tests**: 14 decision tests (labels and thresholds
+  pinned against printed nasim-core output) + 6 sender tests with an
+  independent RFC 8291 decryptor and **two-way cross-validation
+  against the reference `web-push` package** (local HTTPS endpoint).
+  The cross-validation caught two real subtleties: RFC 8291 §3.3's
+  two-stage key derivation (`WebPush: info\0` + both public keys,
+  then the header salt) and the empty GCM AAD of the reference
+  implementation.
+- 13 sync-client tests (up: subscriptions upsert/delete); `deno check`
+  green for the function; SW shell v5; 389 API tests unchanged;
+  PRIVACY.md + ADR 0015.
+
 ## [1.0.0] - 2026-12-05
 
 First stable release — **accounts & cloud sync, without an account

@@ -69,6 +69,12 @@ account existence:
    email display value in localStorage.
 6. **Export anytime**: «دانلود داده‌های من» produces `nasim-data.json`
    with everything the PWA holds.
+7. **Real push (v1.1.0) adds one more row in your project**:
+   `nasim_push_subscriptions` holds the browser's opaque push endpoint
+   and encryption keys, plus the brief's city and hour. It is guarded
+   by the same four RLS policies; unsubscribing deletes it, and the
+   sender is an Edge Function in YOUR project — NASIM servers never
+   see subscriptions or notification content.
 
 ## Third parties (v0.1.0)
 

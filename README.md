@@ -12,10 +12,11 @@ matched to the weather and mood. One core, several doors:
 3. a multi-user website (PWA) — Phase 2,
 4. later Windows/mobile wrappers around the PWA.
 
-> Status: **v1.0.0 — accounts & cloud sync without an account server:
-> the PWA talks to the user's own Supabase project (URL + anon key,
-> RLS-guarded) for prefs sync; the API stays stateless** — on top of
-> the Phase-1 core, the alert engine, the hardened FastAPI service
+> Status: **v1.1.0 — real web push with no NASIM-side sender: the
+> sender is an Edge Function inside the user's own Supabase project
+> (cron-swept, RFC 8291 crypto with zero npm deps)** — on top of
+> accounts & cloud sync without an account server (v1.0.0), the
+> Phase-1 core, the alert engine, the hardened FastAPI service
 > (17 endpoints, MCP 17 tools), docs site and release automation. Roadmap:
 > [CHANGELOG.md](CHANGELOG.md). License: **MIT (fully open source)** —
 > see [LICENSE](LICENSE).
@@ -132,7 +133,7 @@ print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
 | --- | --- | --- |
 | Lint + format | `uv run ruff check .` / `uv run ruff format --check .` | clean |
 | Types | `uv run mypy` (strict) | clean |
-| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov-fail-under=85` · `node scripts/test_sync_client.mjs` | 389 API passing + 11 sync-contract tests |
+| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov-fail-under=85` · `node scripts/test_sync_client.mjs` · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | 389 API + 33 JS contract tests (sync 13, push decision 14, push sender 6) |
 | Dependency audit | `uv run pip-audit --skip-editable` | blocking in CI |
 
 Tests never call live services. Recorded fixtures plus `httpx.MockTransport`
@@ -170,7 +171,8 @@ CI runs on every push/PR (ruff, mypy, pytest with coverage, pip-audit).
 | v0.8.0 ✅ | Alerts: threshold engine + `/v1/alerts` + `get_alerts` + PWA banners/client notifications (Phase 3 begins) |
 | v0.9.0 ✅ | PWA v2: SVG forecast chart, custom alert thresholds, Persian 502 for upstream failures |
 | v1.0.0 ✅ | Accounts & cloud sync (user-owned Supabase, RLS, no SDK); data export |
-| v1.1.0+ | Server web push via Edge Functions; edge rate limiting |
+| v1.1.0 ✅ | Real web push via the user's own Edge Function (pg_cron, VAPID, no deps) |
+| v1.2.0+ | Edge rate limiting; multi-city brief; OpenAPI clients |
 
 ## License
 

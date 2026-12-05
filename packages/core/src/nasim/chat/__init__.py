@@ -25,7 +25,12 @@ from nasim.chat.providers import (
     OpenRouterChatProvider,
     build_chat_provider,
 )
-from nasim.chat.quota import DEFAULT_GLOBAL_BUDGET, DEFAULT_PER_IDENTITY, DailyQuota
+from nasim.chat.quota import (
+    DEFAULT_GLOBAL_BUDGET,
+    DEFAULT_PER_IDENTITY,
+    DailyQuota,
+    SqliteDailyQuota,
+)
 from nasim.errors import ChatDisabledError, ChatQuotaError
 
 __all__ = [
@@ -47,6 +52,7 @@ __all__ = [
     "EchoChatProvider",
     "GeminiChatProvider",
     "OpenRouterChatProvider",
+    "SqliteDailyQuota",
     "StreamedReply",
     "build_chat_provider",
     "context_block",

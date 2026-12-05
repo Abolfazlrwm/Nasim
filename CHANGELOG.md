@@ -5,6 +5,47 @@ All notable changes to NASIM are documented here. Format follows
 [SemVer](https://semver.org/). Releases are tagged in the repository; the
 project is fully open source (MIT) since v0.2.0.
 
+## [1.6.0] - 2026-12-05
+
+**دو وعده‌ی نقشه، یک نسخه:** شمارنده‌های مشترک برای سناریوی واقعی
+`uvicorn --workers`، و رابط اشتراک دیجست در PWA — هر دو با پیش‌فرض
+نحوی که رفتار قبلی را تغییر نمی‌دهد.
+
+### Added
+
+- **شمارنده‌های مشترک (`NASIM_SHARED_STATE_DB`)**: با `uvicorn --workers 4`
+  سهمیه‌ی «۱۰ پیام در روز» بی‌سروصدا ۴۰ پیام می‌شد و سقف ۱۲۰/دقیقه
+  ۴۸۰ — هر worker شمارنده‌ی خودش را داشت. حالا با یک مسیر SQLite،
+  `SqliteDailyQuota` (core 0.9.0) و `SqliteSlidingWindowRateLimiter`
+  (api 0.13.0) یک شمارنده‌ی واقعی بین workerها می‌سازند: هر تغییر در
+  یک تراکنش `BEGIN IMMEDIATE` — رقابت نخ‌ها/فرآیندها توسط SQLite سری
+  می‌شود و بودجه هرگز overspend نمی‌شود (تست: ۳۲ خرج رقابتی روی بودجه‌ی
+  ۲۰ ⇒ دقیقاً ۲۰). ساعت دیوار به‌جای monotonic (هر فرآیند epoch خودش را
+  دارد). **تست‌ها یک باگ واقعی را گرفتند:** connection مشترک thread-safe
+  نیست — هر عملیات حالا connection خودش را باز/بسته می‌کند. حوزه‌ی صداقت
+  «یک میزبان» است؛ چند‌میزبانی Redis می‌خواهد و صادقانه پشتیبانی
+  نمی‌شود. بدون متغیر محیطی، همه‌چیز مثل قبل (in-process، صفر I/O).
+- **رابط اشتراک دیجست در PWA**: کارت «دیجست هفتگی ایمیلی» در تنظیمات —
+  ایمیل + انتخابگر روز هفته‌ی فارسی + شهرها (همان علاقه‌مندی‌ها، تا ۴).
+  یک ردیف در `nasim_digest_subscriptions` پروژه‌ی خود کاربر (REST از
+  sync.js)، بدون دخالت API نسیم. اعتبارسنجی و نگاشت خطا در `digest.js`
+  (`buildRow`/`mapError`) — جدولِ ساخته‌نشده (PGRST205) صادقانه به
+  راهنمای اس‌کیوال اشاره می‌کند. ۸ تست نود (`scripts/test_digest_ui.mjs`).
+
+### Changed
+
+- **تغییر نام جدول دیجست**: `digest_subscriptions` →
+  `nasim_digest_subscriptions` برای هم‌سویی با قرارداد `nasim_*`
+  (prefs/push). مهاجرت ۱.۵.۰: `ALTER TABLE digest_subscriptions RENAME
+  TO nasim_digest_subscriptions;` — تابع لبه و مستندات به‌روز شدند.
+- CI: تست قرارداد `test_digest_ui.mjs` به گیت‌ها اضافه شد.
+
+### Honesty notes
+
+- 486 pytest (پوشش ~۹۲٪) · ۲۰ تست دنو · ۹ صدا · ۸ digest-UI · ۸
+  client-js · ۳۳ قرارداد JS — همه‌ی دروازه‌ها سبز.
+- اگر می‌خواهید درون‌فرآیندی بمانید، هیچ کاری نکنید — پیش‌فرض عوض نشده.
+
 ## [1.5.0] - 2026-12-05
 
 **سه وعده‌ی نقشه، یک نسخه:** دیجست هفتگی ایمیلی در پروژه‌ی خود کاربر،

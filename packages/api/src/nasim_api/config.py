@@ -79,6 +79,14 @@ class Settings(BaseSettings):
         default=200, ge=1, description="Global messages per day (free-tier guard)"
     )
 
+    # Shared counters (v1.6.0): unset ⇒ in-process stores (unchanged).
+    # Set to a SQLite path ⇒ the rate limiter and the chat quota share
+    # one file across uvicorn workers on this host. Single-host only.
+    shared_state_db: str | None = Field(
+        default=None,
+        description="SQLite path for cross-worker counters; unset = in-process",
+    )
+
     # Operator dashboard (v1.5.0): GET /internal/stats + /internal/dashboard.
     # Unset ⇒ the endpoints answer 404 honestly; the token is compared with
     # secrets.compare_digest at the route layer.

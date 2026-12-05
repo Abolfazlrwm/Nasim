@@ -793,6 +793,7 @@ function viewSettings() {
     thresholdsCard(),
     accountCard(),
     pushCard(),
+    digestCard(),
     notificationCard(),
     el("div", { class: "card" }, el("h2", {}, "نصب"), installBtn),
     el("div", { class: "card" }, el("h2", {}, "درباره"), el("div", { id: "about" }, "…")),
@@ -1188,6 +1189,104 @@ function pushCard() {
     })
     .catch(() => {});
 
+  return card;
+}
+
+function digestCard() {
+  // Weekly digest (v1.6.0): ONE row in the user's own Supabase —
+  // email + Persian weekday + up to 4 cities (the favorites, resolved
+  // via /cities like push does). Nothing touches the NASIM API.
+  const card = el("div", { class: "card" }, el("h2", {}, "دیجست هفتگی ایمیلی"));
+  if (!syncClient || !syncClient.currentEmail()) {
+    card.append(el("p", { class: "hint" },
+      "برای دیجست هفتگی اول در «حساب و همگام‌سازی» وارد شوید: اشتراک در پروژه‌ی خودِ شما ذخیره می‌شود و فرستنده‌ی ایمیلِ خودتان (Resend) آن را می‌فرستد — نسیم هیچ نقشی ندارد."));
+    return card;
+  }
+
+  const status = el("p", { class: "hint" }, "");
+  const setNote = (text) => { status.textContent = text; };
+
+  const emailInput = el("input", {
+    type: "email",
+    placeholder: "ایمیل مقصد",
+    dir: "ltr",
+    "aria-label": "ایمیل مقصد دیجست",
+    value: syncClient.currentEmail() || "",
+  });
+  const weekdaySelect = el("select", { "aria-label": "روز هفته‌ی دیجست" });
+  NasimDigest.WEEKDAYS_FA.forEach((label, value) => {
+    const option = el("option", { value: String(value) }, label);
+    weekdaySelect.append(option);
+  });
+
+  const save = el("button", { type: "button" }, "ذخیره‌ی اشتراک دیجست");
+  save.addEventListener("click", async () => {
+    save.disabled = true;
+    try {
+      const names = await subscriptionCityNames();
+      if (names.length === 0) {
+        setNote("اول حداقل یک شهر را به علاقه‌مندی‌ها اضافه کنید.");
+        return;
+      }
+      const cities = [];
+      for (const name of names.slice(0, NasimDigest.MAX_CITIES)) {
+        try {
+          const list = await fetchJSON("/cities?q=" + encodeURIComponent(name));
+          const city = list[0];
+          if (city) {
+            cities.push({ label: city.name_fa, latitude: city.lat, longitude: city.lon });
+          }
+        } catch (error) {
+          // a broken city lookup must not break the whole subscription
+        }
+      }
+      const row = NasimDigest.buildRow({
+        email: emailInput.value,
+        weekday: Number(weekdaySelect.value),
+        cities,
+      });
+      await syncClient.saveDigestSubscription(row);
+      const dayLabel = NasimDigest.WEEKDAYS_FA[row.digest_weekday];
+      setNote(`اشتراک ذخیره شد — دیجست هر ${dayLabel} برای ${row.cities.length} شهر به این ایمیل می‌رود.`);
+    } catch (error) {
+      const mapped = NasimDigest.mapError(error);
+      setNote(mapped.message_fa);
+    } finally {
+      save.disabled = false;
+    }
+  });
+
+  const cancel = el("button", { type: "button", class: "secondary" }, "لغو اشتراک دیجست");
+  cancel.addEventListener("click", async () => {
+    cancel.disabled = true;
+    try {
+      await syncClient.deleteDigestSubscription();
+      setNote("اشتراک دیجست لغو شد و ردیف آن از پروژه‌ی شما حذف شد.");
+      emailInput.value = syncClient.currentEmail() || "";
+      weekdaySelect.value = "0";
+    } catch (error) {
+      const mapped = NasimDigest.mapError(error);
+      setNote(mapped.message_fa);
+    } finally {
+      cancel.disabled = false;
+    }
+  });
+
+  const rowBox = el("div", { class: "chat-input" }, emailInput, weekdaySelect);
+  const buttons = el("div", { class: "chat-input" }, save, cancel);
+  card.append(rowBox, buttons, status);
+  card.append(el("p", { class: "hint" },
+    `شهرها همان علاقه‌مندی‌های شماست (تا ${NasimDigest.MAX_CITIES} شهر). «هفتگی» یعنی روزِ دلخواه شما؛ اگر آن روز کرون نخزد یا ایمیل رد شود، همان هفته نمی‌رسد — وعده‌ی دروغین نداریم.`));
+
+  // prefill the existing subscription, honestly silent when absent
+  syncClient.loadDigestSubscription().then((row) => {
+    if (!row) return;
+    emailInput.value = row.email || emailInput.value;
+    if (Number.isInteger(row.digest_weekday)) weekdaySelect.value = String(row.digest_weekday);
+    setNote(`اشتراک فعلی: روز ${NasimDigest.WEEKDAYS_FA[row.digest_weekday] ?? "؟"}، ${Array.isArray(row.cities) ? row.cities.length : 0} شهر.`);
+  }).catch((error) => {
+    setNote(NasimDigest.mapError(error).message_fa);
+  });
   return card;
 }
 

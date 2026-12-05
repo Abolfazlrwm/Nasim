@@ -84,6 +84,101 @@ class SlidingWindowRateLimiter:
             del self._hits[key]
 
 
+class SqliteSlidingWindowRateLimiter(SlidingWindowRateLimiter):
+    """The same sliding window, one SQLite file: shared across workers.
+
+    ``uvicorn --workers 4`` quietly multiplies the in-process limit —
+    each worker would allow 120/min for a real 480/min. This store
+    keeps the window in a single SQLite file (WAL) so workers share
+    one counter, with ``BEGIN IMMEDIATE`` serializing the
+    count-then-insert race. Wall-clock time (``time.time()``) instead
+    of ``time.monotonic()`` — monotonic epochs differ per process, and
+    a shared file needs one clock (ADR 0020). Single-host only;
+    multi-host needs Redis and is explicitly not supported.
+    """
+
+    def __init__(self, max_requests: int, window_seconds: float, *, path: str) -> None:
+        import sqlite3
+        from pathlib import Path
+
+        super().__init__(max_requests, window_seconds)
+        self._path = path
+        parent = Path(path).expanduser().parent
+        if str(parent):
+            parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(path, timeout=10, isolation_level=None)
+        try:
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("CREATE TABLE IF NOT EXISTS hits (key TEXT NOT NULL, ts REAL NOT NULL)")
+            conn.execute("CREATE INDEX IF NOT EXISTS hits_ts ON hits (ts)")
+            conn.execute("CREATE INDEX IF NOT EXISTS hits_key_ts ON hits (key, ts)")
+        finally:
+            conn.close()
+
+    def _open(self):
+        import sqlite3
+
+        conn = sqlite3.connect(self._path, timeout=10, isolation_level=None)
+        conn.execute("PRAGMA synchronous=NORMAL")
+        conn.execute("PRAGMA busy_timeout=5000")
+        return conn
+
+    def hit(self, key: str, now: float | None = None) -> tuple[bool, float]:
+        """Atomic count-then-insert: budget can never be overspent."""
+        if self.max_requests <= 0:
+            return True, 0.0
+        # wall clock: a shared file must use one clock across processes
+        moment = time.time() if now is None else now
+        conn = self._open()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute("DELETE FROM hits WHERE ts <= ?", (moment - self.window_seconds,))
+            used = conn.execute("SELECT COUNT(*) FROM hits WHERE key = ?", (key,)).fetchone()[0]
+            if used >= self.max_requests:
+                oldest = conn.execute("SELECT MIN(ts) FROM hits WHERE key = ?", (key,)).fetchone()[
+                    0
+                ]
+                retry_after = max(0.0, self.window_seconds - (moment - oldest))
+                conn.execute("COMMIT")
+                return False, retry_after
+            conn.execute("INSERT INTO hits (key, ts) VALUES (?, ?)", (key, moment))
+            conn.execute("COMMIT")
+            return True, 0.0
+        except Exception:
+            conn.execute("ROLLBACK")
+            raise
+        finally:
+            conn.close()
+
+    def snapshot(self, now: float | None = None) -> dict[str, int]:
+        """Read-only per-key counts inside the window (dashboard)."""
+        moment = time.time() if now is None else now
+        conn = self._open()
+        try:
+            rows = conn.execute(
+                "SELECT key, COUNT(*) FROM hits WHERE ts > ? GROUP BY key",
+                (moment - self.window_seconds,),
+            ).fetchall()
+        finally:
+            conn.close()
+        return {key: int(count) for key, count in rows}
+
+
+def build_limiter(settings: Any) -> SlidingWindowRateLimiter:
+    """Pick the limiter store from settings (ADR 0020).
+
+    ``NASIM_SHARED_STATE_DB`` set ⇒ the SQLite-backed limiter shared
+    across this host's workers; unset ⇒ the default in-process store
+    (unchanged behavior, zero new I/O).
+    """
+    path = getattr(settings, "shared_state_db", None)
+    if path:
+        return SqliteSlidingWindowRateLimiter(
+            settings.rate_limit_max, settings.rate_limit_window_s, path=path
+        )
+    return SlidingWindowRateLimiter(settings.rate_limit_max, settings.rate_limit_window_s)
+
+
 def mask_identity(key: str) -> str:
     """Mask a rate-limit/quota identity for display (v1.5.0 dashboard).
 

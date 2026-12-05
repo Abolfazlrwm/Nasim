@@ -84,7 +84,7 @@ export function buildDigestEmail(datas, { test = false } = {}) {
     `<th style="padding:6px 12px;">دما</th><th style="padding:6px 12px;">شاخص هوا</th>` +
     `</tr>${rowsHtml(cities)}</table>` +
     `<p style="color:#94a3b8;font-size:12px;margin-top:16px;">این ایمیل از پروژه‌ی خودتان (Supabase) فرستاده شده؛ ` +
-    `برای لغو، سطر خود را از جدول digest_subscriptions حذف کنید.</p>` +
+    `برای لغو، سطر خود را از جدول nasim_digest_subscriptions حذف کنید.</p>` +
     `</div></body></html>`;
   return { subject, html, text };
 }

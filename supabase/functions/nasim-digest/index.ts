@@ -1,7 +1,7 @@
 // NASIM weekly digest sender — Supabase Edge Function (Deno, v1.5.0).
 //
 // Runs INSIDE the user's own Supabase project (same trust boundary as
-// nasim-push, ADR 0015/0019): it reads `digest_subscriptions` of that
+// nasim-push, ADR 0015/0019): it reads `nasim_digest_subscriptions` of that
 // project, fetches each city's daily numbers straight from Open-Meteo,
 // builds the Persian email with the pure digest module, and sends it
 // with the user's own Resend key. The NASIM API is never involved.
@@ -166,7 +166,7 @@ export async function handleRequest(request: Request, deps: HandlerDeps): Promis
 
 function selectSubscriptions(client: SupabaseClient) {
   return client
-    .from("digest_subscriptions")
+    .from("nasim_digest_subscriptions")
     .select("email,digest_weekday,cities")
     .then(({ data }: { data: DigestSubRow[] | null }) => data);
 }

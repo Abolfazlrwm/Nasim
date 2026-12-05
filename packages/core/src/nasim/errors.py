@@ -44,3 +44,35 @@ class ProviderDataError(ProviderError):
     @classmethod
     def _default_user_message_fa(cls) -> str:
         return "پاسخ سرویس داده قابل تفسیر نبود. لطفاً کمی بعد دوباره تلاش کنید."
+
+
+class ChatDisabledError(NasimError):
+    """Raised when the chat feature has no usable provider (no API key)."""
+
+    @classmethod
+    def _default_user_message_fa(cls) -> str:
+        return (
+            "چت هوشمند فعال نیست؛ برای فعال‌سازی، کلید سرویس هوش مصنوعی "
+            "را در تنظیمات سرور (NASIM_CHAT_API_KEY) وارد کنید."
+        )
+
+
+class ChatQuotaError(NasimError):
+    """Raised when the daily chat quota (identity or global) is spent."""
+
+    def __init__(
+        self, message: str = "", *, reason: str = "identity", user_message_fa: str | None = None
+    ) -> None:
+        self.reason = reason  # "identity" | "budget"
+        self.reset_hint_fa = (
+            "سهمیه‌ی جدید در نیمه‌شب به وقت تهران باز می‌شود؛ "
+            "تا آن‌وقت می‌توانید از بقیه‌ی نسیم استفاده کنید."
+        )
+        super().__init__(message, user_message_fa=user_message_fa)
+
+    @classmethod
+    def _default_user_message_fa(cls) -> str:
+        return (
+            "سهمیه‌ی امروز شما تمام شد — ۱۰ پیام در روز است تا هزینه‌ی "
+            "سرویس رایگانِ هوش مصنوعی در حد یک کاربر شخصی بماند."
+        )

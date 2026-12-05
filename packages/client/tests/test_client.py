@@ -146,3 +146,48 @@ def test_transport_contract_is_json_in_json_out(client: NasimClient) -> None:
     assert status == 200
     assert "application/json" in headers.get("content-type", "")
     assert json_body(body)["status"] == "ok"
+
+
+# ---- chat (v1.3.0) ----
+
+
+def echo_chat_client(monkeypatch: pytest.MonkeyPatch) -> NasimClient:
+    # deps caches Settings + the engine as process singletons — reset and
+    # point them at the deterministic echo provider via env
+    from nasim_api import deps as api_deps
+
+    monkeypatch.setenv("NASIM_CHAT_PROVIDER", "echo")
+    monkeypatch.delenv("NASIM_CHAT_API_KEY", raising=False)
+    monkeypatch.setattr(api_deps, "_settings", None)
+    monkeypatch.setattr(api_deps, "_chat_engine", None)
+    return NasimClient(transport=asgi_transport(build_app()))
+
+
+def test_chat_success_contract(monkeypatch: pytest.MonkeyPatch) -> None:
+    reply = echo_chat_client(monkeypatch).chat("امروز چقدر گرم است؟", city="تهران")
+    assert "(حالت آزمایشی)" in reply["reply_fa"]
+    assert reply["provider"] == "echo"
+    assert reply["remaining_today"] == 9
+
+
+def test_chat_quota_is_a_persian_429(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = echo_chat_client(monkeypatch)
+    for _ in range(10):
+        client.chat("پیام")
+    with pytest.raises(NasimApiError) as exc_info:
+        client.chat("یکی دیگر")
+    error = exc_info.value
+    assert error.status == 429
+    assert error.code == "chat_quota_exhausted"
+    assert "۱۰ پیام در روز" in error.message_fa
+    assert error.hint_fa and "نیمه‌شب" in error.hint_fa
+
+
+def test_chat_disabled_is_a_persian_503(client: NasimClient) -> None:
+    # the default app has no key configured — honest 503
+    with pytest.raises(NasimApiError) as exc_info:
+        client.chat("سلام")
+    error = exc_info.value
+    assert error.status == 503
+    assert error.code == "chat_disabled"
+    assert "NASIM_CHAT_API_KEY" in error.message_fa

@@ -9,8 +9,11 @@ import urllib.request
 from collections.abc import Callable, Mapping
 from typing import Any, cast
 
-Transport = Callable[[str, str, Mapping[str, str]], tuple[int, Mapping[str, str], bytes]]
-"""(method, url, headers) -> (status, response headers, body bytes)."""
+Transport = Callable[[str, str, Mapping[str, str], Any], tuple[int, Mapping[str, str], bytes]]
+"""(method, url, headers, json_body|None) -> (status, response headers, body bytes).
+
+v0.2.0 added the fourth argument so ``POST /v1/chat`` (the chat endpoint)
+is supported; ``GET`` callers keep passing ``None``."""
 
 
 class NasimApiError(Exception):
@@ -36,17 +39,22 @@ def urllib_transport(timeout: float = 15.0) -> Transport:
     """The default transport: stdlib urllib over real HTTP(S)."""
 
     def transport(
-        method: str, url: str, headers: Mapping[str, str]
+        method: str, url: str, headers: Mapping[str, str], json_body: Any = None
     ) -> tuple[int, Mapping[str, str], bytes]:
-        request = urllib.request.Request(url, method=method, headers=dict(headers))
+        all_headers = dict(headers)
+        data = None
+        if json_body is not None:
+            data = _json.dumps(json_body).encode("utf-8")
+            all_headers["Content-Type"] = "application/json"
+        request = urllib.request.Request(url, method=method, headers=all_headers, data=data)
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return response.status, dict(response.headers.items()), response.read()
 
     def failing(
-        method: str, url: str, headers: Mapping[str, str]
+        method: str, url: str, headers: Mapping[str, str], json_body: Any = None
     ) -> tuple[int, Mapping[str, str], bytes]:
         try:
-            return transport(method, url, headers)
+            return transport(method, url, headers, json_body)
         except urllib.error.HTTPError as error:
             return error.code, dict(error.headers.items()), error.read()
 
@@ -67,13 +75,21 @@ class NasimClient:
 
     # ---- low level ----
 
-    def _request(self, method: str, path: str, params: Mapping[str, Any] | None = None) -> Any:
+    def _request(
+        self,
+        method: str,
+        path: str,
+        params: Mapping[str, Any] | None = None,
+        json_body: Any = None,
+    ) -> Any:
         url = self._base + path
         if params:
             clean = {k: str(v) for k, v in params.items() if v is not None}
             if clean:
                 url += "?" + urllib.parse.urlencode(clean)
-        status, _headers, body = self._transport(method, url, {"Accept": "application/json"})
+        status, _headers, body = self._transport(
+            method, url, {"Accept": "application/json"}, json_body
+        )
         payload = _json.loads(body.decode("utf-8")) if body else None
         if status >= 400:
             detail = (payload or {}).get("detail", {})
@@ -88,6 +104,9 @@ class NasimClient:
 
     def _get(self, path: str, params: Mapping[str, Any] | None = None) -> Any:
         return self._request("GET", path, params)
+
+    def _post(self, path: str, json_body: Any) -> Any:
+        return self._request("POST", path, json_body=json_body)
 
     @staticmethod
     def _city(name: str) -> str:
@@ -162,3 +181,25 @@ class NasimClient:
 
     def weather_poem(self, city: str) -> dict[str, Any]:
         return cast("dict[str, Any]", self._get(f"/v1/poetry/weather-poem/{self._city(city)}"))
+
+    # ---- chat (v1.3.0) ----
+
+    def chat(
+        self,
+        message: str,
+        city: str | None = None,
+        history: list[tuple[str, str]] | None = None,
+    ) -> dict[str, Any]:
+        """One «چت با نسیم» exchange (server-side 10/day quota).
+
+        ``history`` is an optional list of (role, content) pairs — the
+        last few turns only; nothing is stored anywhere. Quota errors
+        surface as :class:`NasimApiError` with status 429 and the
+        Persian message.
+        """
+        payload: dict[str, Any] = {"message": message}
+        if city:
+            payload["city"] = city
+        if history:
+            payload["history"] = [{"role": role, "content": content} for role, content in history]
+        return cast("dict[str, Any]", self._post("/v1/chat", payload))

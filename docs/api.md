@@ -100,6 +100,21 @@ CI-tested yet (no Docker daemon in CI). See ADR 0010 for the full
 reasoning, including why there is no auth/rate limiting before the
 Supabase-backed v0.7.0.
 
+## چت با نسیم — `POST /v1/chat` (v1.3.0)
+
+اولین اندپوینت POST سرویس: یک پیام فارسی (اختیاری: شهر + حداکثر ۴ پیام
+تاریخچه) می‌گیرد و با زمینه‌ی هوای **واقعی** همان شهر پاسخ می‌دهد.
+سهمیه‌ی **۱۰ پیام در روز** سمت سرور است (نیمه‌شب تهران)؛ پاسخ ۴29 فارسی با
+هدر `Retry-After` می‌آید و `X-Chat-Remaining` پیام‌های باقی‌مانده را می‌گوید.
+بدون کلید سرویس هوش مصنوعی، 503 فارسی؛ جزئیات کامل در
+[docs/chat.md](chat.md).
+
+```bash
+curl -X POST http://localhost:8000/v1/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "فردا کوه‌پیمایی خوبه؟", "city": "تهران"}'
+```
+
 ## کلاینت پایتونی رسمی (v1.2.0)
 
 `nasim-client` (بسته‌ی `packages/client`) کلاینتی بدون وابستگی برای همین
@@ -124,3 +139,17 @@ except NasimApiError as error:
 API را صدا می‌زنند و با یک تست سوکت واقعی (uvicorn روی localhost) مسیر
 حمل‌ونقل urllib را هم می‌پوشانند؛ اگر مسیری در API جابه‌جا شود، این تست‌ها
 قبل از هر فراخواننده‌ای قرمز می‌شوند.
+
+
+### چت از داخل کلاینت (v1.3.0)
+
+```python
+reply = nasim.chat("فردا کوه‌پیمایی خوبه؟", city="تهران")
+print(reply["reply_fa"], reply["remaining_today"])
+
+try:
+    nasim.chat("پیام یازدهمِ امروز")
+except NasimApiError as error:
+    print(error.status, error.code, error.message_fa, error.hint_fa)
+    # 429 chat_quota_exhausted سهمیه‌ی امروز شما تمام شد… — نیمه‌شب باز می‌شود
+```

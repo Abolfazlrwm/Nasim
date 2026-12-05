@@ -12,10 +12,12 @@ matched to the weather and mood. One core, several doors:
 3. a multi-user website (PWA) — Phase 2,
 4. later Windows/mobile wrappers around the PWA.
 
-> Status: **v1.7.0 — worker visibility: the dashboard now shows which
-> pid answered, how many workers are declared and alive, and warns —
-> in Persian — when declared workers multiply the in-process
-> «۱۰ پیام در روز» promise (`NASIM_WORKERS` + honest advisory)** — on top of v1.4.0's streaming chat (SSE
+> Status: **v1.8.0 — the audit release: a full-repo consistency sweep
+> caught a version the dashboard had been mis-reporting for months
+> (`nasim_api._version` stuck at 0.9.0), an incomplete service-worker
+> precache, an undocumented env var and a wrong test count — all
+> fixed and now locked by tests; plus `scripts/smoke_deploy.py`, the
+> post-deploy checklist as one command** — on top of v1.4.0's streaming chat (SSE
 > + quota peek + the dependency-free JS client), v1.3.0's free-tier LLM
 > chat, multi-city push digests (v1.2.0), web push without a NASIM-side
 > sender (v1.1.0), accounts & sync without an account server (v1.0.0),
@@ -136,7 +138,7 @@ print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
 | --- | --- | --- |
 | Lint + format | `uv run ruff check .` / `uv run ruff format --check .` | clean |
 | Types | `uv run mypy` (strict) | clean |
-| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_voice.mjs` · `node scripts/test_digest_ui.mjs` · `node scripts/test_client_js.mjs` · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | 495 pytest (core 310 · API 123 · MCP 46 · client 16) + 20 Deno (13 digest + 7 push) + 9 voice + 8 digest-UI + 8 client-js socket tests + 33 JS contract tests |
+| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_voice.mjs` · `node scripts/test_digest_ui.mjs` · `node scripts/test_client_js.mjs` · `python3 scripts/smoke_deploy.py <url> --admin-token …` (against a deployment) · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | 506 pytest (core 310 · API 134 · MCP 46 · client 16) + 20 Deno (13 digest + 7 push) + 64 node tests (13 sync · 20 push-decision · 6 push-sender · 9 voice · 8 digest-UI · 8 client-js) |
 | Dependency audit | `uv run pip-audit --skip-editable` | blocking in CI |
 
 Tests never call live services. Recorded fixtures plus `httpx.MockTransport`
@@ -181,7 +183,8 @@ CI runs on every push/PR (ruff, mypy, pytest with coverage, pip-audit).
 | v1.5.0 ✅ | Weekly digest email from the user's own Supabase project (`nasim-digest` + Resend, Persian weekday scheduling); `/internal/stats` + `/internal/dashboard` behind `NASIM_ADMIN_TOKEN` with masked identities; PWA voice input via the Web Speech API (fa-IR) |
 | v1.6.0 ✅ | `NASIM_SHARED_STATE_DB`: one SQLite file so uvicorn workers share the rate limit and the daily quota (BEGIN IMMEDIATE atomic spend, wall clock, single-host honesty); settings-card digest subscription UI (`digest.js` + sync.js REST glue, ≤4 cities, honest PGRST205/RLS error mapping) |
 | v1.7.0 ✅ | Worker visibility (ADR 0021): `process.pid` in `/internal/stats`, `NASIM_WORKERS` declared count + fail-fast validation, live-worker heartbeat in the shared file (60 s window, piggybacked into the hit transaction), honest Persian advisory when declared>1 while in-process; `docs/deploy-workers.md` with systemd/Docker examples |
-| v1.8.0+ | Feedback-driven only — nothing speculative on the map |
+| v1.8.0 ✅ | Audit release: fixed the stale `nasim_api._version` the dashboard mis-reported (consistency tests now pin pyproject ⇄ module ⇄ /about), completed the SW precache (`OFL.txt`, cache v6, completeness test), documented `NASIM_RATE_LIMIT_WINDOW_S`, corrected the node-test counts; `scripts/smoke_deploy.py` — the deploy checklist as one command (exit 0/1/2, advisory = warning), tested against a real uvicorn server |
+| v1.9.0+ | Feedback-driven only — nothing speculative on the map |
 
 ## License
 

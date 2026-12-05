@@ -1397,7 +1397,7 @@ wheels = [
 
 [[package]]
 name = "nasim"
-version = "1.7.0"
+version = "1.8.0"
 source = { virtual = "." }
 dependencies = [
     { name = "nasim-api" },
@@ -1438,7 +1438,7 @@ docs = [{ name = "mkdocs-material", specifier = ">=9.5" }]
 
 [[package]]
 name = "nasim-api"
-version = "0.14.0"
+version = "0.15.0"
 source = { editable = "packages/api" }
 dependencies = [
     { name = "fastapi" },

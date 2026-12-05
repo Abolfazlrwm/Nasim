@@ -27,7 +27,7 @@ JSON card at `/`).
 ## Production hardening (v0.7.0)
 
 - **Rate limiting**: per-client sliding window (default 120 req/min,
-  `NASIM_RATE_LIMIT_MAX`; `0` disables). 429 responses are Persian with
+  `NASIM_RATE_LIMIT_MAX` / `NASIM_RATE_LIMIT_WINDOW_S`; `0` disables). 429 responses are Persian with
   `retry_after_s` and a `Retry-After` header. Set
   `NASIM_TRUST_PROXY=true` behind a proxy that sets
   `X-Forwarded-For`. `/healthz`, docs and static assets are exempt.

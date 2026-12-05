@@ -84,9 +84,13 @@ export function localHour(date, timeZone) {
   }
 }
 
-/** A subscription is due when the user's local hour equals notify_hour. */
+/** A subscription is due when the user's local hour equals notify_hour.
+ * A row without an explicit timezone is NEVER due — the schema ships
+ * 'Asia/Tehran' as NOT NULL default, and silently falling back to the
+ * sender's own clock would make due-ness depend on the machine. */
 export function isDue(subscription, date) {
   if (!subscription || !Number.isInteger(subscription.notify_hour)) return false;
+  if (typeof subscription.timezone !== "string" || !subscription.timezone) return false;
   const hour = localHour(date, subscription.timezone);
   return hour !== null && hour === subscription.notify_hour;
 }
@@ -99,29 +103,16 @@ function toFa(value) {
 
 const GROUPS = new Set(["none", "child", "elderly", "respiratory"]);
 
-/**
- * Build the notification payload.
- *
- * data  — normalized by the Edge Function from Open-Meteo:
- *         {cityLabel, temp, wind, wmoCode, usAqi}
- * prefs — the synced prefs: {group, alertThresholds:{heat_c, wind_kmh,
- *         aqi_min}|null} (uv_min is app-side, not push-relevant)
- * opts  — {test: boolean}
- *
- * Advisory rules mirror the alert engine's caution/danger tiers:
- * core defaults (heat 40 °C, wind 50 km/h, USG 101 for sensitive) apply
- * when the user has no custom threshold; a custom threshold replaces
- * the default for its tier. AQI wording escalates by category, capped
- * at two advisory lines so the notification stays readable.
- */
-export function buildBrief(data, prefs, opts) {
+function infoLine(data) {
   const category = aqiCategory(data.usAqi);
   if (!category) throw new Error("usAqi missing");
-  const lines = [
-    `${data.cityLabel}: ${wmoLabelFa(data.wmoCode)}، دمای ${toFa(Math.round(data.temp))}°، `
-      + `شاخص هوا ${toFa(Math.round(data.usAqi))} (${AQI_LABELS_FA[category]})`,
-  ];
+  return `${data.cityLabel}: ${wmoLabelFa(data.wmoCode)}، دمای ${toFa(Math.round(data.temp))}°، `
+    + `شاخص هوا ${toFa(Math.round(data.usAqi))} (${AQI_LABELS_FA[category]})`;
+}
 
+function advisoryLines(data, prefs) {
+  const lines = [];
+  const category = aqiCategory(data.usAqi);
   const group = GROUPS.has(prefs?.group) ? prefs.group : "none";
   if (category === "hazardous" || category === "very_unhealthy") {
     lines.push("هوا ناسالم است؛ تا حد امکان بیرون نروید.");
@@ -146,10 +137,57 @@ export function buildBrief(data, prefs, opts) {
   if ((windLimit ?? 50) <= data.wind) {
     lines.push("باد شدید؛ اشیای سبک را جمع کنید و احتیاط رانندگی کنید.");
   }
+  return lines;
+}
 
+/**
+ * Build the notification payload for ONE city.
+ *
+ * data  — normalized by the Edge Function from Open-Meteo:
+ *         {cityLabel, temp, wind, wmoCode, usAqi}
+ * prefs — the synced prefs: {group, alertThresholds:{heat_c, wind_kmh,
+ *         aqi_min}|null} (uv_min is app-side, not push-relevant)
+ * opts  — {test: boolean}
+ *
+ * Advisory rules mirror the alert engine's caution/danger tiers:
+ * core defaults (heat 40 °C, wind 50 km/h, USG 101 for sensitive) apply
+ * when the user has no custom threshold; a custom threshold replaces
+ * the default for its tier. AQI wording escalates by category, capped
+ * at two advisory lines so the notification stays readable.
+ */
+export function buildBrief(data, prefs, opts) {
   return {
     title: (opts?.test ? "نسیم (تست) — " : "نسیم — ") + data.cityLabel,
-    body: lines.slice(0, 3).join("\n"),
+    body: [infoLine(data), ...advisoryLines(data, prefs)].slice(0, 3).join("\n"),
+    tag: "nasim-brief",
+    lang: "fa",
+    dir: "rtl",
+  };
+}
+
+/**
+ * Build ONE notification for several cities (v1.2.0): one information
+ * line per city, worst AQI first (ties keep input order), then the
+ * advisories of the WORST city — the device gets a single digest, not
+ * a notification storm. Cities beyond three are dropped; an empty list
+ * throws. One city delegates exactly to buildBrief.
+ */
+export function buildMultiBrief(datas, prefs, opts) {
+  if (!Array.isArray(datas) || datas.length === 0) {
+    throw new Error("no cities to brief");
+  }
+  const sorted = [...datas].sort((a, b) => b.usAqi - a.usAqi);
+  if (sorted.length === 1) return buildBrief(sorted[0], prefs, opts);
+
+  const worst = sorted[0];
+  const count = toFa(Math.min(sorted.length, 3));
+  const body = [
+    ...sorted.slice(0, 3).map(infoLine),
+    ...advisoryLines(worst, prefs).slice(0, 2),
+  ];
+  return {
+    title: (opts?.test ? "نسیم (تست) — بریف " : "نسیم — بریف ") + count + " شهر",
+    body: body.join("\n"),
     tag: "nasim-brief",
     lang: "fa",
     dir: "rtl",

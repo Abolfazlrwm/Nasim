@@ -82,8 +82,11 @@ model: [Accounts & cloud sync](supabase-setup.md) and
 
 The «اعلان فوری (push)» card registers the device's browser push
 subscription (endpoint, p256dh/auth keys) into the user's own
-Supabase project — along with the brief city (coordinates from
-`/v1/cities`), the morning hour and `Asia/Tehran`. The **sender** is
+Supabase project — as up to **three rows** since v1.2.0 (one per brief
+city: the first favorites, coordinates from `/v1/cities`), plus the
+morning hour and `Asia/Tehran`. The Edge Function groups rows by
+endpoint and sends one digest, worst AQI first; changing favorites
+rewrites the device's rows on the next sync flush. The **sender** is
 that project's Edge Function (`supabase/functions/nasim-push/`):
 hourly pg_cron sweep → Open-Meteo fetch → Persian brief from the
 shared `decision.mjs` → RFC 8291/8292 send via the dependency-free

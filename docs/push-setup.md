@@ -74,9 +74,21 @@ Prerequisite: [Accounts & cloud sync](supabase-setup.md) is set up
    and opening the function URL with `{"test": true}` from devtools.
    A test brief («نسیم (تست) — شهر») should appear within seconds.
 
+## Multi-city digests (v1.2.0)
+
+Each device stores up to **three** subscription rows — one per brief
+city: the first three favorites, or the current city when there are no
+favorites. The table's primary key is `(endpoint, city_id)` (a
+v1.1.0 → v1.2.0 upgrade lives at the bottom of
+`supabase/push-migration.sql`; then re-subscribe once in the PWA). The
+function groups rows by endpoint and sends **one** notification:
+worst-AQI city first, one line per city, advisories from the worst
+city. Changing favorites rewrites the device's rows on the next
+cloud-sync flush.
+
 ## What the brief says
 
-Built by `decision.mjs`, one information line + at most two
+Built by `decision.mjs`, one information line per city + at most two
 advisories: sky condition (WMO label), temperature, US AQI value with
 its category in Persian, then — as needed — an AQI advisory that
 escalates with the category and your sensitive group, a heat line

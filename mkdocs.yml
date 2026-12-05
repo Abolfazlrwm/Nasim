@@ -72,3 +72,4 @@ nav:
       - Real web push: push-setup.md
       - ADR 0014 — Accounts without a server: decisions/0014-accounts.md
       - ADR 0015 — Push in the user's own project: decisions/0015-push-edge-function.md
+      - ADR 0016 — Multi-city digest subscriptions: decisions/0016-multi-city-digest.md

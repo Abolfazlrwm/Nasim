@@ -53,7 +53,7 @@ but nobody reading the dashboard can see the multiplication.
 
 ## Consequences
 
-- Test totals: 486 pytest (core 310 · api 430 · MCP · client 16) +
+- Test totals: 486 pytest (core 310 · api 114 · MCP 46 · client 16) +
   20 Deno + 9 voice + 8 digest-UI + 8 client-js + 33 JS contract tests.
 - The operator dashboard keeps working on the SQLite store unchanged
   (`snapshot()` reads the same window/quota tables).

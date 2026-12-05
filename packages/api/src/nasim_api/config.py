@@ -86,6 +86,15 @@ class Settings(BaseSettings):
         default=None,
         description="SQLite path for cross-worker counters; unset = in-process",
     )
+    # Declared uvicorn worker count (v1.7.0): the dashboard cannot count
+    # processes it cannot see — the operator declares, the dashboard
+    # warns when declared>1 while counters are still in-process.
+    workers: int = Field(
+        default=1,
+        ge=1,
+        le=256,
+        description="Declared uvicorn worker count (dashboard visibility)",
+    )
 
     # Operator dashboard (v1.5.0): GET /internal/stats + /internal/dashboard.
     # Unset ⇒ the endpoints answer 404 honestly; the token is compared with

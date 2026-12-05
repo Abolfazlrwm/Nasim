@@ -100,6 +100,15 @@ CI-tested yet (no Docker daemon in CI). See ADR 0010 for the full
 reasoning, including why there is no auth/rate limiting before the
 Supabase-backed v0.7.0.
 
+## نمایان‌سازی workerها (v1.7.0)
+
+`/internal/stats` حالا `process` را می‌دهد: `pid` پاسخ‌دهنده،
+`shared_state`، `workers_declared` (`NASIM_WORKERS`) و
+`workers_live` (heartbeat ۶۰ ثانیه‌ای — فقط وقتی شمارنده‌ها مشترک‌اند؛
+در حالت درون‌فرآیندی صادقانه `null`). با `NASIM_WORKERS > 1` و
+شمارنده‌ی درون‌فرآیندی، پاسخ `advisory_fa` دارد: ضربِ سهمیه صریح
+گفته می‌شود، نه حدس. راهنمای کامل: `docs/deploy-workers.md`.
+
 ## شمارنده‌های مشترک — `NASIM_SHARED_STATE_DB` (v1.6.0)
 
 پیش‌فرض همان شمارنده‌های درون‌فرآیندی است؛ اما با `uvicorn --workers N`

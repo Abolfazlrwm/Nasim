@@ -12,10 +12,10 @@
 3. وب‌سایت چندکاربره (PWA) — فاز ۲،
 4. بعداً اپ ویندوز و موبایل به‌صورت پوسته‌ی همان PWA.
 
-> وضعیت: **v1.9.0 — «همه‌جا» بخش ۱: نسیم حالا داخل چت هم پاسخ می‌دهد.
-> بسته‌ی `nasim-tgbot` فرمان‌های `/weather`، `/brief` و `/cities` را به
-> هر پیام‌رسان تلگرام‌سازگار می‌آورد + مینی‌اپ تلگرام با تأیید رسمی
-> HMAC روی initData — یک موتور داده، یک قالب‌بندی فارسی، چند سطح** — روی چت جریانی
+> وضعیت: **v1.10.0 — «همه‌جا» بخش ۲: اکستنشن مرورگر (Manifest V3؛
+> پیش‌فرض wttr.in، یا استقرار خودتان — تنها مجوز host همین‌هاست)، و
+> PWA شخصی‌تر شد: تم سیستم/تیره/روشن + واحد نمایش °C/°F (فقط نمایش؛
+> API همیشه سلسیوس می‌گوید)** — روی چت جریانی
 > v1.4.0 (SSE + پیک سهمیه + کلاینت JS)، چت رایگان v1.3.0، بریف چندشهری
 > (v1.2.0)، push بدون فرستنده‌ی سمت نسیم (v1.1.0)، حساب و همگام‌سازی بدون
 > سرورِ حساب (v1.0.0)، سرویس سخت‌سازی‌شده‌ی FastAPI (۱۷ اندپوینت GET + دو
@@ -131,7 +131,7 @@ print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
 | --- | --- | --- |
 | لینت و قالب | `uv run ruff check .` / `uv run ruff format --check .` | بدون خطا |
 | تایپ‌ها | `uv run mypy` (strict) | بدون خطا |
-| تست‌ها | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov=nasim_tgbot --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_voice.mjs` · `node scripts/test_digest_ui.mjs` · `node scripts/test_client_js.mjs` · `python3 scripts/smoke_deploy.py <نشانی> --admin-token …` (روی استقرار واقعی) · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | ۵۲۹ pytest (هسته ۳۱۰ · API ۱۳۴ · MCP ۴۶ · کلاینت ۱۶ · بات ۲۳) + ۲۰ دنو (۱۳ دیجست + ۷ push) + ۶۴ تست نود (۱۳ sync · ۲۰ push-decision · ۶ push-sender · ۹ صدا · ۸ digest-UI · ۸ client-js) |
+| تست‌ها | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov=nasim_tgbot --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_voice.mjs` · `node scripts/test_digest_ui.mjs` · `node scripts/test_client_js.mjs` · `node scripts/test_prefs_js.mjs` · `node scripts/test_extension.mjs` · `python3 scripts/smoke_deploy.py <نشانی> --admin-token …` (روی استقرار واقعی) · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | ۵۲۹ pytest (هسته ۳۱۰ · API ۱۳۴ · MCP ۴۶ · کلاینت ۱۶ · بات ۲۳) + ۲۰ دنو (۱۳ دیجست + ۷ push) + ۸۲ تست نود (۱۳ sync · ۲۰ push-decision · ۶ push-sender · ۹ صدا · ۸ digest-UI · ۸ client-js · ۷ prefs · ۱۱ اکستنشن) |
 | ممیزی وابستگی‌ها | `uv run pip-audit --skip-editable` | مسدودکننده در CI |
 
 تست‌ها هرگز به سرویس زنده وصل نمی‌شوند؛ همه با فیکسچرهای ضبط‌شده و
@@ -179,7 +179,8 @@ CI روی هر push/PR اجرا می‌شود (ruff، mypy، pytest با پوش�
 | v1.7.0 ✅ | نمایان‌سازی workerها (ADR 0021): `process.pid` در `/internal/stats`، تعداد اعلامی `NASIM_WORKERS` با اعتبارسنجی fail-fast، heartbeat در فایل مشترک (پنجره‌ی ۶۰ ثانیه، سواری در تراکنش ضربه)، advisory فارسی صادقانه وقتی اعلامی‌>۱ و شمارنده درون‌فرآیندی است؛ `docs/deploy-workers.md` با مثال systemd و Docker |
 | v1.8.0 ✅ | نسخه‌ی بازرسی: اصلاح `nasim_api._version` پشت‌مانده که داشبورد اشتباه می‌گفت (تست‌های یکپارگی pyproject ⇄ ماژول ⇄ /about)، تکمیل precache سرویس‌ورکر (`OFL.txt`، کش v6، تست کامل‌بودن)، مستندسازی `NASIM_RATE_LIMIT_WINDOW_S`، اصلاح تعداد تست‌های نود؛ `scripts/smoke_deploy.py` — چک‌لیست استقرار در یک دستور (خروج ۰/۱/۲، advisory هشدار است)، تست‌شده با سرور uvicorn واقعی |
 | v1.9.0 ✅ | «همه‌جا» بخش ۱: `nasim-tgbot` — بات پیام‌رسان (`/weather`، `/brief`، `/cities`، `/about`) روی هر Bot API تلگرام‌سازگار (`NASIM_TG_BOT_API_BASE`؛ endpoint ساختگی نداریم)، وب‌هوک دوقفلی (رمز مسیر + هدر، مقایسه‌ی زمان‌ثابت)، مینی‌اپ تلگرام در `/bot/miniapp` با تأیید رسمی HMAC initData (تازگی ۲۴ ساعت)، CLI اپراتور `set-webhook`؛ بدون پیکربندی = ۴۰۴ ساختارمند. هویتِ بدون تأیید هرگز اعتماد نمی‌شود |
-| v1.10.0 | «همه‌جا» بخش ۲ — اکستنشن مرورگر + شخصی‌سازی کاربر در PWA (واحد، ساعت، تم) |
+| v1.10.0 ✅ | «همه‌جا» بخش ۲: `extension/` پاپ‌آپ MV3 (پیش‌فرض wttr.in، یا نشانی استقرار خودتان با `optional_host_permissions` — تنها مجوز host؛ شهر/واحد در chrome.storage.sync؛ برچسب‌های WMO کپی صادقانه از جدول هسته) + کارت «نمایش و واحدها» در PWA (تم سیستم/تیره/روشن با پیروی از دستگاه، واحد نمایش °C/°F شامل اختلاف مقایسه؛ آستانه‌ها عمداً با °C) + `prefs.js` خالص و تست‌شده با نود؛ انتخاب «ساعت ۱۲/۲۴» عمداً ساخته نشد — سطح واقعی ندارد |
+| v1.11.0 به بعد | فقط بر اساس بازخورد واقعی — چیز نظری روی نقشه نیست |
 
 ## مجوز
 

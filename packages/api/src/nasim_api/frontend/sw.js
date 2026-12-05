@@ -5,13 +5,14 @@
 
 "use strict";
 
-const SHELL = "nasim-shell-v6";
-const DATA = "nasim-data-v6";
+const SHELL = "nasim-shell-v7";
+const DATA = "nasim-data-v7";
 
 const SHELL_ASSETS = [
   "/",
   "/manifest.webmanifest",
   "/assets/css/app.css",
+  "/assets/js/prefs.js",
   "/assets/js/sync.js",
   "/assets/js/voice.js",
   "/assets/js/digest.js",

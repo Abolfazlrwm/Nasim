@@ -46,7 +46,8 @@ function debounce(fn, ms) {
 const STORE_KEY = "nasim.prefs.v1";
 
 const defaults = {
-  theme: window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+  theme: "system", // system | dark | light (v1.10.0 — resolves per OS)
+  unit: "c", // c | f (v1.10.0 — display only; the API always speaks °C)
   group: "none",
   favorites: [],
   lastCity: null,
@@ -133,15 +134,25 @@ async function pullCloudPrefs() {
 }
 
 function applyTheme() {
-  document.documentElement.dataset.theme = prefs.theme;
-  $("#theme-toggle").textContent = prefs.theme === "dark" ? "☀️" : "🌙";
+  const resolved = NasimPrefs.resolveTheme(prefs.theme, window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = resolved;
+  $("#theme-toggle").textContent = resolved === "dark" ? "☀️" : "🌙";
 }
 
 $("#theme-toggle").addEventListener("click", () => {
-  prefs.theme = prefs.theme === "dark" ? "light" : "dark";
+  prefs.theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   savePrefs();
   applyTheme();
 });
+
+// system theme follows the OS while the user has not pinned one
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  if (prefs.theme === "system") applyTheme();
+});
+
+function fmtTemp(celsius) {
+  return `${faNumber(NasimPrefs.formatTemp(celsius, prefs.unit))}°`;
+}
 
 /* ---------- API access ---------- */
 
@@ -359,10 +370,10 @@ async function renderCityCards(name, province) {
 
   const weatherCard = el("div", { class: "card hero" },
     el("h2", {}, name),
-    el("div", { class: "temp" }, `${faNumber(Math.round(current.temperature_c))}°`),
+    el("div", { class: "temp" }, fmtTemp(current.temperature_c)),
     el("div", { class: "cond" }, `${condIcon(current.condition)} ${current.condition.label_fa}`),
     el("div", { class: "meta" },
-      `احساس‌شده ${faNumber(Math.round(current.apparent_temperature_c))}° · باد ${faNumber(current.wind_kmh)} km/h ·
+      `احساس‌شده ${fmtTemp(current.apparent_temperature_c)} · باد ${faNumber(current.wind_kmh)} km/h ·
        رطوبت ${faNumber(Math.round(current.humidity_pct))}٪ · ابر ${faNumber(Math.round(current.cloud_cover_pct))}٪`),
   );
 
@@ -438,7 +449,7 @@ function forecastCard(daily) {
         el("div", { class: "forecast-day" },
           el("div", { class: "fw" }, faWeekday(day.date)),
           el("div", { class: "fi" }, condIcon(day.condition)),
-          el("div", { class: "ft" }, `${faNumber(Math.round(day.temperature_max_c))}° / ${faNumber(Math.round(day.temperature_min_c))}°`),
+          el("div", { class: "ft" }, `${fmtTemp(day.temperature_max_c)} / ${fmtTemp(day.temperature_min_c)}`),
           day.precipitation_sum_mm > 0.4
             ? el("div", { class: "fp" }, `💧 ${faNumber(day.precipitation_sum_mm)}mm`)
             : el("div", { class: "fp muted" }, "—"),
@@ -721,7 +732,10 @@ async function viewCompare() {
           el("div", { class: "table-wrap" },
             el("table", {},
               el("tbody", {},
-                row("اختلاف دما (°C)", faNumber(result.temperature_delta_c)),
+                row(
+                  `اختلاف دما (${NasimPrefs.unitLabel(prefs.unit)})`,
+                  faNumber(NasimPrefs.formatDelta(result.temperature_delta_c, prefs.unit)),
+                ),
                 row("اختلاف شاخص AQI", faNumber(result.aqi_delta)),
               ),
             ),
@@ -784,6 +798,7 @@ function viewSettings() {
     ));
   }
   view.replaceChildren(
+    displayCard(),
     el("div", { class: "card" },
       el("h2", {}, "گروه حساس (برای توصیه‌ی کیفیت هوا)"),
       radios,
@@ -805,6 +820,44 @@ function viewSettings() {
       el("p", { class: "muted" }, card["توضیح"]),
     );
   }).catch(() => {});
+}
+
+const THEME_CHOICES = [
+  ["system", "سیستم"],
+  ["dark", "تیره"],
+  ["light", "روشن"],
+];
+
+function displayCard() {
+  const card = el("div", { class: "card" }, el("h2", {}, "نمایش و واحدها"));
+
+  const themeButtons = el("div", { class: "row", role: "radiogroup", "aria-label": "تم" });
+  for (const [value, label] of THEME_CHOICES) {
+    const button = el("button", {
+      type: "button",
+      class: prefs.theme === value ? "secondary active" : "secondary",
+      onclick: () => { prefs.theme = value; savePrefs(); applyTheme(); viewSettings(); },
+    }, label);
+    themeButtons.append(button);
+  }
+
+  const unitButtons = el("div", { class: "row", role: "radiogroup", "aria-label": "واحد دما" });
+  for (const [value, label] of [["c", "سلسیوس (°C)"], ["f", "فارنهایت (°F)"]]) {
+    const button = el("button", {
+      type: "button",
+      class: prefs.unit === value ? "secondary active" : "secondary",
+      onclick: () => { prefs.unit = value; savePrefs(); viewSettings(); },
+    }, label);
+    unitButtons.append(button);
+  }
+
+  card.append(
+    el("p", { class: "hint" }, "تم: سیستم یعنی همان حالت دستگاه؛ دکمه‌ی 🌙 بالای صفحه هم می‌چرخاند."),
+    themeButtons,
+    el("p", { class: "hint" }, "واحد فقط نمایش است — API همیشه سلسیوس می‌گوید و آستانه‌های هشدار با °C می‌مانند."),
+    unitButtons,
+  );
+  return card;
 }
 
 const THRESHOLD_FIELDS = [

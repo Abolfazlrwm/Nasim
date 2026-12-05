@@ -12,13 +12,13 @@
 3. وب‌سایت چندکاربره (PWA) — فاز ۲،
 4. بعداً اپ ویندوز و موبایل به‌صورت پوسته‌ی همان PWA.
 
-> وضعیت: **v1.4.0 — «چت با نسیم» حالا جریانی است: پاسخ روی SSE
-> (meta → delta… → error? → done)، اندپوینت پیکِ سهمیه، و کلاینت JS بدون
-> وابستگی (`packages/client-js`) با تست قرارداد روی سوکت واقعی** — روی چت
-> رایگان v1.3.0 با سهمیه‌ی ۱۰ پیام/روز، بریف چندشهری (v1.2.0)، push واقعی
-> بدون فرستنده‌ی سمت نسیم (v1.1.0)، حساب و همگام‌سازی بدون سرورِ حساب
-> (v1.0.0)، سرویس سخت‌سازی‌شده‌ی FastAPI (۱۷ اندپوینت GET + دو POST چت، MCP
-> با ۱۸ ابزار)، سایت مستندات و اتوماسیون ریلیز.
+> وضعیت: **v1.5.0 — دیجست هفتگی ایمیلی فارسی از پروژه‌ی Supabase خودِ کاربر
+> (کلید Resend خودش، نسیم بی‌نقش)، داشبورد اپراتور در `/internal/*` با
+> شناسه‌های ماسک‌شده، و ورودی صوتی بومی مرورگر برای چت** — روی چت جریانی
+> v1.4.0 (SSE + پیک سهمیه + کلاینت JS)، چت رایگان v1.3.0، بریف چندشهری
+> (v1.2.0)، push بدون فرستنده‌ی سمت نسیم (v1.1.0)، حساب و همگام‌سازی بدون
+> سرورِ حساب (v1.0.0)، سرویس سخت‌سازی‌شده‌ی FastAPI (۱۷ اندپوینت GET + دو
+> POST چت، MCP با ۱۸ ابزار)، سایت مستندات و اتوماسیون ریلیز.
 > نقشه‌ی راه: [CHANGELOG.md](CHANGELOG.md). مجوز: **MIT (کاملاً اوپن‌سورس)**
 > — [LICENSE](LICENSE) را ببینید.
 
@@ -130,7 +130,7 @@ print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
 | --- | --- | --- |
 | لینت و قالب | `uv run ruff check .` / `uv run ruff format --check .` | بدون خطا |
 | تایپ‌ها | `uv run mypy` (strict) | بدون خطا |
-| تست‌ها | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_client_js.mjs` · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | ۴۵۵ pytest (هسته ۳۰۱ · API ۴۰۸ · MCP · کلاینت ۱۶) + ۸ تست سوکت client-js + ۷ چسب دنو + ۳۳ قرارداد JS |
+| تست‌ها | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_voice.mjs` · `node scripts/test_client_js.mjs` · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | ۴۷۰ pytest (هسته ۳۰۳ · API ۴۲۱ · MCP · کلاینت ۱۶) + ۲۰ دنو (۱۳ دیجست + ۷ push) + ۹ صدا + ۸ سوکت client-js + ۳۳ قرارداد JS |
 | ممیزی وابستگی‌ها | `uv run pip-audit --skip-editable` | مسدودکننده در CI |
 
 تست‌ها هرگز به سرویس زنده وصل نمی‌شوند؛ همه با فیکسچرهای ضبط‌شده و
@@ -173,7 +173,8 @@ CI روی هر push/PR اجرا می‌شود (ruff، mypy، pytest با پوش�
 | v1.2.0 ✅ | اشتراک بریف چندشهری (یک ردیف به‌ازای هر دستگاه+شهر)؛ اجرای چسب push زیر `deno test`؛ `nasim-client` 0.1.0 (بدون وابستگی، تست قرارداد) |
 | v1.3.0 ✅ | چت با نسیم: فراهم‌کننده‌های رایگان LLM، سهمیه‌ی ۱۰ پیام/روز سمت سرور، زمینه‌ی هوای واقعی، بدون ذخیره؛ `chat_with_nasim` (MCP) + `client.chat()` + نمای PWA |
 | v1.4.0 ✅ | چت جریانی روی SSE با رویداد صادقانه‌ی `error`؛ پیکِ سهمیه با `GET /v1/chat/quota`؛ `packages/client-js` (بدون وابستگی، تست در CI)؛ رندر دلتا در PWA با fallback |
-| v1.5.0 به بعد | دیجست هفتگی ایمیلی؛ داشبورد rate-limit؛ ورودی صوتی |
+| v1.5.0 ✅ | دیجست هفتگی ایمیلی از پروژه‌ی خود کاربر (`nasim-digest` + Resend، روزهای هفته‌ی فارسی)؛ `/internal/stats` + `/internal/dashboard` با `NASIM_ADMIN_TOKEN` و شناسه‌های ماسک‌شده؛ ورودی صوتی PWA با Web Speech API (fa-IR) |
+| v1.6.0 به بعد | شمارنده‌ی مشترک چندنمونه‌ای (فقط اگر استقرار بخواهد)؛ رابط اشتراک دیجست در PWA |
 
 ## مجوز
 

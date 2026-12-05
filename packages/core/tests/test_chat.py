@@ -393,3 +393,34 @@ class TestReplyStream:
 
         provider = OpenRouterChatProvider("test-key", client=_fake_client(handler))
         assert list(provider.complete_stream("s", [ChatTurn("user", "x")])) == ["صاف", " است"]
+
+
+# ---- quota snapshot (v1.5.0, operator dashboard) ----
+
+
+class TestQuotaSnapshot:
+    def test_snapshot_shape_and_read_only(self) -> None:
+        quota = DailyQuota(per_identity=10, global_budget=200, clock=tehran_clock(2026, 12, 4))
+        quota.try_spend("ip-a")
+        quota.try_spend("ip-a")
+        quota.try_spend("ip-b")
+        view = quota.snapshot()
+        assert view["day_fa"] == "1405/09/13"
+        assert view["global_spent"] == 3
+        assert view["global_budget"] == 200
+        assert view["spent_by_identity"] == {"ip-a": 2, "ip-b": 1}
+        # mutating the copy changes nothing inside
+        view["spent_by_identity"]["ip-a"] = 999
+        assert quota.snapshot()["spent_by_identity"]["ip-a"] == 2
+
+    def test_snapshot_reflects_day_roll(self) -> None:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        moment = {"now": datetime(2026, 12, 4, 12, tzinfo=ZoneInfo("Asia/Tehran"))}
+        quota = DailyQuota(clock=lambda: moment["now"])
+        quota.try_spend("ip-a")
+        moment["now"] = datetime(2026, 12, 5, 12, tzinfo=ZoneInfo("Asia/Tehran"))
+        view = quota.snapshot()
+        assert view["day_fa"] == "1405/09/14"
+        assert view["global_spent"] == 0 and view["spent_by_identity"] == {}

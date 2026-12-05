@@ -11,6 +11,7 @@ from nasim_api.routes import (
     chat,
     cities,
     decisions,
+    internal,
     meta,
     poetry,
     weather,
@@ -25,5 +26,6 @@ _ALL_MODULES = (cities, weather, air_quality, alerts, decisions, brief, poetry, 
 def register_routes(app: FastAPI, card_at_root: bool) -> None:
     """Include every router; ``card_at_root`` applies to the meta router."""
     meta.register_meta(app, card_at_root=card_at_root)
+    app.include_router(internal.router)
     for module in _ALL_MODULES:
         app.include_router(module.router)

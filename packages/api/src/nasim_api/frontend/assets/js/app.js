@@ -1262,7 +1262,48 @@ function viewChat() {
     "aria-label": "پیام به نسیم",
   });
   const send = el("button", { type: "button", class: "secondary" }, "بفرست");
-  const form = el("div", { class: "chat-input" }, input, send);
+  const mic = el("button", {
+    type: "button",
+    class: "secondary",
+    "aria-label": "ورودی صوتی",
+    title: "ورودی صوتی (فارسی)",
+  }, "🎙");
+  const voice = NasimVoice.createVoiceInput();
+  if (!voice.supported) {
+    // honest fallback: this browser has no SpeechRecognition — no fake mic
+    mic.remove();
+  }
+  const form = el("div", { class: "chat-input" }, input, mic, send);
+
+  mic.addEventListener("click", () => {
+    if (mic.dataset.listening) {
+      voice.stop();
+      return;
+    }
+    mic.dataset.listening = "1";
+    mic.textContent = "■";
+    mic.title = "پایان ضبط";
+    input.placeholder = "گوش می‌دهم… صحبت کنید";
+    voice.start({
+      onPartial: (text) => {
+        input.value = text;
+      },
+      onFinal: (text) => {
+        input.value = text;
+        input.placeholder = "متن آماده است؛ ویرایش کنید و بفرستید";
+      },
+      onEnd: () => {
+        delete mic.dataset.listening;
+        mic.textContent = "🎙";
+        mic.title = "ورودی صوتی (فارسی)";
+      },
+      onError: () => {
+        delete mic.dataset.listening;
+        mic.textContent = "🎙";
+        input.placeholder = "گفتار شنیده نشد — بنویسید یا دوباره امتحان کنید";
+      },
+    });
+  });
 
   const bubble = (role, text) =>
     el("div", { class: role === "user" ? "chat-bubble user" : "chat-bubble nasim" }, text);

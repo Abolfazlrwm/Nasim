@@ -79,6 +79,14 @@ class Settings(BaseSettings):
         default=200, ge=1, description="Global messages per day (free-tier guard)"
     )
 
+    # Operator dashboard (v1.5.0): GET /internal/stats + /internal/dashboard.
+    # Unset ⇒ the endpoints answer 404 honestly; the token is compared with
+    # secrets.compare_digest at the route layer.
+    admin_token: str | None = Field(
+        default=None,
+        description="X-Admin-Token value for /internal/*; unset disables them",
+    )
+
     def resolved_frontend_dir(self) -> Path | None:
         """The effective PWA directory, or ``None`` in headless mode."""
         if not self.frontend_dir or not self.frontend_dir.strip():

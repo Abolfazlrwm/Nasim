@@ -12,12 +12,12 @@ matched to the weather and mood. One core, several doors:
 3. a multi-user website (PWA) — Phase 2,
 4. later Windows/mobile wrappers around the PWA.
 
-> Status: **v1.4.0 — streaming «چت با نسیم»: the chat assistant now
-> answers over SSE (meta → delta… → error? → done), exposes a quota
-> peek endpoint, and ships a dependency-free JS client
-> (`packages/client-js`) contract-tested against a real socket** — on
-> top of the v1.3.0 free-tier LLM chat with a 10/day server quota,
-> multi-city push digests (v1.2.0), web push without a NASIM-side
+> Status: **v1.5.0 — a weekly Persian digest email from the user's own
+> Supabase project (Resend key theirs, NASIM uninvolved), an operator
+> dashboard at `/internal/*` with masked identities, and browser-native
+> voice input for the chat** — on top of v1.4.0's streaming chat (SSE
+> + quota peek + the dependency-free JS client), v1.3.0's free-tier LLM
+> chat, multi-city push digests (v1.2.0), web push without a NASIM-side
 > sender (v1.1.0), accounts & sync without an account server (v1.0.0),
 > the hardened FastAPI service (17 GET endpoints + two chat POSTs, MCP
 > 18 tools), docs site and release automation. Roadmap:
@@ -136,7 +136,7 @@ print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
 | --- | --- | --- |
 | Lint + format | `uv run ruff check .` / `uv run ruff format --check .` | clean |
 | Types | `uv run mypy` (strict) | clean |
-| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_client_js.mjs` · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | 455 pytest (core 301 · API 408 · MCP · client 16) + 8 client-js socket tests + 7 Deno glue + 33 JS contract tests |
+| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_voice.mjs` · `node scripts/test_client_js.mjs` · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | 470 pytest (core 303 · API 421 · MCP · client 16) + 20 Deno (13 digest + 7 push) + 9 voice + 8 client-js socket tests + 33 JS contract tests |
 | Dependency audit | `uv run pip-audit --skip-editable` | blocking in CI |
 
 Tests never call live services. Recorded fixtures plus `httpx.MockTransport`
@@ -178,7 +178,8 @@ CI runs on every push/PR (ruff, mypy, pytest with coverage, pip-audit).
 | v1.2.0 ✅ | Multi-city digest subscriptions (one row per device+city); push glue executed under `deno test`; `nasim-client` 0.1.0 (dependency-free, contract-tested) |
 | v1.3.0 ✅ | Chat with NASIM: free-tier LLM providers, 10 msgs/day server quota, real weather context, no storage; `chat_with_nasim` (MCP) + `client.chat()` + PWA view |
 | v1.4.0 ✅ | Streaming chat over SSE with an honest `error` event; `GET /v1/chat/quota` peek; `packages/client-js` (dependency-free, socket-tested in CI); PWA delta rendering with plain-POST fallback |
-| v1.5.0+ | Weekly digest email; rate-limit dashboard; voice input |
+| v1.5.0 ✅ | Weekly digest email from the user's own Supabase project (`nasim-digest` + Resend, Persian weekday scheduling); `/internal/stats` + `/internal/dashboard` behind `NASIM_ADMIN_TOKEN` with masked identities; PWA voice input via the Web Speech API (fa-IR) |
+| v1.6.0+ | Shared multi-replica counters (only if a deployment needs them); digest subscriptions UI in the PWA |
 
 ## License
 

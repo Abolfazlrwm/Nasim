@@ -100,6 +100,15 @@ CI-tested yet (no Docker daemon in CI). See ADR 0010 for the full
 reasoning, including why there is no auth/rate limiting before the
 Supabase-backed v0.7.0.
 
+## داشبورد اپراتور — `/internal/*` (v1.5.0)
+
+`GET /internal/stats` همان شمارنده‌های حافظه (rate limiter و سهمیه‌ی چت)
+را فقط‌خواندنی نشان می‌دهد؛ `GET /internal/dashboard` یک صفحه‌ی RTL کوچک
+برای دیدن همان‌هاست. گیت: هدر `X-Admin-Token` با مقدار `NASIM_ADMIN_TOKEN`
+(تنظیم‌نشده ⇒ 404 صادقانه؛ اشتباه ⇒ 401). شناسه‌ها ماسک‌اند
+(IPv4: دو اکتت اول) و هیچ چیز ذخیره نمی‌شود — سرور فقط چیزی را نشان
+می‌دهد که از قبل در حافظه‌اش بوده.
+
 ## چت جریانی — `POST /v1/chat/stream` (v1.4.0)
 
 همان درخواستِ `/v1/chat` با پاسخ **Server-Sent Events**: اول

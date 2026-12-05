@@ -13,6 +13,7 @@ const SHELL_ASSETS = [
   "/manifest.webmanifest",
   "/assets/css/app.css",
   "/assets/js/sync.js",
+  "/assets/js/voice.js",
   "/assets/js/app.js",
   "/assets/fonts/Vazirmatn-Regular.woff2",
   "/assets/fonts/Vazirmatn-Bold.woff2",

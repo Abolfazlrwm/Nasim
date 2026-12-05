@@ -1,6 +1,6 @@
 [project]
 name = "nasim-api"
-version = "0.9.0"
+version = "0.10.0"
 description = "NASIM HTTP API: Persian cities, weather, air quality, decisions, Hafez poetry and the daily brief over FastAPI."
 readme = "README.md"
 requires-python = ">=3.11"

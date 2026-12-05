@@ -32,6 +32,8 @@ def request_with_retry(
     url: str,
     *,
     params: dict[str, Any] | None = None,
+    json: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
     retries: int = DEFAULT_RETRIES,
     backoff_seconds: float = DEFAULT_BACKOFF_SECONDS,
     sleep: Callable[[float], None] = time.sleep,
@@ -45,7 +47,7 @@ def request_with_retry(
     last_error: Exception | None = None
     for attempt in range(retries + 1):
         try:
-            response = client.request(method, url, params=params)
+            response = client.request(method, url, params=params, json=json, headers=headers)
             if response.status_code in RETRYABLE_STATUS_CODES and attempt < retries:
                 last_error = ProviderError(f"{method} {url} -> HTTP {response.status_code}")
                 sleep(backoff_seconds * (2**attempt))

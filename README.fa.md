@@ -12,11 +12,12 @@
 3. وب‌سایت چندکاربره (PWA) — فاز ۲،
 4. بعداً اپ ویندوز و موبایل به‌صورت پوسته‌ی همان PWA.
 
-> وضعیت: **v1.2.0 — بریف چندشهری، اجرای واقعی چسبِ push زیر `deno test`
-> (که یک باگ واقعی v1.1.0 را شکار کرد) و `nasim-client`: کلاینت پایتونی بدون
-> وابستگی با تست قرارداد روی API واقعی** — روی push واقعی بدون فرستنده‌ی سمت
-> نسیم (v1.1.0)، حساب و همگام‌سازی بدون سرورِ حساب (v1.0.0)، سرویس
-> سخت‌سازی‌شده‌ی FastAPI (۱۷ اندپوینت، MCP با ۱۷ ابزار)، سایت مستندات و
+> وضعیت: **v1.3.0 — «چت با نسیم»: دستیار فارسی‌زبان روی APIهای رایگان هوش
+> مصنوعی (Gemini / مدل‌های رایگان OpenRouter) با سهمیه‌ی سمت‌سرور ۱۰ پیام در
+> روز، زمینه‌ی هوای واقعی و بدون ذخیره‌ی گفت‌وگو** — روی بریف چندشهری با چسبِ
+> اجراشده زیر `deno test` (v1.2.0)، push واقعی بدون فرستنده‌ی سمت نسیم
+> (v1.1.0)، حساب و همگام‌سازی بدون سرورِ حساب (v1.0.0)، سرویس سخت‌سازی‌شده‌ی
+> FastAPI (۱۷ اندپوینت GET + یک POST چت، MCP با ۱۸ ابزار)، سایت مستندات و
 > اتوماسیون ریلیز.
 > نقشه‌ی راه: [CHANGELOG.md](CHANGELOG.md). مجوز: **MIT (کاملاً اوپن‌سورس)**
 > — [LICENSE](LICENSE) را ببینید.
@@ -129,7 +130,7 @@ print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
 | --- | --- | --- |
 | لینت و قالب | `uv run ruff check .` / `uv run ruff format --check .` | بدون خطا |
 | تایپ‌ها | `uv run mypy` (strict) | بدون خطا |
-| تست‌ها | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | ۳۸۹ تست API + ۱۰ کلاینت + ۷ چسب دنو + ۳۳ قرارداد JS |
+| تست‌ها | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | ۴۳۹ pytest (هسته ۲۹۳ · API ۳۹۸ · MCP · کلاینت ۱۳) + ۷ چسب دنو + ۳۳ قرارداد JS |
 | ممیزی وابستگی‌ها | `uv run pip-audit --skip-editable` | مسدودکننده در CI |
 
 تست‌ها هرگز به سرویس زنده وصل نمی‌شوند؛ همه با فیکسچرهای ضبط‌شده و
@@ -170,7 +171,8 @@ CI روی هر push/PR اجرا می‌شود (ruff، mypy، pytest با پوش�
 | v1.0.0 ✅ | حساب و همگام‌سازی ابری (Supabase مال خودِ کاربر، RLS، بدون SDK)؛ خروجی گرفتن داده |
 | v1.1.0 ✅ | push واقعی وب با Edge Function مال خودِ کاربر (pg_cron، VAPID، بدون وابستگی) |
 | v1.2.0 ✅ | اشتراک بریف چندشهری (یک ردیف به‌ازای هر دستگاه+شهر)؛ اجرای چسب push زیر `deno test`؛ `nasim-client` 0.1.0 (بدون وابستگی، تست قرارداد) |
-| v1.3.0 به بعد | یادداشت rate limiting چندنمونه‌ای؛ صفحه‌ی بریف نسخه ۲؛ کلاینت‌های JS |
+| v1.3.0 ✅ | چت با نسیم: فراهم‌کننده‌های رایگان LLM، سهمیه‌ی ۱۰ پیام/روز سمت سرور، زمینه‌ی هوای واقعی، بدون ذخیره؛ `chat_with_nasim` (MCP) + `client.chat()` + نمای PWA |
+| v1.4.0 به بعد | پاسخ جریانی چت؛ یادداشت سهمیه چندنمونه‌ای؛ کلاینت‌های JS |
 
 ## مجوز
 

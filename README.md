@@ -12,13 +12,14 @@ matched to the weather and mood. One core, several doors:
 3. a multi-user website (PWA) — Phase 2,
 4. later Windows/mobile wrappers around the PWA.
 
-> Status: **v1.2.0 — multi-city push digests, the push glue EXECUTED
-> offline under `deno test` (which caught a real v1.1.0 payload bug),
-> and `nasim-client`: a dependency-free Python client contract-tested
-> against the real API** — on top of real web push with no NASIM-side
-> sender (v1.1.0), accounts & cloud sync without an account server
-> (v1.0.0), the hardened FastAPI service (17 endpoints, MCP 17 tools),
-> docs site and release automation. Roadmap:
+> Status: **v1.3.0 — «چت با نسیم»: a Persian chat assistant over
+> free-tier LLM APIs (Gemini / OpenRouter free models) with a
+> server-side 10-messages-per-day quota, real weather context, and no
+> conversation storage** — on top of multi-city push digests with the
+> glue executed under `deno test` (v1.2.0), real web push with no
+> NASIM-side sender (v1.1.0), accounts & cloud sync without an account
+> server (v1.0.0), the hardened FastAPI service (17 GET endpoints +
+> one chat POST, MCP 18 tools), docs site and release automation. Roadmap:
 > [CHANGELOG.md](CHANGELOG.md). License: **MIT (fully open source)** —
 > see [LICENSE](LICENSE).
 
@@ -134,7 +135,7 @@ print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
 | --- | --- | --- |
 | Lint + format | `uv run ruff check .` / `uv run ruff format --check .` | clean |
 | Types | `uv run mypy` (strict) | clean |
-| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | 389 API + 10 client + 7 Deno glue + 33 JS contract tests |
+| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | 439 pytest (core 293 · API 398 · MCP · client 13) + 7 Deno glue + 33 JS contract tests |
 | Dependency audit | `uv run pip-audit --skip-editable` | blocking in CI |
 
 Tests never call live services. Recorded fixtures plus `httpx.MockTransport`
@@ -174,7 +175,8 @@ CI runs on every push/PR (ruff, mypy, pytest with coverage, pip-audit).
 | v1.0.0 ✅ | Accounts & cloud sync (user-owned Supabase, RLS, no SDK); data export |
 | v1.1.0 ✅ | Real web push via the user's own Edge Function (pg_cron, VAPID, no deps) |
 | v1.2.0 ✅ | Multi-city digest subscriptions (one row per device+city); push glue executed under `deno test`; `nasim-client` 0.1.0 (dependency-free, contract-tested) |
-| v1.3.0+ | Multi-replica rate limiting notes; PWA brief page v2; OpenAPI clients in JS |
+| v1.3.0 ✅ | Chat with NASIM: free-tier LLM providers, 10 msgs/day server quota, real weather context, no storage; `chat_with_nasim` (MCP) + `client.chat()` + PWA view |
+| v1.4.0+ | Chat reply streaming; multi-replica quota notes; JS OpenAPI clients |
 
 ## License
 

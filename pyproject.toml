@@ -1,6 +1,6 @@
 [project]
 name = "nasim"
-version = "1.2.0"
+version = "1.3.0"
 description = "NASIM (نسیم) — Persian weather, air quality & Hafez — for people and AI."
 requires-python = ">=3.11"
 dependencies = ["nasim-core", "nasim-mcp", "nasim-api", "nasim-client"]

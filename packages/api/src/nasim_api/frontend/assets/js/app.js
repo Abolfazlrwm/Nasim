@@ -185,6 +185,24 @@ async function fetchJSON(path) {
   }
 }
 
+async function postJSON(path, payload) {
+  // like fetchJSON but for POST — chat is the only POST endpoint so far
+  try {
+    const resp = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const json = await resp.json().catch(() => null);
+    if (!resp.ok) throw new ApiError(json?.detail, resp.status);
+    return json;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    showBanner("اتصال به سرور برقرار نشد؛ بعداً دوباره تلاش کنید", true);
+    throw error;
+  }
+}
+
 function errorBox(error) {
   const lines = [error instanceof ApiError ? error.message : "خطای غیرمنتظره"];
   if (error instanceof ApiError && error.body?.errors) {
@@ -1171,6 +1189,105 @@ function notificationCard() {
   return card;
 }
 
+
+/* ---------- «چت با نسیم» (v1.3.0) ---------- */
+
+const CHAT_LOG_KEY = "nasim.chat.log"; // last turns, THIS DEVICE ONLY
+const CHAT_MAX_TURNS = 6;
+
+function storedChatLog() {
+  try {
+    const log = JSON.parse(localStorage.getItem(CHAT_LOG_KEY) || "[]");
+    return Array.isArray(log) ? log.slice(-CHAT_MAX_TURNS) : [];
+  } catch {
+    return [];
+  }
+}
+
+function viewChat() {
+  view.replaceChildren(el("div", { class: "card" }, el("h2", {}, "چت با نسیم"), el("p", { class: "hint" }, "در حال آماده‌سازی…")));
+
+  const log = storedChatLog();
+  const list = el("div", { class: "chat-log", "aria-live": "polite" });
+  const quota = el("span", { class: "hint" }, "۱۰ پیام در روز");
+  const input = el("input", {
+    type: "text",
+    maxlength: "400",
+    placeholder: "سؤال‌تان را بنویسید… (مثلاً فردا برای دوچرخه‌سواری مناسبه؟)",
+    "aria-label": "پیام به نسیم",
+  });
+  const send = el("button", { type: "button", class: "secondary" }, "بفرست");
+  const form = el("div", { class: "chat-input" }, input, send);
+
+  const bubble = (role, text) =>
+    el("div", { class: role === "user" ? "chat-bubble user" : "chat-bubble nasim" }, text);
+
+  const renderLog = () => {
+    list.replaceChildren(
+      ...(log.length === 0
+        ? [el("p", { class: "hint" }, "سلام! درباره‌ی هوا، کیفیت هوا، تصمیم‌های روز یا حافظ بپرسید.")]
+        : log.map((turn) => bubble(turn.role, turn.content))),
+    );
+  };
+
+  const finish = (status) => { input.disabled = false; send.disabled = false; status.textContent = ""; };
+
+  const submit = async () => {
+    const message = input.value.trim();
+    if (!message) return;
+    input.disabled = true;
+    send.disabled = true;
+    log.push({ role: "user", content: message });
+    list.append(bubble("user", message));
+    input.value = "";
+    const status = el("span", { class: "hint" }, "…");
+    quota.replaceChildren(status);
+    try {
+      const reply = await postJSON("/v1/chat", {
+        message,
+        city: prefs.lastCity || undefined,
+        history: log.slice(0, -1).slice(-4),
+      });
+      log.push({ role: "assistant", content: reply.reply_fa });
+      localStorage.setItem(CHAT_LOG_KEY, JSON.stringify(log.slice(-CHAT_MAX_TURNS)));
+      list.append(bubble("nasim", reply.reply_fa));
+      quota.textContent = `پیام‌های باقی‌مانده‌ی امروز: ${faNumber(reply.remaining_today)} از ۱۰ (${reply.provider})`;
+    } catch (error) {
+      const note = error instanceof ApiError ? error.message : "ارسال نشد؛ دوباره تلاش کنید.";
+      if (error instanceof ApiError && error.body?.hint_fa) {
+        quota.textContent = `${error.message} — ${error.body.hint_fa}`;
+      } else {
+        quota.textContent = note;
+      }
+      // the refused message stays on screen but is not persisted
+      log.pop();
+    } finally {
+      finish(status);
+      list.scrollTop = list.scrollHeight;
+    }
+  };
+
+  send.addEventListener("click", submit);
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") submit();
+  });
+
+  renderLog();
+  view.replaceChildren(
+    el("div", { class: "card" },
+      el("h2", {}, "چت با نسیم"),
+      el("p", { class: "hint" },
+        "دستیار فارسی‌زبان آب‌وهوا، کیفیت هوا، تصمیم‌های روز و حافظ — با زمینه‌ی هوای واقعی همین سرویس و سهمیه‌ی ۱۰ پیام در روز."),
+      el("p", { class: "hint" },
+        "حریم خصوصی: پیام شما به سرویس هوش مصنوعی خارجیِ پیکربندی‌شده ارسال می‌شود؛ گفت‌وگو فقط روی همین دستگاه نگه داشته می‌شود و در سرور ذخیره نمی‌شود."),
+      quota,
+      list,
+      form,
+    ),
+  );
+  list.scrollTop = list.scrollHeight;
+}
+
 /* ---------- router ---------- */
 
 const ROUTES = {
@@ -1180,6 +1297,7 @@ const ROUTES = {
   "/fal": viewFal,
   "/search": viewSearch,
   "/compare": viewCompare,
+  "/chat": viewChat,
   "/settings": viewSettings,
 };
 

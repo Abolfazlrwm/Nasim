@@ -1,32 +1,38 @@
 """A minimal ASGI adapter so client contract tests drive the real
-FastAPI app in-process — stdlib only, no httpx, no socket."""
+FastAPI app in-process — stdlib only, no httpx, no socket. Supports the
+v1.3.0 POST transport (json_body) as well as plain GETs."""
 
 from __future__ import annotations
 
 import asyncio
 import json as _json
 from collections.abc import Mapping
+from typing import Any
 from urllib.parse import unquote, urlsplit
 
 from nasim_client.client import Transport
 
 
-def asgi_transport(app) -> Transport:
+def asgi_transport(app: Any) -> Transport:  # a FastAPI/ASGI app
     def transport(
-        method: str, url: str, headers: Mapping[str, str]
+        method: str, url: str, headers: Mapping[str, str], json_body: Any = None
     ) -> tuple[int, Mapping[str, str], bytes]:
         parsed = urlsplit(url)
-        captured: dict[str, object] = {}
+        status = 0
+        raw_headers: list[tuple[bytes, bytes]] = []
+        request_body = _json.dumps(json_body).encode("utf-8") if json_body is not None else b""
+        body = bytearray()
 
-        async def receive() -> dict[str, object]:
-            return {"type": "http.request", "body": b"", "more_body": False}
+        async def receive() -> dict[str, Any]:
+            return {"type": "http.request", "body": request_body, "more_body": False}
 
-        async def send(message: Mapping[str, object]) -> None:
+        async def send(message: Mapping[str, Any]) -> None:
+            nonlocal status, raw_headers, body
             if message["type"] == "http.response.start":
-                captured["status"] = message["status"]
-                captured["headers"] = message["headers"]
+                status = int(message["status"])
+                raw_headers = list(message["headers"])
             else:
-                captured["body"] = captured.get("body", b"") + message.get("body", b"")
+                body += message.get("body", b"")
 
         scope = {
             "type": "http",
@@ -37,15 +43,16 @@ def asgi_transport(app) -> Transport:
             "path": unquote(parsed.path),
             "raw_path": parsed.path.encode(),
             "query_string": parsed.query.encode(),
-            "headers": [(k.lower().encode(), v.encode()) for k, v in headers.items()],
+            "headers": [
+                *[(k.lower().encode(), v.encode()) for k, v in headers.items()],
+                *([(b"content-type", b"application/json")] if json_body is not None else []),
+            ],
             "client": ("client-tests", 54321),
             "server": ("testserver", 80),
         }
         asyncio.run(app(scope, receive, send))
-        response_headers = {
-            key.decode(): value.decode() for key, value in captured.get("headers", [])
-        }
-        return int(captured["status"]), response_headers, bytes(captured.get("body", b""))
+        response_headers = {key.decode(): value.decode() for key, value in raw_headers}
+        return status, response_headers, bytes(body)
 
     return transport
 

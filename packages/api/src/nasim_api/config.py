@@ -58,6 +58,27 @@ class Settings(BaseSettings):
     )
     log_level: str = Field(default="INFO", description="Logging level name")
 
+    # Chat («چت با نسیم», v1.3.0): a free-tier LLM behind POST /v1/chat.
+    # The provider key stays on the server; quotas are in-process (the
+    # same honesty scope as the rate limiter) and the global daily
+    # budget protects the free tier from one identity eating it all.
+    chat_provider: str = Field(
+        default="gemini",
+        description="'gemini' | 'openrouter' | 'echo' (test double)",
+    )
+    chat_api_key: str | None = Field(
+        default=None, description="Provider key; chat answers 503 without one"
+    )
+    chat_model: str | None = Field(
+        default=None, description="Model id; provider default when unset"
+    )
+    chat_daily_quota: int = Field(
+        default=10, ge=1, description="Messages per identity per Tehran day"
+    )
+    chat_daily_budget: int = Field(
+        default=200, ge=1, description="Global messages per day (free-tier guard)"
+    )
+
     def resolved_frontend_dir(self) -> Path | None:
         """The effective PWA directory, or ``None`` in headless mode."""
         if not self.frontend_dir or not self.frontend_dir.strip():

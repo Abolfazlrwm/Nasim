@@ -90,3 +90,13 @@ Questions: email **abolfazlranjbaran.dev@gmail.com** or Telegram
 privacy requests; see SECURITY.md for vulnerability reports. Account
 data deletion is self-service in your own Supabase project (see the
 accounts section above); there is nothing on NASIM side to remove.
+
+## چت با نسیم (v1.3.0)
+
+وقتی از چت استفاده می‌کنید، **پیام شما به سرویس هوش مصنوعی خارجیِ
+پیکربندی‌شده روی سرور** (به‌طور پیش‌فرض سطح رایگان Google Gemini؛ جایگزین:
+OpenRouter) ارسال می‌شود، همراه یک بلوک کوچک زمینه (شهر، دما، وضعیت هوا،
+شاخص AQI). هیچ گفت‌وگویی در سرور یا پایگاه‌داده‌ای ذخیره نمی‌شود؛
+تاریخچه‌ی کوتاه فقط روی دستگاه شماست و حداکثر ۴ پیام آخرش همراه درخواست
+می‌رود. سهمیه‌ی استفاده (۱۰ پیام در روز) بر اساس IP شمارش می‌شود. کلید
+سرویس هوش مصنوعی فقط سمت سرور می‌ماند و در هدر (نه URL) ارسال می‌شود.

@@ -8,9 +8,11 @@ the core library and the MCP server.
 from __future__ import annotations
 
 from nasim.aqi import AirQualityProvider
+from nasim.chat.engine import ChatEngine
 from nasim.cities.repository import CityRepository
 from nasim.poetry import PoetryRepository
 from nasim.weather.base import WeatherProvider
+from nasim_api.config import Settings
 
 _city_repository: CityRepository | None = None
 _poetry_repository: PoetryRepository | None = None
@@ -56,3 +58,44 @@ def air_quality_provider() -> AirQualityProvider:
 
         _air_quality_provider = OpenMeteoAirQualityProvider()
     return _air_quality_provider
+
+
+# ---- chat (v1.3.0) ----
+
+_chat_engine: ChatEngine | None = None
+_settings: Settings | None = None
+
+
+def settings() -> Settings:
+    """Process-wide Settings (env-prefixed); tests use ``build_app`` injection."""
+    global _settings
+    if _settings is None:
+        _settings = Settings()
+    return _settings
+
+
+def chat_engine() -> ChatEngine:
+    """The chat engine: provider from env, in-process daily quota.
+
+    No key configured ⇒ ``provider is None`` — the route then answers
+    503 with an honest Persian message instead of pretending.
+    """
+    global _chat_engine
+    if _chat_engine is None:
+        from nasim.chat import DailyQuota, build_chat_provider
+        from nasim.errors import ChatDisabledError
+
+        config = settings()
+        provider = None
+        if config.chat_provider == "echo" or config.chat_api_key:
+            provider = build_chat_provider(
+                config.chat_provider, config.chat_api_key, config.chat_model
+            )
+        elif config.chat_provider not in ("gemini", "openrouter", "echo"):
+            raise ChatDisabledError(f"unknown chat provider {config.chat_provider!r}")
+        quota = DailyQuota(
+            per_identity=config.chat_daily_quota,
+            global_budget=config.chat_daily_budget,
+        )
+        _chat_engine = ChatEngine(provider, quota)
+    return _chat_engine

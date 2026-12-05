@@ -69,8 +69,12 @@ def _with_request_id(request: Request, body: dict[str, object]) -> dict[str, obj
     return body
 
 
-def _json(status: int, body: dict[str, object]) -> JSONResponse:
-    return JSONResponse(status_code=status, content={"detail": body})
+def _json(
+    status: int,
+    body: dict[str, object],
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
+    return JSONResponse(status_code=status, content={"detail": body}, headers=headers)
 
 
 def _translate(error: dict[str, object]) -> dict[str, str]:
@@ -106,7 +110,12 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, error: StarletteHTTPException) -> JSONResponse:
         if isinstance(error.detail, dict):  # Persian bodies raised by routes
-            return _json(error.status_code, _with_request_id(request, error.detail))
+            # headers (e.g. Retry-After) must survive the handler
+            return _json(
+                error.status_code,
+                _with_request_id(request, error.detail),
+                headers=error.headers,
+            )
         message_fa = _STATUS_FA.get(error.status_code, str(error.detail) or "خطای پردازش درخواست")
         body = _error_body(f"http_{error.status_code}", message_fa)
         if error.status_code == 404:

@@ -8,6 +8,7 @@ from nasim_api.routes import (
     air_quality,
     alerts,
     brief,
+    chat,
     cities,
     decisions,
     meta,
@@ -18,7 +19,7 @@ from nasim_api.routes import (
 if TYPE_CHECKING:
     from fastapi import FastAPI
 
-_ALL_MODULES = (cities, weather, air_quality, alerts, decisions, brief, poetry)
+_ALL_MODULES = (cities, weather, air_quality, alerts, decisions, brief, poetry, chat)
 
 
 def register_routes(app: FastAPI, card_at_root: bool) -> None:

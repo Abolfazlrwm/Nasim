@@ -5,6 +5,48 @@ All notable changes to NASIM are documented here. Format follows
 [SemVer](https://semver.org/). Releases are tagged in the repository; the
 project is fully open source (MIT) since v0.2.0.
 
+## [1.3.0] - 2026-12-05
+
+**«چت با نسیم» — a Persian chat assistant over free-tier LLM APIs, with
+a hard server-side 10-messages-per-day quota.** The core gained a chat
+package, the API its first POST endpoint, and MCP/Python-client/PWA all
+grew chat surfaces over the same engine.
+
+### Added
+
+- **`nasim/chat` (core 0.6.0)**: Persian honesty-first system prompt,
+  message/history caps, `DailyQuota` on a Tehran Jalali day (per-IP 10
+  + global budget), providers `gemini` / `openrouter` (`:free` models
+  incl. the official `openrouter/free` router) / `echo` test double —
+  all via the shared httpx retry helper, keys in headers only. 24 tests
+  (MockTransport, no network).
+- **`POST /v1/chat` (api 0.10.0)** — the service's first POST: live
+  weather/AQI context from the real providers (upstream failure
+  degrades to a general answer, never fake numbers), 429 Persian with
+  `Retry-After` to Tehran midnight, 503 when no key, `X-Chat-Remaining`
+  header, honest privacy disclosure in the OpenAPI description. 9 tests.
+- **`chat_with_nasim` (mcp 0.7.0)** over the same engine, 4 protocol
+  tests on real stdio.
+- **`client.chat()` (nasim-client 0.2.0)**: transport gained a
+  json_body argument; contract tests pin 200/429/503 Persian. 13 tests.
+- **PWA chat view** («چت با نسیم»): RTL bubbles, remaining-count header,
+  local-only history (≤6 turns in localStorage, disclosed), Enter-to-send,
+  honest error notes with hints.
+
+### Fixed
+
+- API exception handler dropped `HTTPException` headers — `Retry-After`
+  would have vanished from quota responses (caught by the new tests).
+
+### Honesty notes
+
+- 439 pytest (+40), coverage gate 91%; free-tier model IDs/quotas are
+  env-configurable and NOT hardcoded as promises — docs point at the
+  providers' current limits (checked 2026-12-05).
+- Chat messages leave the server to the configured LLM provider; no
+  conversation is stored anywhere. Disclosed in the UI, OpenAPI and
+  PRIVACY.md.
+
 ## [1.2.0] - 2026-12-05
 
 **Multi-city push digests + the push glue EXECUTED offline** — which

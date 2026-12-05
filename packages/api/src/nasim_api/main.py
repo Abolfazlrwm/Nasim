@@ -48,6 +48,36 @@ def _configure_logging(settings: Settings) -> None:
     )
 
 
+def _bot_providers() -> dict[str, object]:
+    """The app's own singletons, handed to the bot — one data path."""
+    from nasim_api import deps
+
+    return {
+        "cities": deps.city_repository(),
+        "weather": deps.weather_provider(),
+        "air": deps.air_quality_provider(),
+        "poetry": deps.poetry_repository(),
+    }
+
+
+def _attach_bot(app: FastAPI, settings: Settings) -> None:
+    """Mount the messenger bot when nasim-tgbot is installed.
+
+    The router itself owns the honesty: unconfigured ⇒ /bot/* answers
+    the same shaped 404 every disabled NASIM route gives. Absent
+    package ⇒ the routes do not exist at all (static 405/404).
+    """
+    try:
+        from nasim_tgbot.integration import attach_bot
+    except ImportError:
+        if settings.tg_bot_token:
+            logging.getLogger("nasim_api").warning(
+                "tg_bot_token تنظیم شده اما بسته‌ی nasim-tgbot نصب نیست — بات غیرفعال ماند."
+            )
+        return
+    attach_bot(app, settings, providers=_bot_providers)
+
+
 def build_app(settings: Settings | None = None) -> FastAPI:
     """Build the FastAPI app from :class:`Settings` (or the environment)."""
     settings = settings or Settings()
@@ -95,6 +125,7 @@ def build_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(app)
     register_routes(app, card_at_root=frontend_dir is None)
+    _attach_bot(app, settings)
     install_security_headers(app)
     app.state.limiter = build_limiter(settings)
     request_context(app, settings, app.state.limiter)

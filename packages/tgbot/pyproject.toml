@@ -1,0 +1,23 @@
+[project]
+name = "nasim-tgbot"
+version = "0.1.0"
+description = "NASIM messenger bot (Telegram-compatible Bot APIs) + Telegram Mini App — Persian weather everywhere"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "Abolfazl Ranjbaran" }]
+dependencies = [
+    "fastapi>=0.115",
+    "httpx>=0.28",
+    "nasim-core",
+]
+
+[project.urls]
+Homepage = "https://github.com/Abolfazlrwm/Nasim"
+
+[build-system]
+requires = ["uv_build>=0.9,<0.10"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+nasim-core = { workspace = true }

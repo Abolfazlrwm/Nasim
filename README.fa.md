@@ -12,12 +12,10 @@
 3. وب‌سایت چندکاربره (PWA) — فاز ۲،
 4. بعداً اپ ویندوز و موبایل به‌صورت پوسته‌ی همان PWA.
 
-> وضعیت: **v1.8.0 — نسخه‌ی بازرسی: بازرسی کامل مخزن چهار رانش واقعی
-> را گرفت — نسخه‌ای که داشبورد ماه‌ها اشتباه می‌گفت
-> (`nasim_api._version` روی ۰.۹.۰ گیر کرده بود)، precache ناقصِ
-> سرویس‌ورکر، متغیر محیطی بی‌مستند و عدد تست نادرست — همه اصلاح و
-> با تست قفل شدند؛ به‌علاوه‌ی `scripts/smoke_deploy.py`: چک‌لیست
-> استقرار در یک دستور** — روی چت جریانی
+> وضعیت: **v1.9.0 — «همه‌جا» بخش ۱: نسیم حالا داخل چت هم پاسخ می‌دهد.
+> بسته‌ی `nasim-tgbot` فرمان‌های `/weather`، `/brief` و `/cities` را به
+> هر پیام‌رسان تلگرام‌سازگار می‌آورد + مینی‌اپ تلگرام با تأیید رسمی
+> HMAC روی initData — یک موتور داده، یک قالب‌بندی فارسی، چند سطح** — روی چت جریانی
 > v1.4.0 (SSE + پیک سهمیه + کلاینت JS)، چت رایگان v1.3.0، بریف چندشهری
 > (v1.2.0)، push بدون فرستنده‌ی سمت نسیم (v1.1.0)، حساب و همگام‌سازی بدون
 > سرورِ حساب (v1.0.0)، سرویس سخت‌سازی‌شده‌ی FastAPI (۱۷ اندپوینت GET + دو
@@ -133,7 +131,7 @@ print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
 | --- | --- | --- |
 | لینت و قالب | `uv run ruff check .` / `uv run ruff format --check .` | بدون خطا |
 | تایپ‌ها | `uv run mypy` (strict) | بدون خطا |
-| تست‌ها | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_voice.mjs` · `node scripts/test_digest_ui.mjs` · `node scripts/test_client_js.mjs` · `python3 scripts/smoke_deploy.py <نشانی> --admin-token …` (روی استقرار واقعی) · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | ۵۰۶ pytest (هسته ۳۱۰ · API ۱۳۴ · MCP ۴۶ · کلاینت ۱۶) + ۲۰ دنو (۱۳ دیجست + ۷ push) + ۶۴ تست نود (۱۳ sync · ۲۰ push-decision · ۶ push-sender · ۹ صدا · ۸ digest-UI · ۸ client-js) |
+| تست‌ها | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov=nasim_tgbot --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_voice.mjs` · `node scripts/test_digest_ui.mjs` · `node scripts/test_client_js.mjs` · `python3 scripts/smoke_deploy.py <نشانی> --admin-token …` (روی استقرار واقعی) · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | ۵۲۹ pytest (هسته ۳۱۰ · API ۱۳۴ · MCP ۴۶ · کلاینت ۱۶ · بات ۲۳) + ۲۰ دنو (۱۳ دیجست + ۷ push) + ۶۴ تست نود (۱۳ sync · ۲۰ push-decision · ۶ push-sender · ۹ صدا · ۸ digest-UI · ۸ client-js) |
 | ممیزی وابستگی‌ها | `uv run pip-audit --skip-editable` | مسدودکننده در CI |
 
 تست‌ها هرگز به سرویس زنده وصل نمی‌شوند؛ همه با فیکسچرهای ضبط‌شده و
@@ -180,7 +178,8 @@ CI روی هر push/PR اجرا می‌شود (ruff، mypy، pytest با پوش�
 | v1.6.0 ✅ | `NASIM_SHARED_STATE_DB`: یک فایل SQLite تا workerهای uvicorn سقف rate و سهمیه‌ی روز را مشترک ببینند (خرج اتمیک با BEGIN IMMEDIATE، ساعت دیوار، صداقت تک‌میزبان)؛ کارت اشتراک دیجست در تنظیمات (`digest.js` + چسب REST در sync.js، تا ۴ شهر، نگاشت صادقانه‌ی خطاهای PGRST205/RLS) |
 | v1.7.0 ✅ | نمایان‌سازی workerها (ADR 0021): `process.pid` در `/internal/stats`، تعداد اعلامی `NASIM_WORKERS` با اعتبارسنجی fail-fast، heartbeat در فایل مشترک (پنجره‌ی ۶۰ ثانیه، سواری در تراکنش ضربه)، advisory فارسی صادقانه وقتی اعلامی‌>۱ و شمارنده درون‌فرآیندی است؛ `docs/deploy-workers.md` با مثال systemd و Docker |
 | v1.8.0 ✅ | نسخه‌ی بازرسی: اصلاح `nasim_api._version` پشت‌مانده که داشبورد اشتباه می‌گفت (تست‌های یکپارگی pyproject ⇄ ماژول ⇄ /about)، تکمیل precache سرویس‌ورکر (`OFL.txt`، کش v6، تست کامل‌بودن)، مستندسازی `NASIM_RATE_LIMIT_WINDOW_S`، اصلاح تعداد تست‌های نود؛ `scripts/smoke_deploy.py` — چک‌لیست استقرار در یک دستور (خروج ۰/۱/۲، advisory هشدار است)، تست‌شده با سرور uvicorn واقعی |
-| v1.9.0 به بعد | فقط بر اساس بازخورد واقعی — چیز نظری روی نقشه نیست |
+| v1.9.0 ✅ | «همه‌جا» بخش ۱: `nasim-tgbot` — بات پیام‌رسان (`/weather`، `/brief`، `/cities`، `/about`) روی هر Bot API تلگرام‌سازگار (`NASIM_TG_BOT_API_BASE`؛ endpoint ساختگی نداریم)، وب‌هوک دوقفلی (رمز مسیر + هدر، مقایسه‌ی زمان‌ثابت)، مینی‌اپ تلگرام در `/bot/miniapp` با تأیید رسمی HMAC initData (تازگی ۲۴ ساعت)، CLI اپراتور `set-webhook`؛ بدون پیکربندی = ۴۰۴ ساختارمند. هویتِ بدون تأیید هرگز اعتماد نمی‌شود |
+| v1.10.0 | «همه‌جا» بخش ۲ — اکستنشن مرورگر + شخصی‌سازی کاربر در PWA (واحد، ساعت، تم) |
 
 ## مجوز
 

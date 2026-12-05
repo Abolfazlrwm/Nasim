@@ -77,5 +77,6 @@ nav:
       - ADR 0018 — Streaming chat, quota peek, JS client: decisions/0018-chat-streaming-js-client.md
       - ADR 0019 — Weekly digest, operator dashboard, voice input: decisions/0019-digest-dashboard-voice.md
       - ADR 0020 — Shared counters, digest UI: decisions/0020-shared-counters-digest-ui.md
+      - نسیم همه‌جا (بات و مینی‌اپ): everywhere.md
       - استقرار چند-worker: deploy-workers.md
       - ADR 0021 — Worker visibility: decisions/0021-worker-visibility.md

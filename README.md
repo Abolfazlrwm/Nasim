@@ -12,12 +12,11 @@ matched to the weather and mood. One core, several doors:
 3. a multi-user website (PWA) — Phase 2,
 4. later Windows/mobile wrappers around the PWA.
 
-> Status: **v1.8.0 — the audit release: a full-repo consistency sweep
-> caught a version the dashboard had been mis-reporting for months
-> (`nasim_api._version` stuck at 0.9.0), an incomplete service-worker
-> precache, an undocumented env var and a wrong test count — all
-> fixed and now locked by tests; plus `scripts/smoke_deploy.py`, the
-> post-deploy checklist as one command** — on top of v1.4.0's streaming chat (SSE
+> Status: **v1.9.0 — «همه‌جا» part 1: NASIM now answers inside chats.
+> The `nasim-tgbot` package brings `/weather`, `/brief`, `/cities` to
+> any Telegram-compatible messenger, plus a Telegram Mini App whose
+> initData is verified with the official HMAC scheme — one data
+> engine, one Persian formatter, many surfaces** — on top of v1.4.0's streaming chat (SSE
 > + quota peek + the dependency-free JS client), v1.3.0's free-tier LLM
 > chat, multi-city push digests (v1.2.0), web push without a NASIM-side
 > sender (v1.1.0), accounts & sync without an account server (v1.0.0),
@@ -78,6 +77,11 @@ matched to the weather and mood. One core, several doors:
 - **`nasim-mcp`** (`packages/mcp`) — the MCP server on the official `mcp` SDK
   (2.x, MIT): **17 tools**, **2 prompts** and **4 resources** over stdio, with
   Persian descriptions and Persian-keyed outputs (see below).
+- **`nasim-tgbot`** (`packages/tgbot`) — the messenger bot + Telegram
+  Mini App (v1.9.0): `/weather`, `/brief`, `/cities`, `/about` over any
+  Telegram-compatible Bot API (base URL via env — no invented endpoints),
+  double-locked webhook, official `initData` HMAC verification. See
+  [docs/everywhere.md](docs/everywhere.md).
 
 ## Quickstart
 
@@ -138,7 +142,7 @@ print(air.aqi_us, air.category.label_fa, air.dominant_pollutant)
 | --- | --- | --- |
 | Lint + format | `uv run ruff check .` / `uv run ruff format --check .` | clean |
 | Types | `uv run mypy` (strict) | clean |
-| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_voice.mjs` · `node scripts/test_digest_ui.mjs` · `node scripts/test_client_js.mjs` · `python3 scripts/smoke_deploy.py <url> --admin-token …` (against a deployment) · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | 506 pytest (core 310 · API 134 · MCP 46 · client 16) + 20 Deno (13 digest + 7 push) + 64 node tests (13 sync · 20 push-decision · 6 push-sender · 9 voice · 8 digest-UI · 8 client-js) |
+| Tests | `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov=nasim_tgbot --cov-fail-under=85` · `deno test tests/deno/ -A` · `node scripts/test_sync_client.mjs` · `node scripts/test_voice.mjs` · `node scripts/test_digest_ui.mjs` · `node scripts/test_client_js.mjs` · `python3 scripts/smoke_deploy.py <url> --admin-token …` (against a deployment) · `node scripts/test_push_decision.mjs` · `node scripts/test_push_sender.mjs` | 529 pytest (core 310 · API 134 · MCP 46 · client 16 · tgbot 23) + 20 Deno (13 digest + 7 push) + 64 node tests (13 sync · 20 push-decision · 6 push-sender · 9 voice · 8 digest-UI · 8 client-js) |
 | Dependency audit | `uv run pip-audit --skip-editable` | blocking in CI |
 
 Tests never call live services. Recorded fixtures plus `httpx.MockTransport`
@@ -184,7 +188,8 @@ CI runs on every push/PR (ruff, mypy, pytest with coverage, pip-audit).
 | v1.6.0 ✅ | `NASIM_SHARED_STATE_DB`: one SQLite file so uvicorn workers share the rate limit and the daily quota (BEGIN IMMEDIATE atomic spend, wall clock, single-host honesty); settings-card digest subscription UI (`digest.js` + sync.js REST glue, ≤4 cities, honest PGRST205/RLS error mapping) |
 | v1.7.0 ✅ | Worker visibility (ADR 0021): `process.pid` in `/internal/stats`, `NASIM_WORKERS` declared count + fail-fast validation, live-worker heartbeat in the shared file (60 s window, piggybacked into the hit transaction), honest Persian advisory when declared>1 while in-process; `docs/deploy-workers.md` with systemd/Docker examples |
 | v1.8.0 ✅ | Audit release: fixed the stale `nasim_api._version` the dashboard mis-reported (consistency tests now pin pyproject ⇄ module ⇄ /about), completed the SW precache (`OFL.txt`, cache v6, completeness test), documented `NASIM_RATE_LIMIT_WINDOW_S`, corrected the node-test counts; `scripts/smoke_deploy.py` — the deploy checklist as one command (exit 0/1/2, advisory = warning), tested against a real uvicorn server |
-| v1.9.0+ | Feedback-driven only — nothing speculative on the map |
+| v1.9.0 ✅ | «همه‌جا» part 1: `nasim-tgbot` — messenger bot (`/weather`, `/brief`, `/cities`, `/about`) over any Telegram-compatible Bot API (`NASIM_TG_BOT_API_BASE`; no invented endpoints), webhook double-locked (secret path + header, constant-time), Telegram Mini App at `/bot/miniapp` with official initData HMAC verification (24 h freshness), operator CLI `set-webhook`; unconfigured = structured 404. Untrusted identity is never trusted |
+| v1.10.0 | «همه‌جا» part 2 — browser extension + PWA user customization (units, clock, theme) |
 
 ## License
 

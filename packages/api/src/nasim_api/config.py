@@ -95,6 +95,25 @@ class Settings(BaseSettings):
         le=256,
         description="Declared uvicorn worker count (dashboard visibility)",
     )
+    # Messenger bot (v1.9.0): token+secret enable the webhook and the
+    # Mini App; the base URL swaps in any Telegram-compatible Bot API
+    # (Bale-style forks) — we never hardcode APIs we have not read.
+    tg_bot_token: str | None = Field(
+        default=None,
+        description="Bot token from BotFather (or the messenger's equivalent)",
+    )
+    tg_webhook_secret: str | None = Field(
+        default=None,
+        description="Webhook secret: path segment AND header value, constant-time compared",
+    )
+    tg_bot_api_base: str = Field(
+        default="https://api.telegram.org",
+        description="Bot API base URL (Telegram-compatible messengers)",
+    )
+    tg_bot_username: str | None = Field(
+        default=None,
+        description="Bot display name, e.g. nasim_weather_bot",
+    )
 
     # Operator dashboard (v1.5.0): GET /internal/stats + /internal/dashboard.
     # Unset ⇒ the endpoints answer 404 honestly; the token is compared with

@@ -5,8 +5,8 @@
 
 "use strict";
 
-const SHELL = "nasim-shell-v5";
-const DATA = "nasim-data-v5";
+const SHELL = "nasim-shell-v6";
+const DATA = "nasim-data-v6";
 
 const SHELL_ASSETS = [
   "/",
@@ -18,6 +18,7 @@ const SHELL_ASSETS = [
   "/assets/js/app.js",
   "/assets/fonts/Vazirmatn-Regular.woff2",
   "/assets/fonts/Vazirmatn-Bold.woff2",
+  "/assets/fonts/OFL.txt",
   "/assets/icons/favicon.svg",
   "/assets/icons/icon-192.png",
   "/assets/icons/icon-512.png",

@@ -1,5 +1,5 @@
 /* NASIM service worker — offline-first shell, network-first data.
- * Static shell: cache-first with background revalidation.
+ * Static shell: cache-first, versioned as one install.
  * /v1 responses: network-first; on failure the last successful
  * response is served and the page shows a stale-data banner. */
 
@@ -79,7 +79,9 @@ self.addEventListener("notificationclick", (event) => {
 });
 
 // Cache only documented public APIs. New routes are network-only by default.
-const PUBLIC_DATA = /^\/v1\/(?:cities|weather|air-quality|air-advice|alerts|daily-brief|decisions|poetry)(?:\/|$)/;
+const PUBLIC_DATA = new Set([
+  "cities", "weather", "air-quality", "air-advice", "alerts", "daily-brief", "decisions", "poetry",
+]);
 
 async function networkFirst(request) {
   let response;
@@ -112,7 +114,8 @@ self.addEventListener("fetch", (event) => {
       || request.cache === "no-store" || request.headers.has("Authorization")
       || request.headers.has("X-Admin-Token")) return;
 
-  if (url.pathname === "/about" || PUBLIC_DATA.test(url.pathname)) {
+  const publicRoute = url.pathname.startsWith("/v1/") && PUBLIC_DATA.has(url.pathname.split("/")[2]);
+  if (url.pathname === "/about" || publicRoute) {
     event.respondWith(networkFirst(request));
   } else if (!url.search && SHELL_ASSETS.includes(url.pathname)) {
     // Shell revisions are installed atomically by the install event.

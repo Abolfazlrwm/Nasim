@@ -9,6 +9,7 @@ via :class:`nasim_api.config.Settings`.
 from __future__ import annotations
 
 import logging
+import mimetypes
 import os
 import time
 
@@ -133,6 +134,8 @@ def build_app(settings: Settings | None = None) -> FastAPI:
     request_context(app, settings, app.state.limiter)
 
     if frontend_dir is not None:
+        # Windows registry MIME tables do not always include bundled web fonts.
+        mimetypes.add_type("font/woff2", ".woff2")
         # Mounted last: it only receives paths no router claimed. The
         # service card is reachable at /about.
         app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="pwa")

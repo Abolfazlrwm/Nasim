@@ -5,6 +5,23 @@ All notable changes to NASIM are documented here. Format follows
 [SemVer](https://semver.org/). Releases are tagged in the repository; the
 project is fully open source (MIT) since v0.2.0.
 
+## Unreleased
+
+- Push tests verify the account with Supabase Auth. Notification grouping and
+  expired-subscription cleanup are owner-scoped; push egress is limited to
+  supported browser services. Unknown push services are reported, not deleted.
+- Weekly digests use the owner's confirmed email, escape city labels in HTML,
+  and report subscription read failures instead of claiming an empty run.
+- Fixed city resolution in the subscription UI. A failed batch upsert no longer
+  deletes the device's existing subscription first.
+- Isolated public offline caches from private routes and show stale data honestly.
+  Operator responses are non-cacheable, and dashboard fields are rendered as text.
+- Redacted bot URLs from application/access logs and transport errors. Check
+  existing proxy logging separately; these changes do not rewrite historical logs.
+- Serve bundled web fonts with the correct MIME type on Windows.
+- Fixed the production image context, added a container smoke gate, and made
+  client and Web Push contract tests portable and independent of live providers.
+
 ## [1.10.0] - 2026-12-05
 
 **«همه‌جا» — بخش ۲:** نسیم حالا داخل مرورگر هم هست، و اپ شخصی‌تر شد.

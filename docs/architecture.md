@@ -1,73 +1,46 @@
 # Architecture
 
-NASIM is a uv-workspace monorepo. The core is a pure Python library that
-knows nothing about HTTP frameworks or MCP; every other surface is a thin
-adapter over it.
+NASIM serves the same Persian city, weather, air-quality and Hafez domain
+through several interfaces. The Python workspace is the source of truth for
+that domain. The optional notification functions run in a user's own Supabase
+project; the public API does not store accounts or send email on their behalf.
 
-```
-nasim/
-├── packages/
-│   ├── core/                  # nasim-core: cities, weather, aqi (+ poetry,
-│   │   │                      #   calendar_fa, advice, brief, text_fa later)
-│   │   ├── src/nasim/         # pure Python, no web deps, PyPI-ready
-│   │   └── tests/             # fixtures only; no live services
-│   ├── mcp/                   # nasim-mcp: FastMCP server (v0.4.0)
-│   └── api/                   # FastAPI app as Vercel function (v0.6.0)
-├── web/                       # Next.js PWA (Phase 2)
-├── tools/                     # reproducible data build scripts
-├── docs/                      # architecture, data-sources, decisions/
-└── .github/workflows/         # ci.yml
-```
+| Component | Responsibility | Boundary |
+| --- | --- | --- |
+| `nasim-core` | Bundled GeoNames cities and Hafez poems, Persian dates and text, weather/AQI providers, decisions, briefs, alerts and chat quota | No dependency on FastAPI or MCP; Open-Meteo I/O is behind provider interfaces |
+| `nasim-api` | FastAPI route registration, configuration, validation, operator dashboard and PWA | `nasim-api` CLI or `uvicorn nasim_api.app:app`; ships its static UI in the wheel |
+| `nasim-mcp` | MCP tools, prompts and resources over stdio | `nasim-mcp` CLI; protocol tests run a real child process |
+| `nasim-client` / `client-js` | Typed Python and dependency-free JavaScript HTTP clients | Consumers of the public API, not another implementation of the domain |
+| `nasim-tgbot` | Optional messenger webhook, Bot API adapter and Telegram Mini App | Mounted by the API when installed; disabled integrations do not impersonate working bots |
+| `extension` | Manifest V3 weather popup and options | Separate browser client; not bundled into the API wheel |
+| `nasim-push` / `nasim-digest` | Scheduled notifications, verified-account test sends, weather fetch and delivery | Deno functions inside the configured Supabase project; service-role credentials stay there |
 
-## Layering rules
+## Request and state boundaries
 
-1. **Core purity** — `packages/core` depends only on `pydantic` and `httpx`.
-   No framework imports, no global I/O, no environment lookups. It can be
-   open-sourced later without untangling anything (see the licensing ADR).
-2. **Provider pattern** — every external data source implements a Protocol
-   (`WeatherProvider` now; `AqiProvider` naming stays inside the aqi module
-   for now; poetry/calendar/advice follow the same pattern). Sources can be
-   swapped, combined or failed over without touching call-sites.
-3. **Dual outputs** — every capability produces (a) typed Pydantic models
-   for machines and (b) short Persian human text via `label_fa` /
-   `user_message_fa`. MCP/API layers compose both.
-4. **Errors** — `NasimError` subclasses carry a safe Persian
-   `user_message_fa`; technical detail goes to logs only. Friendly error
-   messages are a core feature, not an afterthought.
-5. **Caching** — a `Cache` protocol with per-entry TTL; the default is a
-   thread-safe in-memory implementation (weather 10 min, AQI 30 min). Redis
-   and DB-backed caches implement the same protocol in Phase 2 so the
-   serverless API can share behavior without code changes.
-6. **Resilience** — one shared HTTP helper: timeouts, retries with
-   exponential backoff on transient failures, no retry on 4xx. Graceful
-   degradation: AQI failing must not take weather down; missing optional
-   fields must not fail parsing.
+- **Forecast:** the API or MCP resolves a city, calls the weather and AQI providers,
+  then formats core models. Provider TTL caches are process-local; forecasts are
+  model estimates, not ground-station measurements.
+- **Accounts:** the PWA is usable without an account. Optional sync goes directly
+  to the user's Supabase project. Row-level security restricts user writes;
+  service-role reads in notification jobs must explicitly scope user operations.
+- **Offline:** an installed shell and selected public API responses can be served
+  from the device. A network fallback is marked stale. Bot, chat quota and operator
+  routes are not offline data sources.
+- **Quotas:** in-memory defaults are per process. Optional SQLite counters use
+  transactions on one host; a shared SQLite path is not a multi-host quota service.
+  See [worker deployment](deploy-workers.md) before increasing worker count.
+- **Notifications:** push groups rows by owner and endpoint; a digest resolves its
+  recipient from confirmed Auth data. The two functions call Open-Meteo directly,
+  so notification delivery is independent of availability of the public NASIM API.
 
-## Data flow (v0.1.0)
+## Checks before deployment
 
-```
-caller (tests/CLI/MCP later)
-  → CityRepository.search("مشهد")       # normalization + fuzzy match
-  → OpenMeteoWeatherProvider.get_forecast(city.lat, city.lon, days)
-      → Cache.get → miss → httpx (timeout, retries) → parse to models → Cache.set
-  → typed WeatherForecast + Persian labels
-```
+Use the locked Python workspace (Python 3.12 or newer for the complete workspace).
+CI checks Ruff, mypy's configured package set, pytest with an 85% coverage floor,
+Deno notification tests, JavaScript contracts and the locked runtime dependencies.
+The image job starts the production container and checks health, a bundled city,
+a static asset and package imports. These checks do not create Supabase tables,
+register a bot, send real messages or establish production capacity.
 
-## Testing strategy
-
-- Unit tests over recorded fixtures and `httpx.MockTransport` — deterministic,
-  offline, fast (no live services, ever).
-- Live checks isolated behind the `integration` marker, excluded by default
-  and never run in CI.
-- Dataset integrity is itself tested (unique ids, coordinate bounds, all 31
-  provinces, ≥150 cities, capitals present).
-
-## What lands where (later milestones)
-
-- `nasim.text_fa` (digits/ZWNJ/normalization) absorbs the cities normalize
-  module; `cities` keeps importing it through a stable path.
-- `nasim.poetry` ships `hafez.json` as package data next to an `ATTRIBUTION`
-  file, exactly like `cities.json`.
-- `nasim-mcp` will be its own distribution importing `nasim-core`; the MCP
-  layer holds no business logic — tools are one-call adapters over core
-  services.
+- [HTTP API](api.md) · [MCP](mcp.md) · [PWA](pwa.md) · [messenger and extension](everywhere.md)
+- [Account setup](supabase-setup.md) · [push setup](push-setup.md) · [digest setup](digest-setup.md)

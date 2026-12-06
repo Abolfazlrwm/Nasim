@@ -118,7 +118,8 @@ class TestMiniApp:
         assert body["user"]["id"] == 555
 
     def test_tampered_signature_is_refused(self, client: TestClient) -> None:
-        tampered = _signed_init_data()[:-1] + "0"
+        signed = _signed_init_data()
+        tampered = signed[:-1] + ("1" if signed.endswith("0") else "0")
         response = client.post("/bot/miniapp/auth", json={"init_data": tampered})
         assert response.status_code == 401
         assert response.json()["valid"] is False

@@ -42,6 +42,10 @@ export function digestRow(city) {
   return `${city.cityLabel}: ${wmoLabelFa(city.wmoCode)}، ${range}${rain}، ${aqiPart}`;
 }
 
+function escapeText(value) {
+  return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
 function rowsHtml(datas) {
   return datas
     .map((city) => {
@@ -50,7 +54,7 @@ function rowsHtml(datas) {
         ? `${toFa(Math.round(city.usAqi))} — ${AQI_LABELS_FA[aqi]}`
         : "در دسترس نیست";
       return `<tr>` +
-        `<td style="padding:6px 12px;border-bottom:1px solid #e2e8f0;">${city.cityLabel}</td>` +
+        `<td style="padding:6px 12px;border-bottom:1px solid #e2e8f0;">${escapeText(city.cityLabel)}</td>` +
         `<td style="padding:6px 12px;border-bottom:1px solid #e2e8f0;">${wmoLabelFa(city.wmoCode)}</td>` +
         `<td style="padding:6px 12px;border-bottom:1px solid #e2e8f0;direction:ltr;">` +
         `${toFa(Math.round(city.tempMin))}° … ${toFa(Math.round(city.tempMax))}°</td>` +

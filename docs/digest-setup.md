@@ -49,7 +49,7 @@ ALTER TABLE digest_subscriptions RENAME TO nasim_digest_subscriptions;
 ```
 
 و از همین نسخه، کارت **«دیجست هفتگی ایمیلی»** در تنظیمات PWA همین
-جدول را می‌سازد و پر می‌کند — دیگر نیازی به دست‌کاری SQL نیست؛ فقط
+جدول را پر می‌کند — ساخت جدول و سیاست امنیتی بالا همچنان لازم است. پس از آن
 اتصال Supabase + ورود کافی است و ردیف در پروژه‌ی خودتان ذخیره می‌شود.
 
 ## ۲. کلیدها
@@ -81,6 +81,7 @@ select cron.schedule(
     url     := 'https://<project-ref>.functions.supabase.co/nasim-digest',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
+      'Authorization', 'Bearer <ANON_KEY>',
       'x-nasim-cron', '<NASIM_DIGEST_CRON_SECRET>'
     ),
     body    := '{}'::jsonb
@@ -110,3 +111,8 @@ curl -X POST "https://<project-ref>.functions.supabase.co/nasim-digest" \
   رد کند، آن هفته ایمیل نمی‌رسد — صادقانه مستند است، نه وعده‌ی دروغین.
 - کل اجرا زیر `deno test tests/deno/test_digest.ts` با فیکِ کامل
   (Open-Meteo، Resend، Supabase، ساعت) اجرا می‌شود — ۱۳ تست.
+
+مقصد ارسال، ایمیل **تأییدشده‌ی حساب** در Supabase Auth است، نه مقدار قابل ویرایش
+ستون `email`. آزمون فوری فقط سطر `user_id` نشست را می‌خواند. کرون پیش از ارسال
+مالک هر سطر را بررسی می‌کند؛ `recipient_not_verified` یعنی هیچ ایمیلی برای آن
+سطر ارسال نشد. خطای خواندن اشتراک‌ها پاسخ 503 می‌دهد، نه گزارش موفق با صفر ارسال.

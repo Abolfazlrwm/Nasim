@@ -31,7 +31,7 @@ export interface DigestCity {
 }
 
 export interface DigestSubRow {
-  email: string;
+  user_id: string;
   digest_weekday: number;
   cities: DigestCity[];
 }
@@ -61,7 +61,7 @@ export interface DigestOutcome {
 /** One subscriber: fetch their cities, build, send. Failed cities are
  * skipped honestly — a partial digest still goes out. */
 export async function sendForSubscription(
-  sub: DigestSubRow,
+  sub: DigestSubRow & { email: string },
   deps: HandlerDeps,
   { test = false } = {},
 ): Promise<DigestOutcome> {
@@ -115,6 +115,9 @@ async function authorized(request: Request, env: NasimDigestEnv): Promise<boolea
 }
 
 export async function handleRequest(request: Request, deps: HandlerDeps): Promise<Response> {
+  if (request.method !== "POST") {
+    return Response.json({ error: "POST only" }, { status: 405, headers: { Allow: "POST" } });
+  }
   let body: { test?: boolean } = {};
   try {
     body = await request.json();
@@ -124,18 +127,21 @@ export async function handleRequest(request: Request, deps: HandlerDeps): Promis
   const supabase = (deps.supabaseFactory ?? defaultFactory)(deps.env);
 
   // test mode: a signed-in user gets their own digest immediately
-  if (body.test) {
-    const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-    const { data: userData, error: userError } = await supabase.auth.getUser(token);
-    if (userError || !userData?.user?.email) {
+  if (body?.test === true) {
+    const token = /^Bearer (\S+)$/i.exec(request.headers.get("Authorization") ?? "")?.[1];
+    const user = token ? (await supabase.auth.getUser(token)).data.user : null;
+    if (!user?.id || !user.email || !user.email_confirmed_at) {
       return Response.json(
         { error: "auth_required", message_fa: "برای ارسال تست، وارد حساب شوید." },
         { status: 401 },
       );
     }
-    const rows = await selectSubscriptions(supabase);
-    const mine = (rows ?? []).filter((row) => row.email === userData.user!.email);
-    const sent = await Promise.all(mine.map((sub) => sendForSubscription(sub, deps, { test: true })));
+    const { data, error } = await selectSubscriptions(supabase).eq("user_id", user.id);
+    if (error) return Response.json({ error: "subscription_read_failed" }, { status: 503 });
+    const email = user.email;
+    const sent = await Promise.all((data ?? []).map((sub) =>
+      sendForSubscription({ ...sub, email }, deps, { test: true })
+    ));
     return Response.json({ mode: "test", results: sent });
   }
 
@@ -148,11 +154,18 @@ export async function handleRequest(request: Request, deps: HandlerDeps): Promis
   }
 
   const now = deps.now ?? new Date();
-  const rows = (await selectSubscriptions(supabase)) ?? [];
+  const { data, error } = await selectSubscriptions(supabase);
+  if (error) return Response.json({ error: "subscription_read_failed" }, { status: 503 });
+  const rows = data ?? [];
   const due = rows.filter((row) => isDigestDue(row, now));
-  const results: DigestOutcome[] = [];
+  const results: Array<DigestOutcome | { ok: false; error: string }> = [];
   for (const sub of due) {
-    results.push(await sendForSubscription(sub, deps));
+    const { data: owner, error: lookupError } = await supabase.auth.admin.getUserById(sub.user_id);
+    if (lookupError || !owner.user?.email_confirmed_at || !owner.user.email) {
+      results.push({ ok: false, error: "recipient_not_verified" });
+      continue;
+    }
+    results.push(await sendForSubscription({ ...sub, email: owner.user.email }, deps));
   }
   return Response.json({
     mode: "cron",
@@ -167,8 +180,7 @@ export async function handleRequest(request: Request, deps: HandlerDeps): Promis
 function selectSubscriptions(client: SupabaseClient) {
   return client
     .from("nasim_digest_subscriptions")
-    .select("email,digest_weekday,cities")
-    .then(({ data }: { data: DigestSubRow[] | null }) => data);
+    .select("user_id,digest_weekday,cities");
 }
 
 function defaultFactory(env: NasimDigestEnv): SupabaseClient {
@@ -177,7 +189,7 @@ function defaultFactory(env: NasimDigestEnv): SupabaseClient {
   });
 }
 
-Deno.serve((request) => {
+if (import.meta.main) Deno.serve((request) => {
   const env: NasimDigestEnv = {
     SUPABASE_URL: Deno.env.get("SUPABASE_URL") ?? "",
     SUPABASE_SERVICE_ROLE_KEY: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -116,7 +117,8 @@ class TestDayRoll:
         # old-day rows are actually gone from the file, not just unread
         import sqlite3
 
-        rows = sqlite3.connect(db_path).execute("SELECT day, spent FROM quota").fetchall()
+        with closing(sqlite3.connect(db_path)) as conn:
+            rows = conn.execute("SELECT day, spent FROM quota").fetchall()
         assert len(rows) == 2 and all(row[0] == "1405/09/16" for row in rows)
 
     def test_missing_directory_is_created(self, tmp_path) -> None:

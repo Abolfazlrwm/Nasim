@@ -96,3 +96,7 @@ Setup: [Real web push](push-setup.md) · rationale:
 [ADR 0015](decisions/0015-push-edge-function.md). The sender crypto is
 cross-validated against the reference `web-push` package (both
 directions) in `scripts/test_push_sender.mjs`.
+
+Offline fallback is limited to public data routes and the installed shell. Chat
+quota, bot and operator routes go to the network. A cached public response is
+marked `X-Nasim-Data-Source: offline-cache` so the PWA can warn about stale data.

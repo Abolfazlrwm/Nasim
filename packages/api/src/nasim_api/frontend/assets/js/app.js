@@ -181,16 +181,14 @@ async function fetchJSON(path) {
       const payload = await resp.json().catch(() => null);
       throw new ApiError(payload?.detail, resp.status);
     }
-    hideBanner();
+    if (resp.headers.get("X-Nasim-Data-Source") === "offline-cache") {
+      showBanner("آفلاین — این آخرین داده‌ی ذخیره‌شده است و ممکن است قدیمی باشد");
+    } else {
+      hideBanner();
+    }
     return await resp.json();
   } catch (error) {
     if (error instanceof ApiError) throw error;
-    // Network-level failure → try the service-worker cache.
-    const cached = await caches?.match?.(path);
-    if (cached) {
-      showBanner("آفلاین — این آخرین داده‌ی ذخیره‌شده است و ممکن است قدیمی باشد");
-      return cached.json();
-    }
     showBanner("اتصال به سرور برقرار نشد؛ بعداً دوباره تلاش کنید", true);
     throw error;
   }

@@ -5,8 +5,8 @@
 
 "use strict";
 
-const SHELL = "nasim-shell-v7";
-const DATA = "nasim-data-v7";
+const SHELL = "nasim-shell-v8";
+const DATA = "nasim-data-v8";
 
 const SHELL_ASSETS = [
   "/",
@@ -37,7 +37,7 @@ self.addEventListener("activate", (event) => {
       .then((names) =>
         Promise.all(
           names
-            .filter((name) => name !== SHELL && name !== DATA)
+            .filter((name) => /^nasim-(shell|data)-v\d+$/.test(name) && name !== SHELL && name !== DATA)
             .map((name) => caches.delete(name)),
         ),
       )
@@ -78,41 +78,46 @@ self.addEventListener("notificationclick", (event) => {
   );
 });
 
+// Cache only documented public APIs. New routes are network-only by default.
+const PUBLIC_DATA = /^\/v1\/(?:cities|weather|air-quality|air-advice|alerts|daily-brief|decisions|poetry)(?:\/|$)/;
+
+async function networkFirst(request) {
+  let response;
+  try {
+    response = await fetch(request);
+  } catch (error) {
+    const cached = await (await caches.open(DATA)).match(request);
+    if (!cached) throw error;
+    const headers = new Headers(cached.headers);
+    headers.set("X-Nasim-Data-Source", "offline-cache");
+    return new Response(cached.body, { status: cached.status, headers });
+  }
+  try {
+    const cache = await caches.open(DATA);
+    if (/no-store|private|no-cache/i.test(response.headers.get("Cache-Control") || "")) {
+      await cache.delete(request);
+    } else if (response.ok && !response.redirected) {
+      await cache.put(request, response.clone());
+    }
+  } catch {
+    // Storage can be disabled or full; a valid network response still wins.
+  }
+  return response;
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) {
-    return;
-  }
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin
+      || request.cache === "no-store" || request.headers.has("Authorization")
+      || request.headers.has("X-Admin-Token")) return;
 
-  if (new URL(request.url).pathname.startsWith("/v1/") || request.url.includes("/about")) {
-    // Data: network-first, cache fallback.
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(DATA).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => caches.match(request)),
-    );
-    return;
+  if (url.pathname === "/about" || PUBLIC_DATA.test(url.pathname)) {
+    event.respondWith(networkFirst(request));
+  } else if (!url.search && SHELL_ASSETS.includes(url.pathname)) {
+    // Shell revisions are installed atomically by the install event.
+    event.respondWith(caches.open(SHELL).then(async (cache) =>
+      (await cache.match(request)) || fetch(request)
+    ));
   }
-
-  // Shell: cache-first, refresh in the background.
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      const refresh = fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(SHELL).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || refresh;
-    }),
-  );
 });

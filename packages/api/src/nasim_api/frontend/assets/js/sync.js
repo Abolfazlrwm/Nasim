@@ -199,6 +199,28 @@
       return true;
     }
 
+    // Commit all desired rows in a single PostgREST upsert. Prune only after
+    // it succeeds: a failed refresh must never erase a working subscription.
+    async function replaceSubscriptionCities(endpoint, rows) {
+      const session = await ensureFresh();
+      if (!session) throw new NasimSyncError("برای ثبت push وارد شوید", "not_signed_in");
+      if (!rows.length || rows.some((row) => !row.city_id || row.endpoint !== endpoint)) {
+        throw new NasimSyncError("شهر یا دستگاه مشخص نیست", "invalid_subscription");
+      }
+      const table = "/rest/v1/nasim_push_subscriptions";
+      await request(table, rows.map((row) => ({ ...row, user_id: session.user_id })),
+        { Prefer: "resolution=merge-duplicates" });
+      // PostgREST uses double-quoted values inside in.(...). Escape its two
+      // quoting characters before URLSearchParams handles URL encoding.
+      const quoted = rows.map((row) => JSON.stringify(row.city_id));
+      const params = new URLSearchParams({
+        user_id: "eq." + session.user_id,
+        endpoint: "eq." + endpoint,
+        city_id: "not.in.(" + quoted.join(",") + ")",
+      });
+      await request(table + "?" + params, undefined, {}, "DELETE");
+    }
+
     async function saveDigestSubscription(row) {
       const session = await ensureFresh();
       if (!session) throw new NasimSyncError("برای ثبت دیجست وارد شوید", "not_signed_in");
@@ -256,6 +278,7 @@
       signOut: signOut,
       saveSubscription: saveSubscription,
       deleteSubscription: deleteSubscription,
+      replaceSubscriptionCities: replaceSubscriptionCities,
       saveDigestSubscription: saveDigestSubscription,
       loadDigestSubscription: loadDigestSubscription,
       deleteDigestSubscription: deleteDigestSubscription,

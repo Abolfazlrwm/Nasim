@@ -1087,35 +1087,20 @@ async function subscriptionCityNames() {
   return names;
 }
 
+function lookupSubscriptionCity(name) {
+  return fetchJSON("/v1/cities/" + encodeURIComponent(name));
+}
+
 async function rebuildSubscriptionRows(stored, notifyHour) {
-  // Replace this device's city rows with the current favorites.
-  // delete-then-upsert leaves a seconds-wide gap — acceptable for a
-  // personal-scale daily digest, and much simpler than diffing.
   const names = await subscriptionCityNames();
-  await syncClient.deleteSubscription(stored.endpoint);
-  const kept = [];
-  for (const name of names) {
-    try {
-      const list = await fetchJSON("/cities?q=" + encodeURIComponent(name));
-      const city = list[0];
-      if (!city) continue;
-      await syncClient.saveSubscription({
-        endpoint: stored.endpoint,
-        p256dh: stored.p256dh,
-        auth: stored.auth,
-        city_id: city.name_fa,
-        city_label: city.name_fa,
-        latitude: city.lat,
-        longitude: city.lon,
-        notify_hour: notifyHour,
-        timezone: "Asia/Tehran",
-      });
-      kept.push(city.name_fa);
-    } catch (error) {
-      // a broken city lookup must not break the whole digest
-    }
-  }
-  if (kept.length === 0) throw new Error("no city could be resolved");
+  const cities = await Promise.all(names.map(lookupSubscriptionCity));
+  const rows = cities.map((city) => ({
+    endpoint: stored.endpoint, p256dh: stored.p256dh, auth: stored.auth,
+    city_id: city.name_fa, city_label: city.name_fa,
+    latitude: city.lat, longitude: city.lon, notify_hour: notifyHour, timezone: "Asia/Tehran",
+  }));
+  await syncClient.replaceSubscriptionCities(stored.endpoint, rows);
+  const kept = rows.map((row) => row.city_id);
   localStorage.setItem(PUSH_SUB_KEY, JSON.stringify({
     ...stored,
     notify_hour: notifyHour,
@@ -1259,7 +1244,8 @@ function digestCard() {
 
   const emailInput = el("input", {
     type: "email",
-    placeholder: "ایمیل مقصد",
+    readonly: "",
+    placeholder: "ایمیل تأییدشده‌ی حساب",
     dir: "ltr",
     "aria-label": "ایمیل مقصد دیجست",
     value: syncClient.currentEmail() || "",
@@ -1279,18 +1265,8 @@ function digestCard() {
         setNote("اول حداقل یک شهر را به علاقه‌مندی‌ها اضافه کنید.");
         return;
       }
-      const cities = [];
-      for (const name of names.slice(0, NasimDigest.MAX_CITIES)) {
-        try {
-          const list = await fetchJSON("/cities?q=" + encodeURIComponent(name));
-          const city = list[0];
-          if (city) {
-            cities.push({ label: city.name_fa, latitude: city.lat, longitude: city.lon });
-          }
-        } catch (error) {
-          // a broken city lookup must not break the whole subscription
-        }
-      }
+      const resolved = await Promise.all(names.slice(0, NasimDigest.MAX_CITIES).map(lookupSubscriptionCity));
+      const cities = resolved.map((city) => ({ label: city.name_fa, latitude: city.lat, longitude: city.lon }));
       const row = NasimDigest.buildRow({
         email: emailInput.value,
         weekday: Number(weekdaySelect.value),
@@ -1332,7 +1308,6 @@ function digestCard() {
   // prefill the existing subscription, honestly silent when absent
   syncClient.loadDigestSubscription().then((row) => {
     if (!row) return;
-    emailInput.value = row.email || emailInput.value;
     if (Number.isInteger(row.digest_weekday)) weekdaySelect.value = String(row.digest_weekday);
     setNote(`اشتراک فعلی: روز ${NasimDigest.WEEKDAYS_FA[row.digest_weekday] ?? "؟"}، ${Array.isArray(row.cities) ? row.cities.length : 0} شهر.`);
   }).catch((error) => {

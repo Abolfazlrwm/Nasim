@@ -5,7 +5,7 @@
  * no network); the offline endpoints use the bundled datasets. */
 
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { NasimApiError, NasimClient } from "../packages/client-js/nasim-client.js";
 
 let passed = 0;
@@ -25,13 +25,22 @@ async function test(name, fn) {
 /** uvicorn on port 0 with the echo chat provider; returns the client. */
 async function startServer(extraEnv = {}) {
   const script = `
+import sys
 import uvicorn
+from nasim_api import deps
 from nasim_api.main import build_app
-config = uvicorn.Config(build_app(), host="127.0.0.1", port=0, log_level="info")  # the banner carries the port
+sys.path.insert(0, "packages/api/tests")
+from api_fakes import FakeWeatherProvider, FakeAirQualityProvider
+app = build_app()
+app.dependency_overrides[deps.weather_provider] = lambda: FakeWeatherProvider()
+app.dependency_overrides[deps.air_quality_provider] = lambda: FakeAirQualityProvider()
+config = uvicorn.Config(app, host="127.0.0.1", port=0, log_level="info")  # the banner carries the port
 server = uvicorn.Server(config)
 server.run()
 `;
-  const child = spawn("uv", ["run", "--active", "python", "-c", script], {
+  const python = execFileSync("uv", ["run", "--no-sync", "python", "-c", "import sys; print(sys.executable)"],
+    { encoding: "utf8" }).trim();
+  const child = spawn(python, ["-c", script], {
     env: { ...process.env, NASIM_CHAT_PROVIDER: "echo", NASIM_CHAT_API_KEY: "", ...extraEnv },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -47,6 +56,7 @@ server.run()
     if (child.exitCode !== null) break;
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
+  stopServer(child);
   throw new Error(`uvicorn did not start:\n${out.slice(-600)}`);
 }
 

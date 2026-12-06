@@ -69,7 +69,8 @@ export interface DeviceGroup {
 export function groupByEndpoint(subs: SubRow[]): DeviceGroup[] {
   const groups = new Map<string, DeviceGroup>();
   for (const row of subs) {
-    let group = groups.get(row.endpoint);
+    const key = JSON.stringify([row.user_id, row.endpoint]);
+    let group = groups.get(key);
     if (!group) {
       group = {
         endpoint: row.endpoint,
@@ -78,7 +79,7 @@ export function groupByEndpoint(subs: SubRow[]): DeviceGroup[] {
         dueRow: row,
         cities: [],
       };
-      groups.set(row.endpoint, group);
+      groups.set(key, group);
     }
     if (!group.cities.some((city) => city.city_id === row.city_id)) {
       group.cities.push(row);
@@ -114,19 +115,20 @@ function vapidFromEnv(env: NasimEnv) {
   };
 }
 
-/** Decode the JWT payload of an Authorization header without
- * verification — the platform has already verified the token
- * (verify_jwt), we only need the user id claim for test mode. */
-function userIdFromAuth(header: string | null): string | null {
-  if (!header?.startsWith("Bearer ")) return null;
-  const token = header.slice(7);
-  const parts = token.split(".");
-  if (parts.length !== 3) return null;
+/** Subscription URLs come from users. Only send to browser-operated HTTPS
+ * push services, never to arbitrary hosts or to redirect destinations. */
+export function trustedPushEndpoint(endpoint: string): boolean {
   try {
-    const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
-    return typeof payload.sub === "string" ? payload.sub : null;
+    const url = new URL(endpoint);
+    if (url.protocol !== "https:" || url.port || url.username || url.password || url.hash) {
+      return false;
+    }
+    return url.hostname === "fcm.googleapis.com"
+      || url.hostname === "updates.push.services.mozilla.com"
+      || url.hostname.endsWith(".push.apple.com")
+      || url.hostname.endsWith(".notify.windows.com");
   } catch {
-    return null;
+    return false;
   }
 }
 
@@ -197,11 +199,18 @@ export async function handleRequest(req: Request, deps: HandlerDeps): Promise<Re
     // empty body from the cron trigger is fine
   }
 
-  const isCron = env.NASIM_PUSH_CRON_SECRET !== undefined
+  const isCron = Boolean(env.NASIM_PUSH_CRON_SECRET)
     && req.headers.get("x-nasim-cron") === env.NASIM_PUSH_CRON_SECRET;
-  const userId = userIdFromAuth(req.headers.get("Authorization"));
+  let userId: string | undefined;
+  if (!isCron && body?.test === true) {
+    const token = /^Bearer (\S+)$/i.exec(req.headers.get("Authorization") ?? "")?.[1];
+    if (token) {
+      const { data, error } = await supabase.auth.getUser(token);
+      if (!error) userId = data.user?.id;
+    }
+  }
 
-  if (!isCron && !(userId && body.test === true)) {
+  if (!isCron && !userId) {
     return json({
       error: "unauthorized: either the x-nasim-cron secret or a signed-in test request is required",
     }, 401);
@@ -236,6 +245,11 @@ export async function handleRequest(req: Request, deps: HandlerDeps): Promise<Re
     for (const group of due) {
       const tail = group.endpoint.slice(-12);
       try {
+        if (!trustedPushEndpoint(group.endpoint)) {
+          failed += 1;
+          results.push({ error: "unsupported_push_service" });
+          continue;
+        }
         // one digest per device: fetch every city, brief the worst
         const datas: Array<{ cityLabel: string; temp: number; wind: number; wmoCode: number; usAqi: number }> = [];
         const cityErrors: string[] = [];
@@ -266,11 +280,13 @@ export async function handleRequest(req: Request, deps: HandlerDeps): Promise<Re
         );
         if (outcome.status === 404 || outcome.status === 410) {
           // subscription expired — delete every row of this endpoint
-          await supabase
+          const { error, count } = await supabase
             .from("nasim_push_subscriptions")
-            .delete()
+            .delete({ count: "exact" })
+            .eq("user_id", group.userId)
             .eq("endpoint", group.endpoint);
-          deleted += group.cities.length;
+          if (error) throw new Error("subscription_cleanup_failed");
+          deleted += count ?? 0;
           results.push({ endpoint: tail, status: outcome.status, deleted: true, cities: group.cities.length });
         } else if (outcome.ok) {
           sent += 1;

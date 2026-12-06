@@ -8,7 +8,7 @@
 // with the receiver's keys, asserting the actual Persian text.
 
 import assert from "node:assert/strict";
-import { handleRequest, type NasimEnv, type SubRow } from "../../supabase/functions/nasim-push/index.ts";
+import { groupByEndpoint, handleRequest, trustedPushEndpoint, type NasimEnv, type SubRow } from "../../supabase/functions/nasim-push/index.ts";
 
 /* ---------- WebCrypto receiver-side decryptor (RFC 8291) ---------- */
 
@@ -105,12 +105,15 @@ function fakeSupabase(rows: SubRow[], prefsByUser: Record<string, unknown>) {
         return Promise.resolve(rec.result);
       },
       then: (onFulfilled: (r: { data: unknown; error: unknown }) => unknown) =>
-        Promise.resolve(rec.result).then(onFulfilled),
+        Promise.resolve({ ...rec.result, count: rows.length }).then(onFulfilled),
     };
     return query;
   };
   return {
     calls,
+    auth: { getUser: async (token: string) => ({
+      data: { user: token === "fixture-session" ? { id: "u-9" } : null }, error: null,
+    }) },
     deletedEndpoints: () => calls.filter((c) => c.ops.includes("delete()")).map((c) => c.ops.find((op) => op.startsWith("eq(endpoint="))!),
     from: build,
   };
@@ -136,7 +139,7 @@ function fakeFetch(cityData: Record<string, { temp: number; wind: number; code: 
         return new Response(JSON.stringify(weather), { headers: { "Content-Type": "application/json" } });
       }
     }
-    if (url.startsWith("http://push.local/")) {
+    if (url.startsWith("https://fcm.googleapis.com/")) {
       const status = statusByUrl.get(url) ?? 200;
       const raw = init?.body;
       pushes.push({
@@ -169,7 +172,7 @@ const NOW = new Date("2026-06-01T03:30:00Z"); // 07:00 in Asia/Tehran
 
 function row(overrides: Partial<SubRow>): SubRow {
   return {
-    endpoint: "http://push.local/device-a",
+    endpoint: "https://fcm.googleapis.com/device-a",
     p256dh: "pub",
     auth: "auth",
     user_id: "u-1",
@@ -181,11 +184,6 @@ function row(overrides: Partial<SubRow>): SubRow {
     timezone: "Asia/Tehran",
     ...overrides,
   };
-}
-
-function userJwt(userId: string): string {
-  const payload = b64u(enc.encode(JSON.stringify({ sub: userId })));
-  return `Bearer aaa.${payload}.bbb`;
 }
 
 function post(body: unknown, headers: Record<string, string> = {}) {
@@ -226,12 +224,12 @@ Deno.test("cron sweep: one digest per due device, cities worst-first, payload de
   const receiver = await makeReceiverKeys();
   const rows: SubRow[] = [
     // device A — two cities, both due at 07:00
-    row({ endpoint: "http://push.local/a", p256dh: receiver.p256dh, auth: receiver.auth, city_id: "تهران", city_label: "تهران", latitude: 35.7, longitude: 51.4 }),
-    row({ endpoint: "http://push.local/a", p256dh: receiver.p256dh, auth: receiver.auth, city_id: "شیراز", city_label: "شیراز", latitude: 29.6, longitude: 52.5 }),
+    row({ endpoint: "https://fcm.googleapis.com/a", p256dh: receiver.p256dh, auth: receiver.auth, city_id: "تهران", city_label: "تهران", latitude: 35.7, longitude: 51.4 }),
+    row({ endpoint: "https://fcm.googleapis.com/a", p256dh: receiver.p256dh, auth: receiver.auth, city_id: "شیراز", city_label: "شیراز", latitude: 29.6, longitude: 52.5 }),
     // device A again — duplicate city row must dedupe
-    row({ endpoint: "http://push.local/a", p256dh: receiver.p256dh, auth: receiver.auth, city_id: "تهران", city_label: "تهران", latitude: 35.7, longitude: 51.4 }),
+    row({ endpoint: "https://fcm.googleapis.com/a", p256dh: receiver.p256dh, auth: receiver.auth, city_id: "تهران", city_label: "تهران", latitude: 35.7, longitude: 51.4 }),
     // device B — different hour, not due
-    row({ endpoint: "http://push.local/b", p256dh: "x", auth: "y", city_id: "قم", city_label: "قم", latitude: 34.6, longitude: 50.8, notify_hour: 8, user_id: "u-2" }),
+    row({ endpoint: "https://fcm.googleapis.com/b", p256dh: "x", auth: "y", city_id: "قم", city_label: "قم", latitude: 34.6, longitude: 50.8, notify_hour: 8, user_id: "u-2" }),
   ];
   const supabase = fakeSupabase(rows, { "u-1": { group: "none" } });
   const fetchStub = fakeFetch({
@@ -255,7 +253,7 @@ Deno.test("cron sweep: one digest per due device, cities worst-first, payload de
   assert.equal(fetchStub.pushes.length, 1);
 
   const push = fetchStub.pushes[0];
-  assert.equal(push.url, "http://push.local/a");
+  assert.equal(push.url, "https://fcm.googleapis.com/a");
   assert.match(push.authorization ?? "", /^vapid t=/);
   const payload = JSON.parse(await decryptAes128gcm(push.body, receiver.priv, receiver.pub, unB64u(receiver.auth)));
   assert.equal(payload.title, "نسیم — بریف ۲ شهر");
@@ -269,12 +267,12 @@ Deno.test("cron sweep: one digest per due device, cities worst-first, payload de
 Deno.test("test mode: signed-in user gets a (تست) brief even off-hour", async () => {
   const receiver = await makeReceiverKeys();
   const rows: SubRow[] = [
-    row({ endpoint: "http://push.local/c", p256dh: receiver.p256dh, auth: receiver.auth, user_id: "u-9", notify_hour: 9 }),
+    row({ endpoint: "https://fcm.googleapis.com/c", p256dh: receiver.p256dh, auth: receiver.auth, user_id: "u-9", notify_hour: 9 }),
   ];
   const supabase = fakeSupabase(rows, { "u-9": { group: "respiratory" } });
   const fetchStub = fakeFetch({ "35.7": { temp: 20, wind: 8, code: 3, usAqi: 120 } });
 
-  const res = await handleRequest(post({ test: true }, { Authorization: userJwt("u-9") }), {
+  const res = await handleRequest(post({ test: true }, { Authorization: "Bearer fixture-session" }), {
     env: ENV,
     fetchImpl: fetchStub.impl,
     supabaseFactory: () => supabase as unknown as never,
@@ -293,12 +291,12 @@ Deno.test("test mode: signed-in user gets a (تست) brief even off-hour", async
 Deno.test("expired subscription (410) deletes every row of that endpoint", async () => {
   const receiver = await makeReceiverKeys();
   const rows: SubRow[] = [
-    row({ endpoint: "http://push.local/dead", p256dh: receiver.p256dh, auth: receiver.auth }),
-    row({ endpoint: "http://push.local/dead", p256dh: receiver.p256dh, auth: receiver.auth, city_id: "شیراز", city_label: "شیراز", latitude: 29.6, longitude: 52.5 }),
+    row({ endpoint: "https://fcm.googleapis.com/dead", p256dh: receiver.p256dh, auth: receiver.auth }),
+    row({ endpoint: "https://fcm.googleapis.com/dead", p256dh: receiver.p256dh, auth: receiver.auth, city_id: "شیراز", city_label: "شیراز", latitude: 29.6, longitude: 52.5 }),
   ];
   const supabase = fakeSupabase(rows, {});
   const fetchStub = fakeFetch({ "35.7": { temp: 20, wind: 8, code: 3, usAqi: 60 }, "29.6": { temp: 24, wind: 10, code: 1, usAqi: 40 } });
-  fetchStub.statusByUrl.set("http://push.local/dead", 410);
+  fetchStub.statusByUrl.set("https://fcm.googleapis.com/dead", 410);
 
   const res = await handleRequest(post({}, { "x-nasim-cron": ENV.NASIM_PUSH_CRON_SECRET! }), {
     env: ENV,
@@ -309,11 +307,12 @@ Deno.test("expired subscription (410) deletes every row of that endpoint", async
   const summary = await res.json();
   assert.equal(summary.sent, 0);
   assert.equal(summary.deleted, 2); // both city rows of the dead device
-  assert.deepEqual(supabase.deletedEndpoints(), ["eq(endpoint=http://push.local/dead)"]);
+  assert.ok(supabase.calls.some((c) => c.ops.includes("delete()") && c.ops.includes("eq(user_id=u-1)")));
+  assert.deepEqual(supabase.deletedEndpoints(), ["eq(endpoint=https://fcm.googleapis.com/dead)"]);
 });
 
 Deno.test("all city fetches failing sends nothing and reports honestly", async () => {
-  const rows: SubRow[] = [row({ endpoint: "http://push.local/broken", p256dh: "x", auth: "y" })];
+  const rows: SubRow[] = [row({ endpoint: "https://fcm.googleapis.com/broken", p256dh: "x", auth: "y" })];
   const supabase = fakeSupabase(rows, {});
   const fetchStub = fakeFetch({ "35.7": null }); // upstream down for this city
 
@@ -332,7 +331,7 @@ Deno.test("all city fetches failing sends nothing and reports honestly", async (
 
 Deno.test("custom heat threshold from synced prefs rides into the digest", async () => {
   const receiver = await makeReceiverKeys();
-  const rows: SubRow[] = [row({ endpoint: "http://push.local/hot", p256dh: receiver.p256dh, auth: receiver.auth, city_id: "بندرعباس", city_label: "بندرعباس", latitude: 27.2, longitude: 56.3 })];
+  const rows: SubRow[] = [row({ endpoint: "https://fcm.googleapis.com/hot", p256dh: receiver.p256dh, auth: receiver.auth, city_id: "بندرعباس", city_label: "بندرعباس", latitude: 27.2, longitude: 56.3 })];
   const supabase = fakeSupabase(rows, { "u-1": { group: "none", alertThresholds: { heat_c: 42 } } });
   const fetchStub = fakeFetch({ "27.2": { temp: 43, wind: 10, code: 0, usAqi: 40 } });
 
@@ -348,4 +347,21 @@ Deno.test("custom heat threshold from synced prefs rides into the digest", async
   const lines = payload.body.split("\n");
   assert.equal(lines.length, 2); // info + heat at custom 42 (43 ≥ 42)
   assert.ok(lines[1].includes("گرمای شدید"));
+});
+
+Deno.test("push policy isolates owners and admits only supported service origins", () => {
+  assert.equal(groupByEndpoint([row({}), row({ user_id: "another-owner" })]).length, 2);
+  assert.equal(trustedPushEndpoint("https://web.push.apple.com/device"), true);
+  assert.equal(trustedPushEndpoint("https://updates.push.services.mozilla.com/device"), true);
+  assert.equal(trustedPushEndpoint("https://example.org/device"), false);
+  assert.equal(trustedPushEndpoint("http://fcm.googleapis.com/device"), false);
+});
+
+Deno.test("an unverified session never reads subscriptions", async () => {
+  const supabase = fakeSupabase([], {});
+  const response = await handleRequest(post({ test: true }, { Authorization: "Bearer expired" }), {
+    env: ENV, supabaseFactory: () => supabase as unknown as never,
+  });
+  assert.equal(response.status, 401);
+  assert.equal(supabase.calls.length, 0);
 });

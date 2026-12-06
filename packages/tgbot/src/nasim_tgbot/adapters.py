@@ -10,9 +10,23 @@ read documentation for are deliberately NOT hardcoded.
 
 from __future__ import annotations
 
+import logging
 from typing import Any, cast
 
 import httpx
+
+
+class _SkipBotRequestURLs(logging.Filter):
+    """HTTPX request URLs contain the Bot API credential in their path."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return not (
+            isinstance(record.args, tuple)
+            and any(isinstance(arg, httpx.URL) and "/bot" in arg.path for arg in record.args)
+        )
+
+
+_SKIP_BOT_URLS = _SkipBotRequestURLs()
 
 
 class BotApiError(Exception):
@@ -33,6 +47,7 @@ class BotApiAdapter:
         token: str,
         client: httpx.AsyncClient | None = None,
     ) -> None:
+        logging.getLogger("httpx").addFilter(_SKIP_BOT_URLS)
         self._base = base_url.rstrip("/")
         self._token = token
         self._client = client or httpx.AsyncClient(timeout=15.0)
@@ -45,8 +60,12 @@ class BotApiAdapter:
             )
             response.raise_for_status()
             data = response.json()
-        except httpx.HTTPError as error:  # network/status-level failure
-            raise BotApiError(method, f"تماس Bot API ناموفق بود: {error}") from error
+        except httpx.HTTPStatusError as error:
+            raise BotApiError(
+                method, f"تماس Bot API ناموفق بود: HTTP {error.response.status_code}"
+            ) from None
+        except (httpx.HTTPError, ValueError):
+            raise BotApiError(method, "پاسخ معتبر از Bot API دریافت نشد") from None
         if not data.get("ok"):
             raise BotApiError(
                 method,

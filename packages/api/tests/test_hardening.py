@@ -190,3 +190,18 @@ class TestUpstreamErrors:
         assert body["code"] == "upstream_error"
         assert "Open-Meteo" in body["message_fa"]
         assert body["request_id"]
+
+
+def test_webhook_secret_is_absent_from_app_and_uvicorn_logs(client, caplog) -> None:
+    import logging
+
+    secret = "fixture-webhook-credential"
+    path = f"/bot/webhook/{secret}"
+    with caplog.at_level(logging.INFO):
+        client.post(path)
+        logging.getLogger("uvicorn.access").info(
+            '%s - "%s %s HTTP/%s" %d', "client", "POST", path, "1.1", 404
+        )
+    records = [r for r in caplog.records if r.name in {"nasim_api", "uvicorn.access"}]
+    assert {r.name for r in records} == {"nasim_api", "uvicorn.access"}
+    assert all(secret not in r.getMessage() for r in records)

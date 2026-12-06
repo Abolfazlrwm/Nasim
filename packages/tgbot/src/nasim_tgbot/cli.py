@@ -41,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
         adapter = BotApiAdapter(base_url=base, token=token)
         me = await adapter.get_me()
         await adapter.set_webhook(args.url, secret)
-        print(f"✓ وب‌هوک برای @{me.get('username', '?')} ثبت شد → {args.url}")
+        print(f"✓ وب‌هوک برای @{me.get('username', '?')} ثبت شد.")
 
     try:
         asyncio.run(_run())

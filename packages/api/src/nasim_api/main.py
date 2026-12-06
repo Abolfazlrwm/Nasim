@@ -21,6 +21,7 @@ import nasim_api
 from nasim_api.config import Settings
 from nasim_api.errors import register_exception_handlers
 from nasim_api.hardening import (
+    WEBHOOK_ACCESS_FILTER,
     build_limiter,
     install_security_headers,
     request_context,
@@ -42,6 +43,7 @@ GZip و هدرهای امنیتی. پیکربندی با متغیرهای محی
 
 
 def _configure_logging(settings: Settings) -> None:
+    logging.getLogger("uvicorn.access").addFilter(WEBHOOK_ACCESS_FILTER)
     logging.basicConfig(
         level=settings.log_level.upper(),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",

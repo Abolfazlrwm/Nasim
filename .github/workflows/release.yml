@@ -70,7 +70,10 @@ jobs:
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v4
         with:
-          subject-path: dist/*
+          # Explicit patterns: uv also writes dist/.gitignore.
+          subject-path: |
+            dist/*.whl
+            dist/*.tar.gz
 
       - name: Upload distributions
         uses: actions/upload-artifact@v7

@@ -26,7 +26,7 @@ JSON card at `/`).
 
 ## Production hardening (v0.7.0)
 
-- **Rate limiting**: per-client sliding window (default 120 req/min,
+- **Rate limiting**: per-client sliding window on `/v1/*` and the Mini App sign-in only (default 120 req/min,
   `NASIM_RATE_LIMIT_MAX` / `NASIM_RATE_LIMIT_WINDOW_S`; `0` disables). 429 responses are Persian with
   `retry_after_s` and a `Retry-After` header. Behind reverse proxies, set
   `NASIM_TRUST_PROXY=true` and `NASIM_TRUSTED_PROXY_HOPS` to the number of
@@ -34,7 +34,7 @@ JSON card at `/`).
   from that position counted from the **right**, because the left side is
   client-supplied. Short or malformed chains fall back to the socket address.
   Enable this only when the application is reachable exclusively through those
-  proxies. `/healthz`, docs and static assets are exempt.
+  proxies. Static files (a page load requests about ten), `/healthz`, docs and the secret-authenticated Telegram webhook are not counted, so users sharing a carrier-grade NAT address are not locked out of the app shell.
 - **Request size**: bodies above `NASIM_MAX_REQUEST_BODY_BYTES` (default
   262,144 bytes; `0` disables) receive a Persian `413 payload_too_large` before
   JSON parsing.

@@ -314,13 +314,21 @@ def is_exempt(path: str) -> bool:
     return path.startswith(_EXEMPT_PATHS)
 
 
-def is_limiter_exempt(path: str) -> bool:
-    """Exempt from the limiter only: adds the operator's /internal/*.
+# Only computed or upstream-backed endpoints spend the per-client budget.
+# Static files are cheap and one page load requests about ten of them, so
+# counting them locked out users sharing a carrier-grade NAT address. The
+# Telegram webhook is authenticated by its secret and carries the bot's
+# whole traffic from a few Telegram addresses.
+_LIMITED_PREFIXES = ("/v1/", "/bot/miniapp/auth")
 
-    Unlike :func:`is_exempt` these paths still get their request log
-    line — the operator wants the dashboard itself audited too.
+
+def is_limiter_exempt(path: str) -> bool:
+    """True for everything except the API and the Mini App sign-in.
+
+    Exempt paths still get their request log line (except probes, docs and
+    static assets, see :func:`is_exempt`); the operator dashboard is audited.
     """
-    return is_exempt(path) or path.startswith("/internal/")
+    return not path.startswith(_LIMITED_PREFIXES)
 
 
 def request_context(

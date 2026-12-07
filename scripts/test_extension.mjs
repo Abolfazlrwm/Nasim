@@ -70,6 +70,17 @@ test("custom API URL strips trailing slashes and encodes the city", () => {
   );
 });
 
+test("custom API URL trimming stays linear on hostile input", () => {
+  assert.equal(
+    Ext.buildApiUrl("https://nasim.example.com///", "x"),
+    "https://nasim.example.com/v1/weather/x",
+  );
+  const hostile = `https://h${"/".repeat(50_000)}x`;
+  const started = performance.now();
+  Ext.buildApiUrl(hostile, "x");
+  assert.ok(performance.now() - started < 50, "trailing-slash trim must stay linear");
+});
+
 test("pickCurrent reads the NASIM API shape", () => {
   const vm = Ext.pickCurrent("قزوین", {
     current: { temperature_c: 18.4, weather_code: 3, wind_kmh: 11, humidity_pct: 40 },

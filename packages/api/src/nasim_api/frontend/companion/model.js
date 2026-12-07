@@ -19,8 +19,28 @@
     if (!air) {
       u.searchParams.set("daily", "temperature_2m_max,temperature_2m_min,precipitation_probability_max");
       u.searchParams.set("forecast_days", "3");
+      u.searchParams.set("hourly", "temperature_2m,precipitation_probability,wind_speed_10m,is_day");
     }
     return u;
+  }
+  // Compare the provider's Tehran wall-clock hours on a neutral timeline.
+  // No device timezone or external AQI estimate enters this weather-only rule.
+  function walkWindow(hourly, observedAt) {
+    const wallTime = (iso) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(iso) ? Date.parse(iso + "Z") : NaN;
+    if (!Array.isArray(hourly?.time)) return null;
+    const start = wallTime(observedAt);
+    for (let i = 0; i < hourly.time.length; i++) {
+      const at = wallTime(hourly.time[i]);
+      if (!(at >= start && at < start + 24 * 3600000)) continue;
+      const temperature = hourly.temperature_2m?.[i];
+      const wind = hourly.wind_speed_10m?.[i];
+      const rain = hourly.precipitation_probability?.[i];
+      if (hourly.is_day?.[i] === 1 && numeric(temperature) && temperature >= 10 && temperature <= 28
+          && numeric(wind) && wind >= 0 && wind <= 20 && numeric(rain) && rain >= 0 && rain <= 20) {
+        return { time: hourly.time[i], temperature, wind, rain };
+      }
+    }
+    return null;
   }
   function parse(kind, raw) {
     const c = raw?.current;
@@ -35,7 +55,7 @@
       date, min: daily.temperature_2m_min?.[i], max: daily.temperature_2m_max?.[i],
       rain: daily.precipitation_probability_max?.[i],
     })).filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day.date) && numeric(day.min) && numeric(day.max));
-    return { time: c.time, temp: c.temperature_2m, wind: c.wind_speed_10m, humidity: c.relative_humidity_2m, days };
+    return { time: c.time, temp: c.temperature_2m, wind: c.wind_speed_10m, humidity: c.relative_humidity_2m, days, walk: walkWindow(raw.hourly, c.time) };
   }
   function category(aqi) {
     if (!numeric(aqi)) return "نامشخص";
@@ -52,5 +72,5 @@
     return record && numeric(record.at) && now >= record.at && now - record.at < 7 * 86400000
       && record.value && typeof record.value.time === "string" ? record : null;
   }
-  globalThis.NasimCompanion = { search, endpoint, parse, category, todayPoem, cacheEntry, numeric };
+  globalThis.NasimCompanion = { search, endpoint, parse, category, todayPoem, cacheEntry, numeric, walkWindow };
 })();

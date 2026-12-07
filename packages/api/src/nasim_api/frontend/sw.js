@@ -10,6 +10,8 @@ const DATA = "nasim-data-v9";
 
 const SHELL_ASSETS = [
   "/",
+  "/companion/app.webmanifest",
+  "/companion/worker.js",
   "/companion/attribution.txt",
   "/companion/catalog.js",
   "/companion/index.html",

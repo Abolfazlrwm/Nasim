@@ -38,3 +38,15 @@ test("daily poem changes at Tehran midnight, not at UTC midnight", () => {
   assert.equal(id("2026-01-05T20:29:00Z"), id("2026-01-05T12:00:00Z"));
   assert.equal(id("2026-01-05T20:30:00Z"), (id("2026-01-05T20:29:00Z") + 1) % 495);
 });
+
+test("walk planner skips past, dark, missing and rainy hours; accepts the first matching forecast", () => {
+  const hourly = {
+    time: ["2026-12-01T06:00", "2026-12-01T07:00", "2026-12-01T08:00", "2026-12-01T09:00", "2026-12-01T10:00"],
+    temperature_2m: [16, 15, 17, 19, 21], is_day: [1, 0, 1, 1, 1],
+    wind_speed_10m: [2, 2, null, 2, 20], precipitation_probability: [0, 0, 0, 80, 20],
+  };
+  assert.equal(M.walkWindow(hourly, "2026-12-01T06:15").time, "2026-12-01T10:00");
+  assert.equal(M.walkWindow(hourly, "2026-12-01T10:15"), null);
+  assert.equal(M.walkWindow(hourly, "2026-11-28T10:15"), null);
+  assert.equal(M.walkWindow({}, "invalid"), null);
+});

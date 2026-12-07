@@ -52,12 +52,16 @@
     listCities();
     refresh(false);
   }
-  function paint(kind, value) {
+  function paint(kind, value, recent = false) {
     if (kind === "air") {
       $("aqi").textContent = n(value?.aqi);
       $("category").textContent = value ? M.category(value.aqi) : "";
       return;
     }
+    const walk = recent && value?.walk;
+    $("walk").textContent = walk
+      ? `${day.format(new Date(walk.time.slice(0, 10) + "T12:00:00Z"))}، ساعت ${new Intl.NumberFormat("fa-IR", { minimumIntegerDigits: 2 }).format(Number(walk.time.slice(11, 13)))}:۰۰ به وقت ایران · ${n(walk.temperature)}° · بارش ${n(walk.rain)}٪`
+      : recent ? "در داده‌های موجود، ساعتی مطابق معیارها پیدا نشد." : "برای پیشنهاد ساعت، پیش‌بینی تازه لازم است.";
     $("temp").textContent = value ? `${n(value.temp)}°` : "—";
     $("conditions").textContent = value ? `رطوبت ${n(value.humidity)}٪ · باد ${n(value.wind)} کیلومتر/ساعت` : "";
     const cards = (value?.days ?? []).map((row) => {
@@ -74,6 +78,7 @@
     const status = $(kind === "air" ? "airStatus" : "weatherStatus");
     paint(kind, cached?.value);
     if (!force && cached && Date.now() - cached.at < 10 * 60000) {
+      paint(kind, cached.value, true);
       status.textContent = `از حافظهٔ دستگاه · دریافت ${stamp.format(cached.at)}`;
       return;
     }
@@ -85,7 +90,7 @@
       if (token !== generation) return;
       const at = Date.now();
       save(key, { at, value });
-      paint(kind, value);
+      paint(kind, value, true);
       status.textContent = `به‌روز شد · دریافت ${stamp.format(at)}`;
     } catch {
       if (token !== generation) return;
@@ -124,5 +129,9 @@
   $("refresh").addEventListener("click", () => refresh(true));
   $("readPoem").addEventListener("click", () => showPoem(poems.find((p) => p.id === Number($("poemNumber").value))));
   $("today").addEventListener("click", () => showPoem(poems[M.todayPoem(poems.length)]));
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")
+      && !["nasim.local", "appassets.androidplatform.net"].includes(location.hostname)) {
+    navigator.serviceWorker.register("./worker.js").catch(() => {});
+  }
   listCities(); showPoem(poems[M.todayPoem(poems.length)]); refresh(false);
 })();

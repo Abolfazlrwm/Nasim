@@ -43,6 +43,12 @@ def main() -> None:
         shutil.copytree(FRONT / "assets/fonts", target / "assets/fonts")
         shutil.copytree(FRONT / "assets/icons", target / "assets/icons")
         shutil.copy(ROOT / "LICENSE", target / "LICENSE.txt")
+        (target / "index.html").write_text(
+            '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8">'
+            '<meta http-equiv="refresh" content="0;url=companion/index.html">'
+            '<title>نسیم همراه</title><a href="companion/index.html">ورود به نسیم همراه</a></html>',
+            encoding="utf-8",
+        )
 
 
 if __name__ == "__main__":

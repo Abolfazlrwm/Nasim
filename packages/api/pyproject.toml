@@ -1,6 +1,6 @@
 [project]
 name = "nasim-api"
-version = "0.18.0"
+version = "0.18.1"
 description = "FastAPI service and installable PWA for NASIM (نسیم): Persian weather, air quality, decisions, Hafez readings and an optional AI chat."
 readme = "README.md"
 requires-python = ">=3.11"

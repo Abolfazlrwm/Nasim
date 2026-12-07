@@ -12,10 +12,17 @@ function validatedOrigin(value) {
   return url.origin;
 }
 
+// Linear scan: /\/+$/ backtracks quadratically on long runs of slashes.
+function stripTrailingSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === "/") end -= 1;
+  return value.slice(0, end);
+}
+
 async function save() {
   const city = $("city").value.trim() || "تهران";
   const unit = document.querySelector('input[name="unit"]:checked').value;
-  let rawOrigin = $("origin").value.trim().replace(/\/+$/, "");
+  let rawOrigin = stripTrailingSlashes($("origin").value.trim());
 
   if (rawOrigin) {
     try {

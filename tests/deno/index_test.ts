@@ -132,8 +132,7 @@ function fakeFetch(cityData: Record<string, { temp: number; wind: number; code: 
       if (url.includes(`latitude=${city}`)) {
         if (!data) return new Response("upstream down", { status: 500 });
         const weather = { current: { temperature_2m: data.temp, wind_speed_10m: data.wind, weather_code: data.code } };
-        // air-quality domain CONTAINS "api.open-meteo.com" — check it first
-        if (url.includes("air-quality-api.open-meteo.com")) {
+        if (new URL(url).hostname === "air-quality-api.open-meteo.com") {
           return new Response(JSON.stringify({ current: { us_aqi: data.usAqi } }), { headers: { "Content-Type": "application/json" } });
         }
         return new Response(JSON.stringify(weather), { headers: { "Content-Type": "application/json" } });
@@ -327,6 +326,10 @@ Deno.test("all city fetches failing sends nothing and reports honestly", async (
   assert.equal(summary.failed, 1);
   assert.equal(fetchStub.pushes.length, 0);
   assert.equal(summary.results[0].error, "all city fetches failed");
+  // Upstream error text and stack traces stay in the function logs.
+  assert.ok(summary.results[0].cityErrors.every((entry: string) => entry.endsWith(": upstream_unavailable")));
+  const body = JSON.stringify(summary);
+  assert.ok(!body.includes("upstream fetch failed") && !body.includes("fetchBriefData"));
 });
 
 Deno.test("custom heat threshold from synced prefs rides into the digest", async () => {

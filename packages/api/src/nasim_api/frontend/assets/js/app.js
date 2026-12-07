@@ -1569,20 +1569,22 @@ function viewChat() {
 
 /* ---------- router ---------- */
 
-const ROUTES = {
-  "/": viewHome,
-  "/forecast": viewForecast,
-  "/brief": viewBrief,
-  "/fal": viewFal,
-  "/search": viewSearch,
-  "/compare": viewCompare,
-  "/chat": viewChat,
-  "/settings": viewSettings,
-};
+// A Map, not an object literal: the hash is user input, and "#constructor"
+// or "#__proto__" must not resolve to an Object prototype member.
+const ROUTES = new Map([
+  ["/", viewHome],
+  ["/forecast", viewForecast],
+  ["/brief", viewBrief],
+  ["/fal", viewFal],
+  ["/search", viewSearch],
+  ["/compare", viewCompare],
+  ["/chat", viewChat],
+  ["/settings", viewSettings],
+]);
 
 function render() {
   const path = location.hash.slice(1) || "/";
-  const handler = ROUTES[path] || viewHome;
+  const handler = ROUTES.get(path) ?? viewHome;
   for (const link of $("#nav").querySelectorAll("a")) {
     link.classList.toggle("active", link.getAttribute("href") === `#${path}`);
   }

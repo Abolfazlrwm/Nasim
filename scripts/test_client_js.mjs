@@ -66,6 +66,15 @@ function stopServer(child) {
 
 const { client, child } = await startServer();
 try {
+  await test("base URL trailing slashes are stripped in linear time", async () => {
+    assert.equal(new NasimClient("https://nasim.example.com///").base, "https://nasim.example.com");
+    // /\/+$/ took quadratic time on long slash runs that do not end the string.
+    const hostile = `https://h${"/".repeat(50_000)}x`;
+    const started = performance.now();
+    assert.equal(new NasimClient(hostile).base, hostile);
+    assert.ok(performance.now() - started < 50, "trailing-slash trim must stay linear");
+  });
+
   await test("about + healthz", async () => {
     const health = await client.healthz();
     assert.equal(health.status, "ok");

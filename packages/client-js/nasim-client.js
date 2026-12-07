@@ -28,9 +28,17 @@ export class NasimApiError extends Error {
   }
 }
 
+// Linear scan instead of /\/+$/, which backtracks quadratically on long
+// runs of slashes that are not at the end of the string.
+function stripTrailingSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === "/") end -= 1;
+  return value.slice(0, end);
+}
+
 export class NasimClient {
   constructor(baseUrl = "") {
-    this.base = String(baseUrl).replace(/\/+$/, "");
+    this.base = stripTrailingSlashes(String(baseUrl));
   }
 
   async #request(method, path, body = null) {

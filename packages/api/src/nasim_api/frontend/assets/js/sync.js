@@ -21,8 +21,14 @@
   }
   NasimSyncError.prototype = Object.create(Error.prototype);
 
+  function stripTrailingSlashes(value) {
+    var end = value.length;
+    while (end > 0 && value.charAt(end - 1) === "/") end -= 1;
+    return value.slice(0, end);
+  }
+
   function normalizeUrl(url) {
-    var trimmed = String(url || "").trim().replace(/\/+$/, "");
+    var trimmed = stripTrailingSlashes(String(url || "").trim());
     if (!trimmed) throw new NasimSyncError("آدرس پروژه را وارد کنید", "no_url");
     if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(trimmed)) {
       throw new NasimSyncError(

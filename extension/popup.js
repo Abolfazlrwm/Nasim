@@ -64,6 +64,13 @@ function measurement(value) {
   return Number.isFinite(number) ? number : null;
 }
 
+// Linear scan: /\/+$/ backtracks quadratically on long runs of slashes.
+function stripTrailingSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === "/") end -= 1;
+  return value.slice(0, end);
+}
+
 const fa = (v) =>
   String(v).replace(/[0-9.]/g, (c) => (c === "." ? "٫" : "۰۱۲۳۴۵۶۷۸۹"[Number(c)]));
 
@@ -75,7 +82,7 @@ const NasimExt = {
     `https://wttr.in/${encodeURIComponent(city)}?format=j1`,
 
   buildApiUrl: (origin, city) =>
-    `${origin.replace(/\/+$/, "")}/v1/weather/${encodeURIComponent(city)}`,
+    `${stripTrailingSlashes(origin)}/v1/weather/${encodeURIComponent(city)}`,
 
   /** Normalize the two source shapes into one view model. */
   pickCurrent: (cityName, data) => {

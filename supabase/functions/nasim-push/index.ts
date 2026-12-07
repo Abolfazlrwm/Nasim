@@ -180,6 +180,12 @@ const json = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 
+/** Details go to the function logs; callers only see a stable error code. */
+function failure(code: string, error: unknown): Response {
+  console.error(`nasim-push: ${code}`, error);
+  return json({ error: code }, 500);
+}
+
 export async function handleRequest(req: Request, deps: HandlerDeps): Promise<Response> {
   if (req.method !== "POST") {
     return json({ error: "POST only" }, 405);
@@ -220,14 +226,14 @@ export async function handleRequest(req: Request, deps: HandlerDeps): Promise<Re
     let rows: SubRow[];
     if (isCron) {
       const { data, error } = await supabase.from("nasim_push_subscriptions").select("*");
-      if (error) return json({ error: (error as Error).message }, 500);
+      if (error) return failure("subscription_query_failed", error);
       rows = (data ?? []) as unknown as SubRow[];
     } else {
       const { data, error } = await supabase
         .from("nasim_push_subscriptions")
         .select("*")
         .eq("user_id", userId!);
-      if (error) return json({ error: (error as Error).message }, 500);
+      if (error) return failure("subscription_query_failed", error);
       rows = (data ?? []) as unknown as SubRow[];
     }
 
@@ -257,7 +263,8 @@ export async function handleRequest(req: Request, deps: HandlerDeps): Promise<Re
           try {
             datas.push(await fetchBriefData(city.latitude, city.longitude, city.city_label, fetchImpl));
           } catch (error) {
-            cityErrors.push(`${city.city_id}: ${String(error)}`);
+            console.error("nasim-push: weather fetch failed", city.city_id, error);
+            cityErrors.push(`${city.city_id}: upstream_unavailable`);
           }
         }
         if (datas.length === 0) {
@@ -296,8 +303,9 @@ export async function handleRequest(req: Request, deps: HandlerDeps): Promise<Re
           results.push({ endpoint: tail, status: outcome.status, error: "push rejected" });
         }
       } catch (error) {
+        console.error("nasim-push: delivery failed", tail, error);
         failed += 1;
-        results.push({ endpoint: tail, error: String(error) });
+        results.push({ endpoint: tail, error: "delivery_failed" });
       }
     }
 
@@ -311,7 +319,7 @@ export async function handleRequest(req: Request, deps: HandlerDeps): Promise<Re
       results,
     });
   } catch (error) {
-    return json({ error: String(error) }, 500);
+    return failure("internal_error", error);
   }
 }
 

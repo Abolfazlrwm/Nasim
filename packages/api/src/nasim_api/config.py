@@ -121,10 +121,6 @@ class Settings(BaseSettings):
         default="https://api.telegram.org",
         description="Bot API base URL (Telegram-compatible messengers)",
     )
-    tg_bot_username: str | None = Field(
-        default=None,
-        description="Bot display name, e.g. nasim_weather_bot",
-    )
 
     # Operator dashboard (v1.5.0): GET /internal/stats + /internal/dashboard.
     # Unset ⇒ the endpoints answer 404 honestly; the token is compared with

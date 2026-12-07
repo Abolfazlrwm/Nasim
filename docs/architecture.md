@@ -35,7 +35,7 @@ project; the public API does not store accounts or send email on their behalf.
 
 ## Checks before deployment
 
-Use the locked Python workspace (Python 3.12 or newer for the complete workspace).
+Use the locked Python workspace (Python 3.11 or newer; CI tests 3.11 through 3.14).
 CI checks Ruff, mypy's configured package set, pytest with an 85% coverage floor,
 Deno notification tests, JavaScript contracts and the locked runtime dependencies.
 The image job starts the production container and checks health, a bundled city,

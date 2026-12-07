@@ -1,23 +1,65 @@
 [project]
 name = "nasim-tgbot"
-version = "0.2.0"
-description = "NASIM messenger bot (Telegram-compatible Bot APIs) + Telegram Mini App — Persian weather everywhere"
+version = "0.3.0"
+description = "Telegram-compatible messenger bot and Mini App for NASIM (نسیم): Persian weather, daily briefs and city search inside chats."
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.11"
 license = "MIT"
-authors = [{ name = "Abolfazl Ranjbaran" }]
+license-files = ["LICENSE"]
+authors = [{ name = "Abolfazl Ranjbaran", email = "abolfazlranjbaran.dev@gmail.com" }]
+maintainers = [{ name = "Abolfazl Ranjbaran", email = "abolfazlranjbaran.dev@gmail.com" }]
+keywords = [
+    "telegram",
+    "telegram-bot",
+    "mini-app",
+    "persian",
+    "farsi",
+    "iran",
+    "weather",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Framework :: FastAPI",
+    "Intended Audience :: Developers",
+    "Natural Language :: English",
+    "Natural Language :: Persian",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Communications :: Chat",
+    "Topic :: Scientific/Engineering :: Atmospheric Science",
+    "Typing :: Typed",
+]
 dependencies = [
+    "nasim-core>=0.10.1",
     "fastapi>=0.115",
     "httpx>=0.28",
-    "nasim-core",
 ]
 
+[project.scripts]
+nasim-tgbot = "nasim_tgbot.cli:main"
+
 [project.urls]
-Homepage = "https://github.com/Abolfazlrwm/Nasim"
+Homepage = "https://abolfazlrwm.github.io/Nasim/"
+Documentation = "https://abolfazlrwm.github.io/Nasim/everywhere/"
+Repository = "https://github.com/Abolfazlrwm/Nasim"
+Issues = "https://github.com/Abolfazlrwm/Nasim/issues"
+Changelog = "https://github.com/Abolfazlrwm/Nasim/blob/main/CHANGELOG.md"
 
 [build-system]
-requires = ["uv_build>=0.9,<0.10"]
-build-backend = "uv_build"
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/nasim_tgbot"]
+
+[tool.hatch.build.targets.sdist]
+# pyproject.toml, the README and every license file are always added.
+only-include = ["src", "tests"]
 
 [tool.uv.sources]
 nasim-core = { workspace = true }

@@ -8,6 +8,7 @@ honest Persian refusal; garbage URL ⇒ exit 2.
 
 from __future__ import annotations
 
+import os
 import socket
 import subprocess
 import sys
@@ -80,11 +81,15 @@ def multiplied_server_url():
 
 
 def _run(*args: str) -> subprocess.CompletedProcess:
+    # Run under a Windows ANSI code page on every OS: a cp1252 stdout used
+    # to crash the script's Persian output with UnicodeEncodeError.
+    environment = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
     return subprocess.run(
         [sys.executable, str(_SCRIPT), *args],
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         timeout=60,
+        env=environment,
     )
 
 

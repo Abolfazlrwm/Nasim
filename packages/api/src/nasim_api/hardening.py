@@ -14,6 +14,7 @@ Three independent pieces, all dependency-free:
 
 from __future__ import annotations
 
+import asyncio
 import ipaddress
 import json
 import logging
@@ -22,7 +23,7 @@ import time
 import uuid
 from collections import defaultdict, deque
 from collections.abc import Awaitable, Callable
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from starlette.requests import Request
 from starlette.responses import Response
@@ -44,6 +45,9 @@ _PROD = "prod"
 
 class SlidingWindowRateLimiter:
     """Per-key sliding-window limiter with bounded memory."""
+
+    # Pure in-memory bookkeeping: cheap enough to run on the event loop.
+    blocks_on_io: ClassVar[bool] = False
 
     def __init__(self, max_requests: int, window_seconds: float) -> None:
         self.max_requests = max_requests
@@ -112,6 +116,9 @@ class SqliteSlidingWindowRateLimiter(SlidingWindowRateLimiter):
     a shared file needs one clock (ADR 0020). Single-host only;
     multi-host needs Redis and is explicitly not supported.
     """
+
+    # A transaction can wait up to busy_timeout for other workers' locks.
+    blocks_on_io: ClassVar[bool] = True
 
     def __init__(self, max_requests: int, window_seconds: float, *, path: str) -> None:
         import sqlite3
@@ -314,13 +321,21 @@ def is_exempt(path: str) -> bool:
     return path.startswith(_EXEMPT_PATHS)
 
 
-def is_limiter_exempt(path: str) -> bool:
-    """Exempt from the limiter only: adds the operator's /internal/*.
+# Only computed or upstream-backed endpoints spend the per-client budget.
+# Static files are cheap and one page load requests about ten of them, so
+# counting them locked out users sharing a carrier-grade NAT address. The
+# Telegram webhook is authenticated by its secret and carries the bot's
+# whole traffic from a few Telegram addresses.
+_LIMITED_PREFIXES = ("/v1/", "/bot/miniapp/auth")
 
-    Unlike :func:`is_exempt` these paths still get their request log
-    line — the operator wants the dashboard itself audited too.
+
+def is_limiter_exempt(path: str) -> bool:
+    """True for everything except the API and the Mini App sign-in.
+
+    Exempt paths still get their request log line (except probes, docs and
+    static assets, see :func:`is_exempt`); the operator dashboard is audited.
     """
-    return is_exempt(path) or path.startswith("/internal/")
+    return not path.startswith(_LIMITED_PREFIXES)
 
 
 def request_context(
@@ -340,7 +355,12 @@ def request_context(
         started = time.perf_counter()
 
         if not is_limiter_exempt(path) and limiter.max_requests > 0:
-            allowed, retry_after = limiter.hit(request_identity(request))
+            identity = request_identity(request)
+            if limiter.blocks_on_io:
+                # Never let a shared-store lock wait freeze every other request.
+                allowed, retry_after = await asyncio.to_thread(limiter.hit, identity)
+            else:
+                allowed, retry_after = limiter.hit(identity)
             if not allowed:
                 _log_request(request, request_id, 429, time.perf_counter() - started)
                 return _rate_limited_response(request_id, retry_after)

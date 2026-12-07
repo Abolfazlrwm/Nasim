@@ -7,7 +7,10 @@ real bundled one, so «تهران» resolves exactly like it does in the PWA.
 
 from __future__ import annotations
 
+import asyncio
+import time
 from datetime import UTC, date, datetime
+from itertools import pairwise
 from typing import Any
 
 import pytest
@@ -16,6 +19,7 @@ from nasim_tgbot.bot import NasimBot, format_current_fa, parse_command
 
 from nasim.aqi.base import AirQualityProvider
 from nasim.cities.repository import CityRepository, get_default_repository
+from nasim.errors import ProviderError
 from nasim.poetry import PoetryRepository
 from nasim.weather import WeatherForecast, WeatherProvider
 from nasim.weather.models import CurrentWeather, DailyForecast, condition_from_wmo
@@ -82,6 +86,19 @@ class FakeWeather(WeatherProvider):
 class FakeAir(AirQualityProvider):
     def get_air_quality(self, lat: float, lon: float):  # pragma: no cover
         raise AssertionError("bot tests never reach the air provider directly")
+
+
+class _UnavailableAir(AirQualityProvider):
+    def get_air_quality(self, lat: float, lon: float):
+        raise ProviderError("air-quality upstream is down")
+
+
+class _SlowWeather(FakeWeather):
+    """Blocks like a real provider waiting on HTTP."""
+
+    def get_forecast(self, lat: float, lon: float, days: int = 1) -> WeatherForecast:
+        time.sleep(0.4)
+        return super().get_forecast(lat, lon, days)
 
 
 @pytest.fixture()
@@ -186,11 +203,21 @@ class TestCommandHandling:
 
     @pytest.mark.anyio
     async def test_brief_uses_the_app_formatter(
-        self, bot: NasimBot, adapter: RecordingAdapter
+        self, adapter: RecordingAdapter, repo: CityRepository
     ) -> None:
+        # The previous version of this test passed on the generic failure
+        # reply; an AQI outage must still yield the real, honest brief.
+        bot = NasimBot(
+            adapter=adapter,
+            cities=repo,
+            weather=FakeWeather(),
+            air=_UnavailableAir(),
+            poetry=PoetryRepository.from_package_data(),
+        )
         await bot.handle_update({"message": {"chat": {"id": 7}, "text": "/brief تهران"}})
         text = adapter.sent[0][1]
-        assert text.strip() != ""  # the real brief formatter ran
+        assert text.startswith("بریف صبحگاهی — تهران")
+        assert "عددی جایگزین نشده است" in text
 
 
 class _UnchangedEditAdapter(RecordingAdapter):
@@ -229,3 +256,56 @@ class TestCallbackResilience:
         assert [query for query, _ in adapter.answered] == ["q2", "q3"]
         assert all(text for _, text in adapter.answered)
         assert adapter.sent == []
+
+
+class TestEventLoop:
+    """The webhook runs inside the API's event loop; provider calls block."""
+
+    @staticmethod
+    async def _longest_stall_while(work: Any) -> float:
+        beats: list[float] = []
+
+        async def heartbeat() -> None:
+            while True:
+                beats.append(time.perf_counter())
+                await asyncio.sleep(0.01)
+
+        beat = asyncio.create_task(heartbeat())
+        await asyncio.sleep(0)  # first beat before the work starts
+        try:
+            await work
+        finally:
+            beat.cancel()
+        beats.append(time.perf_counter())
+        return max(later - earlier for earlier, later in pairwise(beats))
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        "update",
+        [
+            {"message": {"chat": {"id": 7}, "text": "/weather تهران"}},
+            {"message": {"chat": {"id": 7}, "text": "/brief تهران"}},
+            {
+                "callback_query": {
+                    "id": "q1",
+                    "data": "city:تهران|تهران",
+                    "message": {"chat": {"id": 7}, "message_id": 3, "text": "قبلی"},
+                }
+            },
+        ],
+        ids=["weather", "brief", "city-callback"],
+    )
+    async def test_slow_upstreams_do_not_stall_other_requests(
+        self, update: dict[str, Any], adapter: RecordingAdapter, repo: CityRepository
+    ) -> None:
+        bot = NasimBot(
+            adapter=adapter,
+            cities=repo,
+            weather=_SlowWeather(),
+            air=_UnavailableAir(),
+            poetry=PoetryRepository.from_package_data(),
+        )
+        stall = await self._longest_stall_while(bot.handle_update(update))
+        assert adapter.sent or adapter.edits  # the reply was still delivered
+        # Inline provider calls froze the loop for the whole 0.4 s.
+        assert stall < 0.2, f"event loop stalled for {stall:.2f} s"

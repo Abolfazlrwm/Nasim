@@ -1,41 +1,77 @@
 [project]
 name = "nasim-api"
-version = "0.17.0"
-description = "NASIM HTTP API: Persian cities, weather, air quality, decisions, Hafez poetry and the daily brief over FastAPI."
+version = "0.18.0"
+description = "FastAPI service and installable PWA for NASIM (نسیم): Persian weather, air quality, decisions, Hafez readings and an optional AI chat."
 readme = "README.md"
 requires-python = ">=3.11"
+# Code is MIT. The wheel also ships the Vazirmatn fonts (OFL-1.1) and the
+# offline companion catalog (GeoNames CC BY 4.0, city directory GPL-3.0).
+license = "MIT AND OFL-1.1 AND CC-BY-4.0 AND GPL-3.0-only"
+license-files = [
+    "LICENSE",
+    "src/nasim_api/frontend/assets/fonts/OFL.txt",
+    "src/nasim_api/frontend/companion/attribution.txt",
+    "src/nasim_api/frontend/companion/city-directory-license.txt",
+]
+authors = [{ name = "Abolfazl Ranjbaran", email = "abolfazlranjbaran.dev@gmail.com" }]
+maintainers = [{ name = "Abolfazl Ranjbaran", email = "abolfazlranjbaran.dev@gmail.com" }]
+keywords = [
+    "fastapi",
+    "persian",
+    "farsi",
+    "iran",
+    "weather",
+    "air-quality",
+    "pwa",
+    "hafez",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Web Environment",
+    "Framework :: FastAPI",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Natural Language :: English",
+    "Natural Language :: Persian",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Internet :: WWW/HTTP :: HTTP Servers",
+    "Topic :: Scientific/Engineering :: Atmospheric Science",
+    "Typing :: Typed",
+]
 dependencies = [
-    "nasim-core>=0.4.0",
+    "nasim-core>=0.10.1",
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",
     "pydantic-settings>=2.6",
 ]
-license = { text = "MIT" }
-authors = [{ name = "Abolfazl Ranjbaran" }]
-keywords = ["fastapi", "persian", "farsi", "iran", "weather", "air-quality", "poetry"]
-classifiers = [
-    "Development Status :: 4 - Beta",
-    "Intended Audience :: Developers",
-    "Natural Language :: Persian",
-    "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Topic :: Scientific/Engineering :: Atmospheric Science",
-    "Typing :: Typed",
-]
 
-[project.urls]
-Homepage = "https://github.com/Abolfazlrwm/Nasim"
-Repository = "https://github.com/Abolfazlrwm/Nasim"
-Changelog = "https://github.com/Abolfazlrwm/Nasim/blob/main/CHANGELOG.md"
+[project.optional-dependencies]
+# Mounts the messenger bot webhook and the Telegram Mini App onto the API.
+bot = ["nasim-tgbot>=0.3.0"]
 
 [project.scripts]
 nasim-api = "nasim_api.main:main"
 
+[project.urls]
+Homepage = "https://abolfazlrwm.github.io/Nasim/"
+Documentation = "https://abolfazlrwm.github.io/Nasim/api/"
+Repository = "https://github.com/Abolfazlrwm/Nasim"
+Issues = "https://github.com/Abolfazlrwm/Nasim/issues"
+Changelog = "https://github.com/Abolfazlrwm/Nasim/blob/main/CHANGELOG.md"
+
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/nasim_api"]
+
+[tool.hatch.build.targets.sdist]
+# pyproject.toml, the README and every license file are always added.
+only-include = ["src", "tests"]

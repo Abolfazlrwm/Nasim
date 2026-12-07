@@ -16,21 +16,35 @@ uv run uvicorn nasim_api.app:app --reload   # PWA at :8000, API docs at :8000/do
 - Python **3.11+**, [uv](https://docs.astral.sh/uv/) as the package
   manager, no Node/build step for the PWA (vanilla HTML/CSS/JS in
   `packages/api/src/nasim_api/frontend/`).
-- The workspace has three packages: `nasim-core` (library + datasets),
-  `nasim-mcp` (MCP server), `nasim-api` (FastAPI service + PWA).
+- The workspace has five Python packages: `nasim-core` (library +
+  datasets), `nasim-api` (FastAPI service + PWA), `nasim-mcp` (MCP
+  server), `nasim-client` (Python client) and `nasim-tgbot` (messenger
+  bot). CI runs the suite on Python 3.11 to 3.14 and on Windows.
 - Live Open-Meteo checks are opt-in and never run in CI:
   `uv run pytest -m integration`.
 
 ## Quality gates (all must pass — CI enforces them)
 
 ```bash
-uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov-fail-under=85
+uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api \
+  --cov=nasim_client --cov=nasim_tgbot --cov-fail-under=85
 uv run mypy                    # strict
 uv run ruff check .            # lint
 uv run ruff format --check .   # formatting
-uv run pip-audit --skip-editable
-uv run mkdocs build --strict
+python -m unittest discover -s scripts/packaging_tests   # metadata contracts
+uv run --group docs mkdocs build --strict
+
+# dependency audit of the locked runtime (what CI runs)
+uv export --locked --format requirements-txt --no-dev --no-emit-workspace -o reqs.txt
+uv run --no-sync pip-audit --require-hashes -r reqs.txt
+
+# what PyPI users would install: build, then install into a clean venv
+uv build --all-packages --out-dir dist
+uv run --no-project --with trove-classifiers python scripts/verify_distributions.py dist
 ```
+
+README examples are tests: if you change a package README, run that
+package's tests.
 
 ## Ground rules
 
@@ -61,8 +75,9 @@ uv run mkdocs build --strict
 
 ## Releasing (maintainer)
 
-Tag `vX.Y.Z` on main → the Release workflow builds all packages,
-publishes artifacts to GitHub Releases, and the Docs workflow
-redes GitHub Pages. Versioning: keep the root `nasim` version in lock
-step with the milestone; bump package versions individually when their
-code changes.
+Tag `vX.Y.Z` on `main`: the Release workflow verifies, attests and
+attaches the distributions to the GitHub release and, once enabled,
+publishes them to PyPI with trusted publishing. Keep the root `nasim`
+version in step with the milestone and bump package versions only when
+their code changes. The full runbook, including the one-time PyPI setup,
+is in [docs/releasing.md](docs/releasing.md).

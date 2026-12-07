@@ -149,12 +149,22 @@ def build_app(settings: Settings | None = None) -> FastAPI:
     return app
 
 
+DEFAULT_HOST = "127.0.0.1"
+
+
 def main() -> None:
-    """Console-script entry point: run uvicorn with env-driven host/port."""
+    """Console-script entry point: run uvicorn with env-driven host/port.
+
+    The default bind address is loopback, like uvicorn's own: a plain
+    ``pip install nasim-api && nasim-api`` must not publish the service,
+    and the quota of any configured chat key, to the whole network.
+    Deployments opt in with ``NASIM_HOST=0.0.0.0``, as the container
+    image does.
+    """
     import uvicorn
 
     uvicorn.run(
         "nasim_api.app:app",
-        host=os.getenv("NASIM_HOST", "0.0.0.0"),
+        host=os.getenv("NASIM_HOST", DEFAULT_HOST),
         port=int(os.getenv("NASIM_PORT", "8000")),
     )

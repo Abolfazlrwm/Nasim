@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import time
 
+import pytest
 from fastapi.testclient import TestClient
 from nasim_api import build_app
 from nasim_api.config import Settings
@@ -287,3 +288,38 @@ class TestBodySizeLimit:
     def test_limit_can_be_disabled(self) -> None:
         client = TestClient(build_app(Settings(_env_file=None, max_request_body_bytes=0)))
         assert client.post("/v1/poetry/draw", json={"pad": "x" * 100_000}).status_code == 200
+
+
+class TestRateLimitScope:
+    def test_static_files_do_not_spend_the_api_budget(self) -> None:
+        client = TestClient(build_app(Settings(_env_file=None, rate_limit_max=2)))
+        for path in ["/", "/sw.js", "/companion/index.html", "/companion/catalog.js", "/about"]:
+            for _ in range(3):
+                assert client.get(path).status_code == 200, path
+        assert [client.get("/v1/cities?q=a").status_code for _ in range(3)] == [200, 200, 429]
+
+    def test_authenticated_webhooks_do_not_spend_the_api_budget(self) -> None:
+        # The bot is the optional ``nasim-api[bot]`` extra.
+        pytest.importorskip("nasim_tgbot")
+        settings = Settings(
+            _env_file=None, rate_limit_max=2, tg_bot_token="1:fixture", tg_webhook_secret="hook"
+        )
+        client = TestClient(build_app(settings))
+        hook = {"X-Telegram-Bot-Api-Secret-Token": "hook"}
+        for _ in range(3):
+            assert (
+                client.post("/bot/webhook/hook", json={"update_id": 1}, headers=hook).status_code
+                == 200
+            )
+        assert [client.get("/v1/cities?q=a").status_code for _ in range(3)] == [200, 200, 429]
+
+    def test_mini_app_sign_in_is_limited(self) -> None:
+        pytest.importorskip("nasim_tgbot")
+        client = TestClient(
+            build_app(Settings(_env_file=None, rate_limit_max=1, tg_bot_token="1:x"))
+        )
+        codes = [
+            client.post("/bot/miniapp/auth", json={"init_data": "a=1"}).status_code
+            for _ in range(2)
+        ]
+        assert codes == [401, 429]

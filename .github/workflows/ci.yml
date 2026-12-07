@@ -87,6 +87,65 @@ jobs:
           uv export --locked --format requirements-txt --no-dev --no-emit-workspace -o /tmp/nasim-reqs.txt
           uv run --no-sync pip-audit --require-hashes -r /tmp/nasim-reqs.txt
 
+  python-versions:
+    # The core job runs the full gate on the default Python; this matrix
+    # proves the declared support range and Windows. Fast fail is off so
+    # one version's regression does not hide another's.
+    name: pytest on Python ${{ matrix.python }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: "3.11" }
+          - { os: ubuntu-latest, python: "3.13" }
+          - { os: ubuntu-latest, python: "3.14" }
+          - { os: windows-latest, python: "3.12" }
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv and Python ${{ matrix.python }}
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          python-version: ${{ matrix.python }}
+
+      - name: Sync the locked workspace
+        run: uv sync --locked
+
+      - name: Pytest
+        run: uv run --locked pytest -q
+
+  distributions:
+    # What PyPI users install: build every sdist and wheel, validate the
+    # metadata, then install the wheels into an empty environment and use
+    # them (data files, console scripts, tzdata on Windows).
+    name: Distributions (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: "3.11" }
+          - { os: windows-latest, python: "3.14" }
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      - name: Build sdists and wheels
+        run: uv build --all-packages --out-dir dist
+
+      - name: Check metadata rendering
+        shell: bash
+        run: uvx twine check --strict dist/*
+
+      - name: Inspect the archives and install them into a clean environment
+        run: uv run --no-project --python ${{ matrix.python }} --with trove-classifiers python scripts/verify_distributions.py dist
+
   container:
     name: Build and smoke-test the production image
     runs-on: ubuntu-latest

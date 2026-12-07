@@ -11,7 +11,7 @@ chat have separate service requirements.
 
 ## Run the workspace
 
-Use Python 3.12+ and [uv](https://docs.astral.sh/uv/).
+Use Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv sync --locked

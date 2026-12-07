@@ -1,39 +1,62 @@
 [project]
 name = "nasim-mcp"
-version = "0.8.0"
-description = "NASIM MCP server: Persian cities, weather, AQI, decision engine and Hafez poetry over the Model Context Protocol."
+version = "0.8.1"
+description = "Model Context Protocol server that gives AI assistants Persian weather, air quality, Jalali dates, decisions and Hafez poetry for Iran."
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = [
-    "nasim-core>=0.4.0",
-    "mcp>=2.3.0",
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Abolfazl Ranjbaran", email = "abolfazlranjbaran.dev@gmail.com" }]
+maintainers = [{ name = "Abolfazl Ranjbaran", email = "abolfazlranjbaran.dev@gmail.com" }]
+keywords = [
+    "mcp",
+    "model-context-protocol",
+    "llm",
+    "persian",
+    "farsi",
+    "iran",
+    "weather",
+    "hafez",
 ]
-license = { text = "MIT" }
-authors = [{ name = "Abolfazl Ranjbaran" }]
-keywords = ["mcp", "persian", "farsi", "iran", "weather", "poetry", "hafez"]
 classifiers = [
     "Development Status :: 4 - Beta",
+    "Environment :: Console",
     "Intended Audience :: Developers",
+    "Natural Language :: English",
     "Natural Language :: Persian",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Topic :: Scientific/Engineering :: Atmospheric Science",
     "Typing :: Typed",
 ]
-
-[project.urls]
-Homepage = "https://github.com/Abolfazlrwm/Nasim"
-Repository = "https://github.com/Abolfazlrwm/Nasim"
-Changelog = "https://github.com/Abolfazlrwm/Nasim/blob/main/CHANGELOG.md"
+dependencies = [
+    "nasim-core>=0.10.1",
+    "mcp>=2.3.0",
+]
 
 [project.scripts]
 nasim-mcp = "nasim_mcp.server:main"
 
+[project.urls]
+Homepage = "https://abolfazlrwm.github.io/Nasim/"
+Documentation = "https://abolfazlrwm.github.io/Nasim/mcp/"
+Repository = "https://github.com/Abolfazlrwm/Nasim"
+Issues = "https://github.com/Abolfazlrwm/Nasim/issues"
+Changelog = "https://github.com/Abolfazlrwm/Nasim/blob/main/CHANGELOG.md"
+
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/nasim_mcp"]
+
+[tool.hatch.build.targets.sdist]
+# pyproject.toml, the README and every license file are always added.
+only-include = ["src", "tests"]

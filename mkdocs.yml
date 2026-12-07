@@ -52,6 +52,7 @@ nav:
   - نسیم همراه: companion.md
   - بستهٔ ارائه: showcase.md
   - MCP Server: mcp.md
+  - Releasing: releasing.md
   - Data & Licensing:
       - Data sources: data-sources.md
       - Hafez dataset: poetry-dataset.md
@@ -69,6 +70,7 @@ nav:
       - ADR 0011 — Hardening & local-first PWA: decisions/0011-pwa-hardening.md
       - ADR 0012 — Alert engine & notifications: decisions/0012-alerts.md
       - ADR 0013 — PWA v2 (chart, thresholds, 502): decisions/0013-pwa-v2.md
+      - ADR 0022 — Distribution integrity and trusted publishing: decisions/0022-distribution-and-trusted-publishing.md
   - Privacy & Security:
       - Privacy: privacy.md
       - Security: security.md

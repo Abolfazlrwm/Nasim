@@ -1,48 +1,69 @@
-# nasim-mcp — NASIM MCP server
+# nasim-mcp
 
-Persian-first MCP server exposing NASIM's Phase-1 capabilities:
+**A Model Context Protocol server that gives AI assistants a Persian-first
+view of Iran:** city search, live weather and air quality, a transparent
+decision engine, exact Jalali dates and the complete divan of Hafez. Built on
+[nasim-core](https://pypi.org/project/nasim-core/), part of
+[NASIM (نسیم)](https://abolfazlrwm.github.io/Nasim/).
 
-- **17 tools** — Iranian city search (fuzzy Persian), live weather and
-  US-EPA air quality (Open-Meteo, TTL-cached), the decision engine
-  (`should_i`, `what_to_wear`, `compare_cities`), Jalali calendar
-  conversions, the full Hafez experience (`fal_hafez`, `search_poems`,
-  `poem_of_the_day`, `weather_poem`, `get_poem`) and the composed
-  `get_daily_brief` morning card.
-- **2 prompts** — `daily_brief` (morning brief for a city) and
-  `fal_reading` (an honest fal presentation).
-- **Resources** — project info, data attributions, poetry dataset
-  provenance, and `nasim://poetry/ghazal/{number}` (any ghazal, 1–495).
+[![CI](https://github.com/Abolfazlrwm/Nasim/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/Nasim/actions/workflows/ci.yml)
+[![Docs](https://img.shields.io/badge/docs-MCP%20guide-0f766e)](https://abolfazlrwm.github.io/Nasim/mcp/)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab)](https://github.com/Abolfazlrwm/Nasim/blob/main/packages/mcp/pyproject.toml)
 
-All user-facing text is Persian; outputs carry honest labels (model
-estimates, not measurements) and disclaimers.
+## What the server exposes
 
-## Run
+**18 tools**
+
+| Domain | Tools |
+| --- | --- |
+| Cities | `search_cities`, `get_city` |
+| Conditions | `get_weather`, `get_air_quality`, `get_air_advice`, `get_alerts` |
+| Decisions | `should_i`, `what_to_wear`, `compare_cities` |
+| Calendar | `to_jalali`, `to_gregorian` |
+| Poetry | `fal_hafez`, `search_poems`, `poem_of_the_day`, `get_poem`, `weather_poem` |
+| Composition | `get_daily_brief` |
+| Chat (optional) | `chat_with_nasim` |
+
+**2 prompts:** `daily_brief` (a morning card for a city) and `fal_reading`
+(an honest presentation of a Hafez reading).
+
+**Resources:** `nasim://about`, `nasim://cities/attribution`,
+`nasim://poetry/dataset-info` and the template
+`nasim://poetry/ghazal/{number}` for any of the 495 ghazals.
+
+All user-facing text is Persian. Weather and air-quality values are labelled
+as model estimates, not ground measurements, and readings keep their
+disclaimer.
+
+## Install
 
 ```bash
-# inside the repository workspace
-uv run nasim-mcp
-
-# standalone
-uv run python -m nasim_mcp.server
+pip install nasim-mcp
+# or run it without installing:
+uvx nasim-mcp
 ```
 
-## Claude Desktop / Cursor / Cline config
+Python 3.11 or newer. The server speaks MCP over **stdio**, the transport
+every desktop client supports.
+
+## Connect a client
+
+Claude Desktop, Cursor, Cline, Continue and other MCP clients accept the
+same entry:
 
 ```json
 {
   "mcpServers": {
     "nasim": {
-      "command": "uv",
-      "args": [
-        "--directory", "/absolute/path/to/Nasim",
-        "run", "nasim-mcp"
-      ]
+      "command": "uvx",
+      "args": ["nasim-mcp"]
     }
   }
 }
 ```
 
-Remote install via uvx (PEP 508 direct reference):
+With a regular `pip install`, use `"command": "nasim-mcp"` and no arguments.
+To run the latest source instead of a release:
 
 ```json
 {
@@ -59,16 +80,37 @@ Remote install via uvx (PEP 508 direct reference):
 }
 ```
 
-## Design notes
+## Optional chat tool
 
-- Transport: **stdio** (the standard for local MCP clients). No server
-  state beyond in-process TTL caches; nothing is persisted, nothing
-  phones home except the Open-Meteo calls a tool triggers (see
-  PRIVACY.md).
-- Tests: unit tests call `*_impl` functions directly with offline fakes;
-  one protocol suite spawns the real server as a subprocess and talks
-  MCP over stdio (the same path clients take). No test touches the
-  network.
-- The `mcp` SDK (2.x) ships without a `py.typed` marker, so strict mypy
-  has one documented override (`disallow_untyped_decorators`) for the
-  decorator-registration modules — see pyproject.toml and ADR 0008.
+`chat_with_nasim` answers through a language model with the selected city's
+real weather as context. It stays disabled, with an honest Persian message,
+until the server environment provides a provider:
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `NASIM_CHAT_PROVIDER` | `gemini`, `openrouter` or `ollama` | `gemini` |
+| `NASIM_CHAT_API_KEY` | Provider key (not needed for a local Ollama) | unset |
+| `NASIM_CHAT_MODEL` | Model id; required for Ollama | provider default |
+| `NASIM_CHAT_DAILY_QUOTA` | Messages per identity per Tehran day | `10` |
+| `NASIM_CHAT_DAILY_BUDGET` | Messages per day across all identities | `200` |
+
+## Design
+
+- **No state, no telemetry.** Nothing is stored; the only outbound calls are
+  the Open-Meteo requests a tool needs (TTL-cached in memory) and, when
+  configured, the chat provider.
+- **Tested through the protocol.** Unit tests call each tool's implementation
+  with offline fakes, and a protocol suite starts the real server as a
+  subprocess and talks MCP over stdio, the same path clients use.
+- **Typed.** Strict mypy with one documented override for the MCP SDK's
+  untyped decorators.
+
+## Links
+
+- MCP guide: <https://abolfazlrwm.github.io/Nasim/mcp/>
+- Source and issues: <https://github.com/Abolfazlrwm/Nasim>
+- Changelog: <https://github.com/Abolfazlrwm/Nasim/blob/main/CHANGELOG.md>
+- Privacy: <https://github.com/Abolfazlrwm/Nasim/blob/main/PRIVACY.md>
+
+Licensed under MIT. The data the tools return comes from `nasim-core`,
+which documents its own data licenses.

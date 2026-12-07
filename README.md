@@ -4,6 +4,7 @@
 [![CodeQL](https://github.com/Abolfazlrwm/Nasim/actions/workflows/codeql.yml/badge.svg)](https://github.com/Abolfazlrwm/Nasim/actions/workflows/codeql.yml)
 [![Docs](https://github.com/Abolfazlrwm/Nasim/actions/workflows/docs.yml/badge.svg)](https://abolfazlrwm.github.io/Nasim/)
 [![Release](https://img.shields.io/github/v/release/Abolfazlrwm/Nasim)](https://github.com/Abolfazlrwm/Nasim/releases/latest)
+[![PyPI](https://img.shields.io/pypi/v/nasim-core?label=PyPI%20nasim-core)](https://pypi.org/project/nasim-core/)
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-3776ab)](CONTRIBUTING.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0f766e)](LICENSE)
 
@@ -52,15 +53,15 @@ print(city["name_fa"], card["lines"], card["interpretation_fa"])
 
 ## Python packages
 
-| Package | What it is | Install |
-| --- | --- | --- |
-| [`nasim-core`](packages/core/README.md) | The library: cities and the national directory, weather and AQI providers, Jalali calendar, Hafez | `pip install nasim-core` |
-| [`nasim-api`](packages/api/README.md) | FastAPI service with the web app, chat and operator dashboard | `pip install "nasim-api[bot]"` |
-| [`nasim-mcp`](packages/mcp/README.md) | Model Context Protocol server with 18 tools for AI assistants | `uvx nasim-mcp` |
-| [`nasim-client`](packages/client/README.md) | Typed, dependency-free Python client for the API | `pip install nasim-client` |
-| [`nasim-tgbot`](packages/tgbot/README.md) | Telegram-compatible bot and Mini App, mounted by the API | `pip install "nasim-api[bot]"` |
+| Package | What it is | Install | PyPI |
+| --- | --- | --- | --- |
+| [`nasim-core`](packages/core/README.md) | The library: cities and the national directory, weather and AQI providers, Jalali calendar, Hafez | `pip install nasim-core` | [![PyPI](https://img.shields.io/pypi/v/nasim-core?label=)](https://pypi.org/project/nasim-core/) |
+| [`nasim-api`](packages/api/README.md) | FastAPI service with the web app, chat and operator dashboard | `pip install "nasim-api[bot]"` | [![PyPI](https://img.shields.io/pypi/v/nasim-api?label=)](https://pypi.org/project/nasim-api/) |
+| [`nasim-mcp`](packages/mcp/README.md) | Model Context Protocol server with 18 tools for AI assistants | `uvx nasim-mcp` | [![PyPI](https://img.shields.io/pypi/v/nasim-mcp?label=)](https://pypi.org/project/nasim-mcp/) |
+| [`nasim-client`](packages/client/README.md) | Typed, dependency-free Python client for the API | `pip install nasim-client` | [![PyPI](https://img.shields.io/pypi/v/nasim-client?label=)](https://pypi.org/project/nasim-client/) |
+| [`nasim-tgbot`](packages/tgbot/README.md) | Telegram-compatible bot and Mini App, mounted by the API | `pip install "nasim-api[bot]"` | [![PyPI](https://img.shields.io/pypi/v/nasim-tgbot?label=)](https://pypi.org/project/nasim-tgbot/) |
 
-Every release is built once in CI, installed into a clean environment on Linux and Windows before publishing, and ships with SLSA build provenance and an SBOM; see [Releasing](docs/releasing.md).
+All five packages are published on PyPI through trusted publishing: every release is built once in CI, installed into a clean environment on Linux and Windows before publishing, and ships with SLSA build provenance, PyPI attestations and an SBOM; see [Releasing](docs/releasing.md).
 
 ## Engineering
 

@@ -7,6 +7,10 @@ project is fully open source (MIT) since v0.2.0.
 
 ## Unreleased
 
+### Documentation
+
+- All five packages are published on PyPI ([nasim-core](https://pypi.org/project/nasim-core/), [nasim-api](https://pypi.org/project/nasim-api/), [nasim-mcp](https://pypi.org/project/nasim-mcp/), [nasim-client](https://pypi.org/project/nasim-client/), [nasim-tgbot](https://pypi.org/project/nasim-tgbot/)); READMEs show their PyPI versions and supported Python versions, and the release runbook records the completed setup.
+
 ## [1.12.0] - 2026-12-07
 
 **پایداری و انتشار حرفه‌ای:** رفع گیرهای هم‌زمانی سرویس، نصب تمیز روی ویندوز و آماده‌سازی هر پنج بستهٔ پایتون برای PyPI با گواهی منشأ ساخت. **Reliability and release engineering:** concurrency and robustness fixes found in a production-readiness review, and all five Python packages made ready for PyPI with verified artifacts, provenance attestations and trusted publishing.

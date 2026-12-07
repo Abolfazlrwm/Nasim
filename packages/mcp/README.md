@@ -8,7 +8,8 @@ decision engine, exact Jalali dates and the complete divan of Hafez. Built on
 
 [![CI](https://github.com/Abolfazlrwm/Nasim/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/Nasim/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/docs-MCP%20guide-0f766e)](https://abolfazlrwm.github.io/Nasim/mcp/)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab)](https://github.com/Abolfazlrwm/Nasim/blob/main/packages/mcp/pyproject.toml)
+[![PyPI](https://img.shields.io/pypi/v/nasim-mcp)](https://pypi.org/project/nasim-mcp/)
+[![Python versions](https://img.shields.io/pypi/pyversions/nasim-mcp)](https://pypi.org/project/nasim-mcp/)
 
 ## What the server exposes
 

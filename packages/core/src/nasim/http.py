@@ -13,7 +13,7 @@ from typing import Any
 
 import httpx
 
-from nasim.errors import ProviderError
+from nasim.errors import ProviderDataError, ProviderError
 
 DEFAULT_TIMEOUT_SECONDS = 10.0
 DEFAULT_RETRIES = 2
@@ -62,3 +62,18 @@ def request_with_retry(
             # 4xx (bad request, quota, ...) will not improve by retrying.
             raise ProviderError(f"{method} {url} -> HTTP {exc.response.status_code}") from exc
     raise ProviderError(f"{method} {url} failed after {retries + 1} attempts") from last_error
+
+
+def decode_json_object(response: httpx.Response, source: str) -> dict[str, Any]:
+    """Decode a provider body that must be a JSON object.
+
+    Gateways and captive portals sometimes answer 200 with HTML. That is an
+    upstream failure (a Persian 502 for users), never an unhandled 500.
+    """
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise ProviderDataError(f"{source}: response is not JSON") from exc
+    if not isinstance(payload, dict):
+        raise ProviderDataError(f"{source}: expected a JSON object, got {type(payload).__name__}")
+    return payload

@@ -22,7 +22,7 @@ from nasim.aqi.models import (
 )
 from nasim.cache import AQI_TTL_SECONDS, Cache, InMemoryCache
 from nasim.errors import ProviderDataError
-from nasim.http import build_client, request_with_retry
+from nasim.http import build_client, decode_json_object, request_with_retry
 
 DEFAULT_BASE_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
 
@@ -82,7 +82,7 @@ class OpenMeteoAirQualityProvider:
             "forecast_days": 1,
         }
         response = request_with_retry(self._client, "GET", self._base_url, params=params)
-        payload = response.json()
+        payload = decode_json_object(response, "open-meteo air-quality")
         if "current" not in payload:
             reason = payload.get("reason", "unknown error")
             raise ProviderDataError(f"open-meteo air-quality error: {reason}")
@@ -108,15 +108,18 @@ def _parse_air_quality(
     except (TypeError, ValueError) as exc:
         raise ProviderDataError(f"invalid pollutant value: {exc}") from exc
 
-    aqi_us = current.get("us_aqi")
-    aqi_us = int(aqi_us) if aqi_us is not None else None
+    try:
+        raw_aqi = current.get("us_aqi")
+        aqi_us = int(raw_aqi) if raw_aqi is not None else None
+        sub_indices = {
+            pollutant: int(current[key])
+            for key, pollutant in US_AQI_SUBINDEX_KEYS.items()
+            if current.get(key) is not None
+        }
+    except (TypeError, ValueError) as exc:
+        raise ProviderDataError(f"invalid AQI value: {exc}") from exc
 
     dominant: Pollutant | None = None
-    sub_indices = {
-        pollutant: int(current[key])
-        for key, pollutant in US_AQI_SUBINDEX_KEYS.items()
-        if current.get(key) is not None
-    }
     if sub_indices:
         dominant = max(sub_indices, key=lambda p: sub_indices[p])
 

@@ -15,7 +15,7 @@ import httpx
 
 from nasim.cache import WEATHER_TTL_SECONDS, Cache, InMemoryCache
 from nasim.errors import ProviderDataError
-from nasim.http import build_client, request_with_retry
+from nasim.http import build_client, decode_json_object, request_with_retry
 from nasim.weather.base import MAX_FORECAST_DAYS
 from nasim.weather.models import (
     CurrentWeather,
@@ -96,13 +96,37 @@ class OpenMeteoWeatherProvider:
             "forecast_days": days,
         }
         response = request_with_retry(self._client, "GET", self._base_url, params=params)
-        payload: dict[str, Any] = response.json()
+        payload = decode_json_object(response, "open-meteo forecast")
         if "current" not in payload:
             # Open-Meteo returns 200 with {"error": true, "reason": ...} on
             # quota/param problems; surface that as a provider error.
             reason = payload.get("reason", "unknown error")
             raise ProviderDataError(f"open-meteo error response: {reason}")
         return payload
+
+
+def _daily(row: tuple[Any, ...]) -> DailyForecast | None:
+    """One forecast day, or None when the model left a required value empty.
+
+    Open-Meteo reports unavailable model output as ``null``. Dropping that
+    day keeps the rest of the forecast and never invents a temperature.
+    """
+    date_raw, code, tmax, tmin, prec, pop, wind, sunrise, sunset, uv = row
+    if None in (date_raw, code, tmax, tmin, prec, wind):
+        return None
+    return DailyForecast(
+        date=date_raw,
+        weather_code=code,
+        condition=condition_from_wmo(int(code)),
+        temperature_max_c=tmax,
+        temperature_min_c=tmin,
+        precipitation_sum_mm=prec,
+        precipitation_probability_pct=pop,
+        wind_max_kmh=wind,
+        sunrise=sunrise,
+        sunset=sunset,
+        uv_index_max=uv,
+    )
 
 
 def _parse_forecast(
@@ -124,34 +148,20 @@ def _parse_forecast(
             is_day=bool(current_raw["is_day"]),
         )
         daily_raw = payload["daily"]
-        daily = [
-            DailyForecast(
-                date=date_raw,
-                weather_code=code,
-                condition=condition_from_wmo(int(code)),
-                temperature_max_c=tmax,
-                temperature_min_c=tmin,
-                precipitation_sum_mm=prec,
-                precipitation_probability_pct=pop,
-                wind_max_kmh=wind,
-                sunrise=sunrise,
-                sunset=sunset,
-                uv_index_max=uv,
-            )
-            for date_raw, code, tmax, tmin, prec, pop, wind, sunrise, sunset, uv in zip(
-                daily_raw["time"],
-                daily_raw["weather_code"],
-                daily_raw["temperature_2m_max"],
-                daily_raw["temperature_2m_min"],
-                daily_raw["precipitation_sum"],
-                daily_raw["precipitation_probability_max"],
-                daily_raw["wind_speed_10m_max"],
-                daily_raw["sunrise"],
-                daily_raw["sunset"],
-                daily_raw["uv_index_max"],
-                strict=True,
-            )
-        ]
+        rows = zip(
+            daily_raw["time"],
+            daily_raw["weather_code"],
+            daily_raw["temperature_2m_max"],
+            daily_raw["temperature_2m_min"],
+            daily_raw["precipitation_sum"],
+            daily_raw["precipitation_probability_max"],
+            daily_raw["wind_speed_10m_max"],
+            daily_raw["sunrise"],
+            daily_raw["sunset"],
+            daily_raw["uv_index_max"],
+            strict=True,
+        )
+        daily = [day for day in (_daily(row) for row in rows) if day is not None]
     except (KeyError, TypeError, ValueError) as exc:
         raise ProviderDataError(f"unexpected open-meteo payload: {exc}") from exc
 

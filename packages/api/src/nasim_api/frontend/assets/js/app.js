@@ -299,7 +299,11 @@ function cityPicker({ onPick, initial = prefs.lastCity }) {
   }, 300);
 
   input.addEventListener("input", runSearch);
-  return el("div", { class: "card" }, el("label", {}, "شهر"), input, box);
+  const national = el("a", { href: "/companion/index.html", class:"hint" }, "جست‌وجو در فهرست سراسری ۱٬۴۸۱ شهر ←");
+  input.addEventListener("input", () => {
+    national.href = "/companion/index.html#q=" + encodeURIComponent(input.value.trim().slice(0, 80));
+  });
+  return el("div", { class: "card" }, el("label", {}, "شهر"), input, box, national);
 }
 
 function rememberCity(city) {
@@ -620,36 +624,43 @@ async function viewBrief() {
 }
 
 async function viewFal() {
-  const seedInput = el("input", { type: "text", placeholder: "نام شما (اختیاری، برای فال شخصی)", "aria-label": "بذر فال" });
-  const out = el("div");
-  const draw = async () => {
-    out.replaceChildren(el("div", { class: "card skeleton" }));
-    const seed = seedInput.value.trim();
-    const query = seed ? `?seed=${encodeURIComponent(seed)}` : "";
-    try {
-      const fal = await fetchJSON(`/v1/poetry/fal${query}`);
-      out.replaceChildren(
-        el("div", { class: "card" },
-          el("h2", {}, "فال حافظ"),
-          el("div", { class: "verse" }, fal.matla_fa || fal.poem.couplets[0]),
-          el("p", { class: "verse-note" }, `غزل ${faNumber(fal.poem.id)} — تفسیر سروایه`),
-          el("p", {}, fal.interpretation_fa),
-          el("p", { class: "hint" }, fal.closing_fa),
-        ),
-      );
-    } catch (error) {
-      out.replaceChildren(errorBox(error));
+  const out = el("div", { "aria-live": "polite" });
+  const prompt = el("p", {}, "نیتت را در دل نگه دار؛ نیازی به نوشتن نام یا نیت نیست.");
+  const button = el("button", { type: "button" }, "نیت کردم؛ فال بگیر");
+  let previous = null;
+  let shown = false;
+  button.addEventListener("click", async () => {
+    if (shown) {
+      out.replaceChildren(); prompt.hidden = false; shown = false;
+      button.textContent = "نیت کردم؛ فال بگیر";
+      return;
     }
+    button.disabled = true;
+    try {
+      const fal = await postJSON("/v1/poetry/draw", { previous });
+      previous = fal.card_id; shown = true; prompt.hidden = true;
+      out.replaceChildren(el("h3", {}, `غزل ${faNumber(fal.poem_id)} · بیت ${faNumber(fal.verse_number)}`),
+        ...fal.lines.map((line) => el("p", { class:"verse" }, line)),
+        el("strong", {}, `برداشت نسیم · ${fal.theme_fa}`), el("p", {}, fal.interpretation_fa));
+      button.textContent = "نیت تازه";
+    } catch (error) { out.replaceChildren(errorBox(error)); }
+    finally { button.disabled = false; }
+  });
+  const daily = el("details", {});
+  const seed = el("input", { type:"text", maxlength:"60", "aria-label":"بذر اختیاری فال روز", placeholder:"بذر اختیاری" });
+  const dayOut = el("div", { "aria-live":"polite" });
+  const today = el("button", { type:"button" }, "خواندن فال روز");
+  today.onclick = async () => {
+    today.disabled = true;
+    try {
+      const fal = await fetchJSON(`/v1/poetry/fal?seed=${encodeURIComponent(seed.value.trim())}`);
+      dayOut.replaceChildren(el("p", { class:"verse" }, fal.matla_fa), el("p", {}, fal.interpretation_fa));
+    } catch (error) { dayOut.replaceChildren(errorBox(error)); }
+    finally { today.disabled = false; }
   };
-  seedInput.addEventListener("keydown", (event) => { if (event.key === "Enter") draw(); });
-  view.replaceChildren(
-    el("div", { class: "card" },
-      el("h2", {}, "فال حافظ"),
-      el("p", { class: "muted" }, "برای هر روز جلالی یک غزل ثابت؛ با نام شما فال تکرارپذیرِ شخصی می‌شود."),
-      el("div", { class: "row" }, seedInput, el("button", { type: "button", onclick: draw }, "تقدیر کنید")),
-    ),
-    out,
-  );
+  daily.append(el("summary", {}, "فال ثابت روز، با بذر اختیاری"), seed, today, dayOut);
+  view.replaceChildren(el("section", { class:"card" }, el("h2", {}, "فال حافظ · نیت کن"), prompt, button, out,
+    el("p", {class:"hint"}, "برداشت ادبی برای تأمل است، نه پیش‌بینی آینده."), daily));
 }
 
 async function viewSearch() {

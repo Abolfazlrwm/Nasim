@@ -15,10 +15,10 @@ jobs:
     name: core+mcp+api (ruff + mypy + pytest)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
 
@@ -91,7 +91,7 @@ jobs:
     name: Build and smoke-test the production image
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the locked workspace image
         run: docker build -f packages/api/Dockerfile -t nasim-ci .
       - name: Verify the API, packaged data and PWA over HTTP

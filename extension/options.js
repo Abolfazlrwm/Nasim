@@ -5,14 +5,23 @@
 
 const $ = (id) => document.getElementById(id);
 
+function validatedOrigin(value) {
+  const url = new URL(value);
+  if (url.protocol !== "https:" || url.username || url.password || url.pathname !== "/"
+      || url.search || url.hash || url.hostname.includes("*")) throw new Error("invalid origin");
+  return url.origin;
+}
+
 async function save() {
   const city = $("city").value.trim() || "تهران";
   const unit = document.querySelector('input[name="unit"]:checked').value;
-  const rawOrigin = $("origin").value.trim().replace(/\/+$/, "");
+  let rawOrigin = $("origin").value.trim().replace(/\/+$/, "");
 
   if (rawOrigin) {
-    if (!/^https:\/\/[^\s]+$/.test(rawOrigin)) {
-      $("status").textContent = "نشانی باید با https شروع شود.";
+    try {
+      rawOrigin = validatedOrigin(rawOrigin);
+    } catch {
+      $("status").textContent = "فقط مبدأ HTTPS را وارد کنید؛ بدون مسیر، رمز یا الگوی دامنه.";
       $("status").className = "err";
       return;
     }
@@ -21,9 +30,8 @@ async function save() {
       origins: [rawOrigin + "/*"],
     });
     if (!granted) {
-      $("status").textContent = "بدون اجازه‌ی دسترسی، منبع شخصی ذخیره نشد — wttr.in می‌ماند.";
+      $("status").textContent = "بدون اجازه‌ی دسترسی، تنظیمات قبلی حفظ شد.";
       $("status").className = "err";
-      await chrome.storage.sync.remove("apiOrigin");
       return;
     }
   } else {

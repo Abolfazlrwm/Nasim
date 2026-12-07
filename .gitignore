@@ -31,3 +31,12 @@ site/
 
 # --- push cross-validation dev harness (v1.1.0) ---
 scripts/push-e2e/node_modules/
+
+# Generated native builds and staged shared UI
+platforms/android/.gradle/
+platforms/android/app/src/main/assets/
+platforms/ios/Web/
+platforms/ios/*.xcodeproj/
+platforms/windows/Web/
+platforms/windows/bin/
+platforms/windows/obj/

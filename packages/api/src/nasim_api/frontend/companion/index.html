@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123e44"><meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://api.open-meteo.com https://air-quality-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<title>نسیم همراه | دفتر روزانهٔ شهر من</title><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="../assets/icons/icon-192.png"><link rel="icon" href="../assets/icons/favicon.svg"><link rel="stylesheet" href="style.css">
+</head><body>
+<header><div class="wrap mast"><div><span class="kicker">دفتر روزانهٔ شهر من</span><h1>نسیم همراه</h1></div><img alt="" width="54" height="54" src="../assets/icons/favicon.svg"></div></header>
+<main class="wrap"><section aria-labelledby="choose"><h2 id="choose">شهر من</h2><div class="controls"><label>جست‌وجوی شهر یا استان<input id="search" type="search" placeholder="مثلاً شیراز یا Fars" autocomplete="off"></label><label>شهر انتخابی<select id="cities"></select></label></div><div class="actions"><button id="star" type="button" aria-pressed="false">نشان کردن شهر</button><button id="refresh" type="button">تازه‌سازی داده‌ها</button></div><div class="chips" id="favorites" aria-label="شهرهای نشان‌شده"></div></section>
+<div class="grid"><section class="weather"><span class="kicker">آب‌وهوای شهر</span><h2 id="cityName">—</h2><strong class="big" id="temp">—</strong><p id="conditions"></p><p id="weatherStatus" class="status" role="status"></p></section>
+<section><span class="kicker">کیفیت هوا</span><h2>شاخص آمریکا</h2><strong class="big" id="aqi">—</strong><p id="category"></p><p id="airStatus" class="status" role="status"></p></section></div>
+<section><span class="kicker">برنامه‌ریز بیرون‌رفتن</span><h2>ساعت پیشنهادی پیاده‌روی</h2><p id="walk" role="status"></p><details><summary>این پیشنهاد چطور انتخاب می‌شود؟</summary><p>اولین ساعت روشن در ۲۴ ساعت آینده با دمای ۱۰ تا ۲۸ درجه، احتمال بارش حداکثر ۲۰٪ و باد حداکثر ۲۰ کیلومتر بر ساعت. این معیار فقط آب‌وهوایی است؛ کیفیت هوا و شرایط خودتان را جداگانه در نظر بگیرید.</p></details></section>
+<section><h2>سه روز پیش رو</h2><div id="forecast" class="days"></div></section>
+<section class="poetry"><span class="kicker">همیشه در دسترس · بدون اینترنت</span><h2>دیوان حافظ</h2><div class="controls"><label>شمارهٔ غزل<input id="poemNumber" type="number" min="1" max="495" inputmode="numeric"></label><div class="actions"><button id="readPoem" type="button">خواندن</button><button id="today" type="button">غزل امروز</button></div></div><p id="poemTitle" role="status"></p><div id="verses"></div></section>
+<footer><p>هوا و کیفیت هوا: Open-Meteo؛ برآورد مدل، نه اندازه‌گیری محلی. برای دریافت داده فقط مختصات شهر انتخابی ارسال می‌شود. نشان‌ها و آخرین داده‌ها روی همین دستگاه می‌مانند.</p><p>شهرها: GeoNames (CC BY 4.0) · دیوان حافظ: متن در مالکیت عمومی · قلم: وزیرمتن (OFL)</p></footer></main>
+<script src="catalog.js" defer></script><script src="model.js" defer></script><script src="screen.js" defer></script>
+</body></html>

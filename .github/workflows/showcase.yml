@@ -1,0 +1,43 @@
+name: Product showcase
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'presentation/**'
+      - 'scripts/build_showcase.py'
+      - 'scripts/fetch_showcase_inputs.py'
+      - 'scripts/packaging_tests/**'
+      - '.github/workflows/showcase.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Verify packaging contracts
+        run: python -m unittest discover -s scripts/packaging_tests
+      - name: Fetch approved, digest-verified previews
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/fetch_showcase_inputs.py dist/showcase-inputs
+      - name: Stage the local demo and platform downloads
+        run: python scripts/build_showcase.py stage dist/showcase-inputs dist/showcase
+      - name: Exercise the extracted kit offline and render the four-slide PDF
+        run: |
+          npm ci --ignore-scripts --prefix scripts/companion-e2e
+          node presentation/render.mjs dist/showcase
+      - name: Seal and verify the shareable archive
+        run: python scripts/build_showcase.py seal dist/showcase dist/Nasim-Showcase-Preview-01.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nasim-Presentation-Kit
+          path: |
+            dist/Nasim-Showcase-Preview-01.zip
+            dist/showcase/Nasim-Brief.pdf
+          compression-level: 0
+          if-no-files-found: error

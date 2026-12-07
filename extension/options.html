@@ -38,17 +38,17 @@
   <label for="origin">منبع داده: استقرار خودتان از نسیم (اختیاری)</label>
   <input id="origin" type="text" placeholder="https://nasim.example.com — خالی = wttr.in عمومی">
   <p class="hint">
-    پیش‌فرض wttr.in است (Open-Meteo، بدون کلید، برای همه کار می‌کند). اگر
+    پیش‌فرض wttr.in است و کلید نمی‌خواهد. اگر
     نسخه‌ی خود‌میزبان نسیم دارید، نشانی‌اش را بدهید تا همین اکستنشن از
     API خودتان بخواند — مرورگر اجازه‌ی دسترسی به آن دامنه را یک‌بار
     می‌پرسد و ما فقط همان دامنه را می‌خواهیم، نه بیشتر.
   </p>
 
   <button id="save">ذخیره</button>
-  <div id="status"></div>
+  <div id="status" role="status"></div>
 </div>
 
-<p class="hint">داده‌ها برآورد مدل Open-Meteo هستند، نه ایستگاه زمینی. تنظیمات در chrome.storage.sync می‌ماند — هیچ داده‌ای به نسیم فرستاده نمی‌شود.</p>
+<p class="hint">وضعیت نمایش‌داده‌شده از منبع انتخابی می‌آید؛ تازه بودن آن را از زمان دریافت بررسی کنید. تنظیمات در chrome.storage.sync می‌ماند — هیچ داده‌ای به نسیم فرستاده نمی‌شود.</p>
 <script src="options.js"></script>
 </body>
 </html>

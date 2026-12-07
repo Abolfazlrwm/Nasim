@@ -5,11 +5,19 @@
 
 "use strict";
 
-const SHELL = "nasim-shell-v8";
-const DATA = "nasim-data-v8";
+const SHELL = "nasim-shell-v9";
+const DATA = "nasim-data-v9";
 
 const SHELL_ASSETS = [
   "/",
+  "/companion/app.webmanifest",
+  "/companion/worker.js",
+  "/companion/attribution.txt",
+  "/companion/catalog.js",
+  "/companion/index.html",
+  "/companion/model.js",
+  "/companion/screen.js",
+  "/companion/style.css",
   "/manifest.webmanifest",
   "/assets/css/app.css",
   "/assets/js/prefs.js",

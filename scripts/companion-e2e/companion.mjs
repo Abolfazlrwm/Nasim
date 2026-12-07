@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import http from "node:http";
+import { readdir, readFile } from "node:fs/promises";
+import { extname, resolve, relative, sep } from "node:path";
+import { chromium } from "playwright-core";
+
+// Serve only enumerated assets of the staged app, never arbitrary paths.
+const root = resolve(process.argv[2]);
+const files = new Map();
+async function index(dir) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const file = resolve(dir, entry.name);
+    if (entry.isDirectory()) await index(file);
+    else if (entry.isFile()) files.set("/" + relative(root, file).split(sep).join("/"), file);
+  }
+}
+await index(root);
+const types = { ".js":"text/javascript", ".html":"text/html", ".css":"text/css", ".woff2":"font/woff2", ".svg":"image/svg+xml", ".png":"image/png", ".webmanifest":"application/manifest+json" };
+const server = http.createServer(async (req, res) => {
+  const file = files.get(req.url);
+  if (!file) { res.writeHead(404).end(); return; }
+  res.writeHead(200, { "Content-Type": types[extname(file)] || "text/plain" });
+  res.end(await readFile(file));
+});
+await new Promise((done) => server.listen(0, "127.0.0.1", done));
+let browser;
+try {
+  browser = await chromium.launch({ channel: process.env.NASIM_TEST_BROWSER || "chrome", headless:true });
+  const context = await browser.newContext({ viewport:{ width:390, height:844 } });
+  let airAvailable = true;
+  const fulfill = (route, data) => route.fulfill({ contentType:"application/json", headers:{"Access-Control-Allow-Origin":"*"}, body: JSON.stringify(data) });
+  await context.route("https://api.open-meteo.com/**", (route) => fulfill(route, {
+    current:{time:"2026-12-07T07:15", temperature_2m:17, wind_speed_10m:7, relative_humidity_2m:45},
+    hourly:{time:["2026-12-07T09:00"], temperature_2m:[18], wind_speed_10m:[8], precipitation_probability:[5], is_day:[1]},
+    daily:{time:["2026-12-07"], temperature_2m_min:[10], temperature_2m_max:[19], precipitation_probability_max:[5]},
+  }));
+  await context.route("https://air-quality-api.open-meteo.com/**", (route) => airAvailable
+    ? fulfill(route, { current:{time:"2026-12-07T07:00", us_aqi:55} }) : route.abort());
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  const url = `http://127.0.0.1:${server.address().port}/companion/index.html`;
+  await page.goto(url);
+  await page.waitForFunction(() => document.querySelector("#weatherStatus").textContent.includes("به‌روز"));
+  assert.equal(await page.locator("#temp").innerText(), "۱۷°");
+  assert.match(await page.locator("#walk").innerText(), /۰۹:۰۰/);
+  await page.locator("#search").fill("shiraz");
+  assert.equal(await page.locator("#cities option").count(), 2);
+  await page.locator("#cities").selectOption({index:1});
+  await page.waitForFunction(() => document.querySelector("#airStatus").textContent.includes("به‌روز"));
+  await page.locator("#star").click();
+  assert.equal(await page.locator("#favorites button").innerText(), "شیراز");
+  airAvailable = false;
+  await page.locator("#refresh").click();
+  await page.waitForFunction(() => document.querySelector("#airStatus").textContent.includes("ذخیره‌شده"));
+  assert.equal(await page.locator("#aqi").innerText(), "۵۵");
+  assert.equal(await page.locator("#temp").innerText(), "۱۷°");
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await context.unrouteAll({behavior:"wait"});
+  await context.setOffline(true);
+  await page.reload();
+  await page.locator("#poemNumber").fill("1");
+  await page.locator("#readPoem").click();
+  assert.match(await page.locator("#verses").innerText(), /الا یا ایها الساقی/);
+  assert.match(await page.locator("#cityName").innerText(), /شیراز/);
+  assert.equal(await page.locator("#star").getAttribute("aria-pressed"), "true");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  assert.deepEqual(errors, []);
+  console.log("Companion browser E2E passed: search, saved city, hourly plan, partial upstream failure, installed offline reload, Hafez and RTL mobile layout.");
+} finally {
+  if (browser) await browser.close();
+  await new Promise((done) => server.close(done));
+}

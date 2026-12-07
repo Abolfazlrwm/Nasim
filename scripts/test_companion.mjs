@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import "../packages/api/src/nasim_api/frontend/companion/model.js";
+const M = globalThis.NasimCompanion;
+const cities = [{ id: 1, name_fa: "کیش", name_en: "Kish", province_fa: "هرمزگان", province_en: "Hormozgan", lat: 26.5, lon: 53.9 }];
+
+test("offline search handles Arabic keyboard variants, English province and misses", () => {
+  assert.deepEqual(M.search(cities, "كيش"), cities);
+  assert.deepEqual(M.search(cities, "hormoz"), cities);
+  assert.deepEqual(M.search(cities, "unknown"), []);
+});
+test("fixed upstream hosts receive city coordinates, never a device position", () => {
+  assert.equal(M.endpoint("air", cities[0]).hostname, "air-quality-api.open-meteo.com");
+  const u = M.endpoint("weather", cities[0]);
+  assert.equal(u.searchParams.get("latitude"), "26.5");
+  assert.equal(u.searchParams.get("forecast_days"), "3");
+});
+test("missing values never masquerade as a valid zero", () => {
+  assert.throws(() => M.parse("air", { current: { time: "a", us_aqi: null } }));
+  assert.equal(M.parse("air", { current: { time: "a", us_aqi: 0 } }).aqi, 0);
+  assert.throws(() => M.parse("weather", { current: { time: "a", temperature_2m: null } }));
+  const w = M.parse("weather", { current: { time: "a", temperature_2m: -3 }, daily: {
+    time: ["2026-01-02", "2026-01-03"], temperature_2m_min: [-5, null], temperature_2m_max: [1, 3],
+  } });
+  assert.equal(w.days.length, 1);
+  assert.equal(w.days[0].min, -5);
+});
+test("AQI boundaries and cached data validity", () => {
+  assert.equal(M.category(50), "پاک");
+  assert.equal(M.category(151), "ناسالم");
+  const entry = { at: 1000, value: { time: "2026-01-01" } };
+  assert.equal(M.cacheEntry(entry, 2000), entry);
+  assert.equal(M.cacheEntry(entry, 0), null);
+  assert.equal(M.cacheEntry(entry, 8 * 86400000), null);
+});
+test("daily poem changes at Tehran midnight, not at UTC midnight", () => {
+  const id = (iso) => M.todayPoem(495, new Date(iso));
+  assert.equal(id("2026-01-05T20:29:00Z"), id("2026-01-05T12:00:00Z"));
+  assert.equal(id("2026-01-05T20:30:00Z"), (id("2026-01-05T20:29:00Z") + 1) % 495);
+});
+
+test("walk planner skips past, dark, missing and rainy hours; accepts the first matching forecast", () => {
+  const hourly = {
+    time: ["2026-12-01T06:00", "2026-12-01T07:00", "2026-12-01T08:00", "2026-12-01T09:00", "2026-12-01T10:00"],
+    temperature_2m: [16, 15, 17, 19, 21], is_day: [1, 0, 1, 1, 1],
+    wind_speed_10m: [2, 2, null, 2, 20], precipitation_probability: [0, 0, 0, 80, 20],
+  };
+  assert.equal(M.walkWindow(hourly, "2026-12-01T06:15").time, "2026-12-01T10:00");
+  assert.equal(M.walkWindow(hourly, "2026-12-01T10:15"), null);
+  assert.equal(M.walkWindow(hourly, "2026-11-28T10:15"), null);
+  assert.equal(M.walkWindow({}, "invalid"), null);
+});

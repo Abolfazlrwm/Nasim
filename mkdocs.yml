@@ -48,6 +48,8 @@ nav:
   - Chat: chat.md
   - Alerts (هشدارها): alerts.md
   - PWA (وب‌اپ): pwa.md
+  - نسیم همراه: companion.md
+  - بستهٔ ارائه: showcase.md
   - MCP Server: mcp.md
   - Data & Licensing:
       - Data sources: data-sources.md

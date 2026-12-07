@@ -3,7 +3,7 @@
   "name": "نسیم — آب‌وهوای فارسی",
   "short_name": "نسیم",
   "description": "آب‌وهوای ایران به فارسی، بدون تعارف: برآورد مدل Open-Meteo، صادقانه برچسب‌خورده.",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "icons": {
     "16": "icons/icon-16.png",
     "48": "icons/icon-48.png",

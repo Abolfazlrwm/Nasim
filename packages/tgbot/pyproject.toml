@@ -1,6 +1,6 @@
 [project]
 name = "nasim-tgbot"
-version = "0.1.0"
+version = "0.2.0"
 description = "NASIM messenger bot (Telegram-compatible Bot APIs) + Telegram Mini App — Persian weather everywhere"
 readme = "README.md"
 requires-python = ">=3.12"

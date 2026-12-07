@@ -1,31 +1,24 @@
-# NASIM (نسیم)
+# NASIM · نسیم
 
-**Persian weather, air quality & Hafez — for people and AI.**
+A Persian city companion for web, Android, iOS and Windows, plus a separate
+browser extension. The Python core also powers the HTTP API and MCP tools.
+City listings and Hafez work offline in the companion; live conditions and AI
+chat have separate service requirements.
 
-NASIM is a Persian-first daily companion for people in Iran: weather,
-air quality, practical decisions, plus Hafez fal (فال حافظ) and poetry
-matched to the weather. One core, several doors:
+- **Evaluate the product:** [Presentation kit](showcase.md) and [installation guide](companion.md).
+- **Try real model chat:** [Local AI quickstart](local-ai.md).
+- **Integrate:** [HTTP API](api.md), [MCP](mcp.md), and [architecture](architecture.md).
 
-1. a Python core library (`nasim-core`),
-2. an MCP server (`nasim-mcp`) usable from Claude Desktop, Cursor,
-   Cline, Continue, Gemini CLI and local models,
-3. a multi-user website (PWA) — Phase 2,
-4. later Windows/mobile wrappers around the PWA.
+## Run the workspace
 
-Everything user-facing is Persian. Every output carries honest labels —
-model estimates, not ground-station readings — and disclaimers. NASIM
-is MIT-licensed and fully open source.
+Use Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 
-## Quickstart
-
-Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
-
-```bash
-git clone https://github.com/Abolfazlrwm/Nasim.git
-cd nasim
-uv sync            # one-command setup (workspace + dev tools)
-uv run pytest      # 274 offline tests, no network needed
+```sh
+uv sync --locked
+uv run --locked uvicorn nasim_api.app:app --host 127.0.0.1 --port 8000
 ```
+
+Open the companion at `http://127.0.0.1:8000/companion/index.html`.
 
 ## A sixty-second tour
 

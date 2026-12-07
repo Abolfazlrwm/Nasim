@@ -1,5 +1,7 @@
 # NASIM (نسیم)
 
+**Current product:** 1,481 Iranian administrative cities (1404 snapshot; 1,008 documented weather points), intention-first draws from 4,192 Hafez couplets with short readings, and opt-in AI chat via a configured NASIM server (Gemini, OpenRouter or local Ollama).
+
 [Cross-platform companion: features, installation and build](docs/companion.md)
 
 **Persian weather, air quality & Hafez — for people and AI.**

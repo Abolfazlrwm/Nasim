@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from functools import lru_cache
 from importlib.resources import files
 
@@ -38,14 +39,55 @@ def by_admin_id() -> dict[int, DirectoryCity]:
     return {city.admin_id: city for city in directory()}
 
 
-def search_directory(query: str, province: str | None = None) -> list[DirectoryCity]:
-    term = normalize_fa(query).replace(" ", "")
-    region = normalize_fa(province) if province else None
-    result: list[DirectoryCity] = []
-    for city in directory():
-        if region and normalize_fa(city.province_fa) != region:
+@dataclass(frozen=True, slots=True)
+class _SearchRow:
+    city: DirectoryCity
+    names: tuple[str, ...]
+    provinces: tuple[str, ...]
+    county: str
+
+
+def _key(value: str) -> str:
+    return normalize_fa(value).replace(" ", "")
+
+
+@lru_cache(maxsize=1)
+def _search_index() -> tuple[_SearchRow, ...]:
+    # The snapshot is immutable. Normalize its fields once per process,
+    # never cache arbitrary user queries or entire pages of results.
+    return tuple(
+        _SearchRow(
+            city,
+            tuple(_key(s) for s in (city.name_fa, city.name_en, city.alias) if s),
+            tuple(_key(s) for s in (city.province_fa, city.province_en) if s),
+            _key(city.county_fa),
+        )
+        for city in directory()
+    )
+
+
+def search_directory(
+    query: str, province: str | None = None, *, has_coordinates: bool | None = None
+) -> list[DirectoryCity]:
+    """Exact city/alias, prefix, substring, then county/province matches.
+
+    Within each group preserve snapshot order so pages are stable. An empty
+    query enumerates matching cities in their original directory order.
+    """
+    term = _key(query)
+    region = _key(province) if province else None
+    groups: list[list[DirectoryCity]] = [[], [], [], []]
+    for row in _search_index():
+        if region and region not in row.provinces:
             continue
-        fields = (city.name_fa, city.name_en, city.alias, city.county_fa, city.province_fa)
-        if not term or any(term in normalize_fa(field).replace(" ", "") for field in fields):
-            result.append(city)
-    return result
+        if has_coordinates is not None and (row.city.lat is not None) != has_coordinates:
+            continue
+        if not term or term in row.names:
+            groups[0].append(row.city)
+        elif any(name.startswith(term) for name in row.names):
+            groups[1].append(row.city)
+        elif any(term in name for name in row.names):
+            groups[2].append(row.city)
+        elif term in row.county or any(term in province_name for province_name in row.provinces):
+            groups[3].append(row.city)
+    return [city for group in groups for city in group]

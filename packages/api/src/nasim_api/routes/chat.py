@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field
 
 from nasim.aqi import AirQualityProvider
 from nasim.chat import ChatContext, ChatEngine, ChatTurn, StreamedReply
+from nasim.cities.directory import by_admin_id
 from nasim.cities.repository import CityRepository
 from nasim.errors import ChatDisabledError, ChatQuotaError, NasimError, ProviderError
 from nasim.weather.base import WeatherProvider
@@ -51,6 +52,9 @@ class ChatRequest(BaseModel):
     )
     city: Annotated[str | None, Field(description="شهر برای زمینه‌ی هوای واقعی")] = None
     province: Annotated[str | None, Field(description="برای رفع ابهام شهرهای هم‌نام")] = None
+    directory_id: int | None = Field(
+        default=None, ge=1, description="شناسهٔ شهر در فهرست تقسیمات ۱۴۰۴"
+    )
     history: Annotated[
         list[ChatTurnIn] | None,
         Field(description="چند پیام آخر گفت‌وگو (حداکثر ۸؛ هیچ‌جا ذخیره نمی‌شود)"),
@@ -102,12 +106,25 @@ def _build_context(
     air,
     city: str | None,
     province: str | None,
+    directory_id: int | None = None,
 ) -> ChatContext | None:
-    if not city:
+    if directory_id is not None:
+        entry = by_admin_id().get(directory_id)
+        if entry is None:
+            raise HTTPException(
+                status_code=404, detail={"code": "unknown_city", "message_fa": "شهر یافت نشد."}
+            )
+        label = f"{entry.name_fa}، {entry.province_fa}"
+        if entry.lat is None or entry.lon is None:
+            return ChatContext(city_label_fa=label)
+        lat, lon = entry.lat, entry.lon
+    elif city:
+        target = city_repo.get_by_name(city, province)
+        lat, lon, label = target.lat, target.lon, target.name_fa
+    else:
         return None
-    target = city_repo.get_by_name(city, province)
     try:
-        forecast = weather.get_forecast(target.lat, target.lon, 1)
+        forecast = weather.get_forecast(lat, lon, 1)
         current = forecast.current
         condition_fa = current.condition.label_fa
         temp_c = current.temperature_c
@@ -115,13 +132,13 @@ def _build_context(
         # keep chatting — honestly, without fake weather numbers
         condition_fa = temp_c = None
     try:
-        quality = air.get_air_quality(target.lat, target.lon)
+        quality = air.get_air_quality(lat, lon)
         aqi_value = quality.aqi_us
         aqi_label_fa = quality.category.label_fa if quality.category else None
     except ProviderError:
         aqi_value = aqi_label_fa = None
     return ChatContext(
-        city_label_fa=target.name_fa,
+        city_label_fa=label,
         condition_fa=condition_fa,
         temp_c=temp_c,
         aqi_value=aqi_value,
@@ -160,7 +177,9 @@ def chat(
     air: Annotated[AirQualityProvider, Depends(air_quality_provider)],
 ) -> ChatResponse:
     identity = client_ip(request, trust_proxy=request.app.state.settings.trust_proxy)
-    context = _build_context(city_repo, weather, air, payload.city, payload.province)
+    context = _build_context(
+        city_repo, weather, air, payload.city, payload.province, payload.directory_id
+    )
     history = [
         ChatTurn(role=turn.role, content=turn.content)
         for turn in (payload.history or [])[-MAX_HISTORY_ITEMS:]
@@ -214,8 +233,10 @@ def chat_quota(
             status_code=503,
             detail={
                 "code": "chat_disabled",
-                "message_fa": "چت هوشمند فعال نیست؛ برای فعال‌سازی، کلید سرویس هوش مصنوعی "
-                "را در تنظیمات سرور (NASIM_CHAT_API_KEY) وارد کنید.",
+                "message_fa": (
+                    "چت هوشمند فعال نیست؛ مدیر سرور باید کلید ارائه‌دهنده "
+                    "یا یک مدل محلی نصب‌شده را تنظیم کند."
+                ),
             },
         )
     identity = client_ip(request, trust_proxy=request.app.state.settings.trust_proxy)
@@ -278,7 +299,9 @@ def chat_stream(
     air: Annotated[AirQualityProvider, Depends(air_quality_provider)],
 ) -> StreamingResponse:
     identity = client_ip(request, trust_proxy=request.app.state.settings.trust_proxy)
-    context = _build_context(city_repo, weather, air, payload.city, payload.province)
+    context = _build_context(
+        city_repo, weather, air, payload.city, payload.province, payload.directory_id
+    )
     history = [
         ChatTurn(role=turn.role, content=turn.content)
         for turn in (payload.history or [])[-MAX_HISTORY_ITEMS:]

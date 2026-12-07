@@ -5,7 +5,8 @@ from __future__ import annotations
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, Depends, Path, Query, Response
+from pydantic import BaseModel, Field
 
 from nasim.cities.repository import CityRepository
 from nasim.poetry import (
@@ -20,6 +21,7 @@ from nasim.poetry import (
     search_poems,
     weather_poem,
 )
+from nasim.poetry.verse_draw import VerseDraw, draw_verse
 from nasim.weather.base import WeatherProvider
 from nasim.weather.models import WeatherForecast
 from nasim_api.deps import city_repository, poetry_repository, weather_provider
@@ -86,3 +88,18 @@ def weather_match(
     city = city_repo.get_by_name(name, province)
     forecast: WeatherForecast = weather.get_forecast(city.lat, city.lon, 1)
     return weather_poem(poetry, forecast)
+
+
+class DrawRequest(BaseModel):
+    previous: int | None = Field(default=None, ge=0)
+
+
+@router.post("/draw", operation_id="v1_draw_verse", response_model=VerseDraw)
+def random_fal(
+    payload: DrawRequest,
+    response: Response,
+    poetry: Annotated[PoetryRepository, Depends(poetry_repository)],
+) -> VerseDraw:
+    """A new couplet and a short editorial reading; no intention text is needed."""
+    response.headers["Cache-Control"] = "no-store"
+    return draw_verse(poetry, payload.previous)

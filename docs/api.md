@@ -232,3 +232,11 @@ except NasimApiError as error:
     print(error.status, error.code, error.message_fa, error.hint_fa)
     # 429 chat_quota_exhausted سهمیه‌ی امروز شما تمام شد… — نیمه‌شب باز می‌شود
 ```
+
+## National city directory and intention draw
+
+`GET /v1/cities/directory?q=...&province=...&offset=0&limit=50` returns `year`, total matching rows and a page of cities (`limit` 1–100). `admin_id` identifies an administrative city. `lat`/`lon` may be null. The existing forecast-ready `/v1/cities` route remains backward-compatible.
+
+`POST /v1/poetry/draw` takes `{}` or `{"previous": 12}`; the last card is excluded when valid. It returns the two genuine hemistichs, ghazal and verse numbers, theme and a short editorial reading. No intention text is accepted or needed by the UI. The daily seeded `GET /v1/poetry/fal` contract is unchanged.
+
+`POST /v1/chat` and `/v1/chat/stream` accept an optional `directory_id`. Unknown IDs return 404; an unlocated city supplies only its label, never invented conditions. See [companion configuration](companion.md).

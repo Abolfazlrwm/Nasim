@@ -28,7 +28,9 @@ public final class MainActivity extends Activity {
                 return assets.shouldInterceptRequest(req.getUrl());
             }
             @Override public boolean shouldOverrideUrlLoading(WebView web, WebResourceRequest req) {
-                return true; // The companion is a single local screen, not a general browser.
+                // Permit only the bundled chat frame, never a remote navigation.
+                return req.isForMainFrame() || !req.getUrl().toString().equals(
+                        "https://appassets.androidplatform.net/assets/companion/chat.html");
             }
         });
         view.setOnApplyWindowInsetsListener((v, insets) -> {

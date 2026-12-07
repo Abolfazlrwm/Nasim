@@ -64,7 +64,7 @@ class Settings(BaseSettings):
     # budget protects the free tier from one identity eating it all.
     chat_provider: str = Field(
         default="gemini",
-        description="'gemini' | 'openrouter' | 'echo' (test double)",
+        description="'gemini' | 'openrouter' | 'ollama' | 'echo' (test double)",
     )
     chat_api_key: str | None = Field(
         default=None, description="Provider key; chat answers 503 without one"

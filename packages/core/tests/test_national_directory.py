@@ -1,0 +1,27 @@
+from __future__ import annotations
+
+from nasim.cities import CityRepository
+from nasim.cities.directory import by_admin_id, directory, search_directory
+
+
+def test_snapshot_is_complete_and_preserves_historical_bookmarks() -> None:
+    cities = directory()
+    assert len(cities) == len(by_admin_id()) == len({c.id for c in cities}) == 1481
+    assert len({c.province_fa for c in cities}) == 31
+    assert {c.id for c in CityRepository.from_package_data().all()} <= {c.id for c in cities}
+    assert all(c.county_fa and c.name_fa for c in cities)
+
+
+def test_no_synthetic_location_and_provenance_for_every_point() -> None:
+    for city in directory():
+        if city.lat is None:
+            assert city.lon is None and city.coordinate_source is None
+        else:
+            assert 24.5 <= city.lat <= 40.5 and city.lon is not None and 43.5 <= city.lon <= 64.5
+            assert city.geonames_id and city.coordinate_source
+    assert sum(c.lat is not None for c in directory()) == 1008
+
+
+def test_search_retains_old_spellings_and_disambiguates_by_province() -> None:
+    assert any(c.name_fa == "قایم شهر" for c in search_directory("قائم‌شهر", "مازندران"))
+    assert all(c.province_fa == "فارس" for c in search_directory("", "فارس"))

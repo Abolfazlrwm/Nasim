@@ -7,6 +7,11 @@ project is fully open source (MIT) since v0.2.0.
 
 ## Unreleased
 
+- Bundle all 1,481 administrative cities in the 1404 snapshot, preserve legacy bookmarks and distinguish documented weather points from missing coordinates.
+- Add intention-first random Hafez readings across 4,192 actual couplets, retaining the daily seeded ghazal API.
+- Add consent-based AI chat to the companion, optional nationwide city context, and server-local Ollama alongside the existing hosted model adapters.
+
+
 - Push tests verify the account with Supabase Auth. Notification grouping and
   expired-subscription cleanup are owner-scoped; push egress is limited to
   supported browser services. Unknown push services are reported, not deleted.

@@ -286,3 +286,16 @@ def test_quota_endpoint_honest_503_when_disabled(chat_client) -> None:
     response = client.get("/v1/chat/quota")
     assert response.status_code == 503
     assert response.json()["detail"]["code"] == "chat_disabled"
+
+
+def test_national_city_without_coordinates_is_honest_context(chat_client) -> None:
+    from fastapi.testclient import TestClient
+
+    from nasim.cities.directory import directory
+
+    missing = next(c for c in directory() if c.lat is None)
+    client = TestClient(_with_echo(chat_client()))
+    response = client.post("/v1/chat", json={"message": "سلام", "directory_id": missing.admin_id})
+    assert response.status_code == 200
+    assert missing.name_fa in response.json()["reply_fa"]
+    assert client.post("/v1/chat", json={"message": "سلام", "directory_id": 1}).status_code == 404

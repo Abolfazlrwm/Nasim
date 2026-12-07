@@ -5,8 +5,8 @@
 
 "use strict";
 
-const SHELL = "nasim-shell-v9";
-const DATA = "nasim-data-v9";
+const SHELL = "nasim-shell-v10";
+const DATA = "nasim-data-v10";
 
 const SHELL_ASSETS = [
   "/",
@@ -14,6 +14,10 @@ const SHELL_ASSETS = [
   "/companion/worker.js",
   "/companion/attribution.txt",
   "/companion/catalog.js",
+  "/companion/chat.html",
+  "/companion/chat.js",
+  "/companion/fal.js",
+  "/companion/city-directory-license.txt",
   "/companion/index.html",
   "/companion/model.js",
   "/companion/screen.js",

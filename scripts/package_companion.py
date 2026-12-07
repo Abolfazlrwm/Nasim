@@ -14,9 +14,10 @@ BUNDLE = FRONT / "companion/catalog.js"
 
 
 def catalog() -> str:
-    cities = json.loads((DATA / "cities.json").read_text(encoding="utf-8"))["cities"]
+    cities = json.loads((DATA / "iran_directory.json").read_text(encoding="utf-8"))["cities"]
     poems = json.loads((DATA / "hafez.json").read_text(encoding="utf-8"))["poems"]
-    data = {"cities": cities, "poems": poems}
+    readings = json.loads((DATA / "verse_readings.json").read_text(encoding="utf-8"))
+    data = {"cities": cities, "poems": poems, "fal": readings}
     return "// Generated from nasim-core; see attribution.txt.\nwindow.NasimCatalog = " + (
         json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n"
     )

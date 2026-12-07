@@ -6,6 +6,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query
 
+from nasim.cities.directory import DirectoryCity, search_directory
 from nasim.cities.models import City
 from nasim.cities.repository import CityRepository
 from nasim_api.deps import city_repository
@@ -23,6 +24,18 @@ def search_cities(
 ) -> list[City]:
     """Search cities by a tolerant Persian/English query, ranked."""
     return repo.search(q, limit)
+
+
+@router.get("/directory", operation_id="v1_city_directory")
+def city_directory(
+    q: Annotated[str, Query(max_length=80)] = "",
+    province: Annotated[str | None, Query(max_length=80)] = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> dict[str, int | list[DirectoryCity]]:
+    """All administrative cities in the 1404 snapshot; coordinates may be null."""
+    matches = search_directory(q, province)
+    return {"year": 1404, "total": len(matches), "cities": matches[offset : offset + limit]}
 
 
 @router.get("/{name}", operation_id="v1_get_city")

@@ -87,11 +87,15 @@ def chat_engine() -> ChatEngine:
 
         config = settings()
         provider = None
-        if config.chat_provider == "echo" or config.chat_api_key:
+        if (
+            config.chat_provider == "echo"
+            or config.chat_api_key
+            or (config.chat_provider == "ollama" and config.chat_model)
+        ):
             provider = build_chat_provider(
                 config.chat_provider, config.chat_api_key, config.chat_model
             )
-        elif config.chat_provider not in ("gemini", "openrouter", "echo"):
+        elif config.chat_provider not in ("gemini", "openrouter", "ollama", "echo"):
             raise ChatDisabledError(f"unknown chat provider {config.chat_provider!r}")
         if config.shared_state_db:
             from nasim.chat import SqliteDailyQuota

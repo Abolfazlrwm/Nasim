@@ -27,7 +27,7 @@
   }
   function listCities() {
     const matches = M.search(cities, $("search").value);
-    const options = matches.map((c) => new Option(`${c.name_fa} · ${c.province_fa}`, String(c.id)));
+    const options = matches.map((c) => new Option(`${c.name_fa} · ${c.province_fa} · ${c.county_fa}`, String(c.id)));
     options.unshift(new Option(matches.length ? "یک شهر انتخاب کنید" : "شهری پیدا نشد", ""));
     $("cities").replaceChildren(...options);
     $("cities").value = matches.some((c) => c.id === city.id) ? String(city.id) : "";
@@ -97,7 +97,14 @@
       status.textContent = cached ? `دریافت نشد؛ دادهٔ ذخیره‌شده از ${stamp.format(cached.at)}` : "داده‌ای دریافت نشد. اتصال را بررسی و دوباره تلاش کنید.";
     }
   }
+  function shareCity() {
+    $("chatFrame").contentWindow?.postMessage({ type:"nasim-city", id:city.admin_id }, "*");
+  }
+  window.addEventListener("message", (event) => {
+    if (event.source === $("chatFrame").contentWindow && event.data?.type === "nasim-chat-ready") shareCity();
+  });
   async function refresh(force) {
+    shareCity();
     controller?.abort();
     const request = new AbortController();
     controller = request;
@@ -106,6 +113,13 @@
     $("cityName").textContent = `${current.name_fa} · ${current.province_fa}`;
     $("refresh").disabled = true;
     stars();
+    if (!M.numeric(current.lat) || !M.numeric(current.lon)) {
+      paint("weather", null);
+      paint("air", null);
+      $("weatherStatus").textContent = "شهر در فهرست است؛ مختصات مستند برای پیش‌بینی موجود نیست.";
+      $("airStatus").textContent = "بدون مختصات شهر، شاخص هوا نمایش داده نمی‌شود.";
+      return;
+    }
     const timeout = setTimeout(() => request.abort(), 12000);
     try { await Promise.all(["weather", "air"].map((k) => load(k, current, token, force, request.signal))); }
     finally { clearTimeout(timeout); if (generation === token) $("refresh").disabled = false; }
@@ -133,5 +147,6 @@
       && !["nasim.local", "appassets.androidplatform.net"].includes(location.hostname)) {
     navigator.serviceWorker.register("./worker.js").catch(() => {});
   }
+  $("search").value = (new URLSearchParams(location.hash.slice(1)).get("q") || "").slice(0,80);
   listCities(); showPoem(poems[M.todayPoem(poems.length)]); refresh(false);
 })();

@@ -1,14 +1,15 @@
 "use strict";
 (() => {
   const numeric = (x) => typeof x === "number" && Number.isFinite(x);
-  const norm = (x) => String(x).normalize("NFKC").toLowerCase()
+  const norm = (x) => String(x ?? "").normalize("NFKC").toLowerCase()
     .replace(/[يى]/g, "ی").replace(/ك/g, "ک").replace(/[\s\u200c-]+/g, "");
   function search(cities, query) {
     const term = norm(query);
-    return cities.filter((c) => [c.name_fa, c.name_en, c.province_fa, c.province_en]
+    return cities.filter((c) => [c.name_fa, c.name_en, c.province_fa, c.province_en, c.alias, c.county_fa]
       .some((field) => norm(field).includes(term)));
   }
   function endpoint(kind, city) {
+    if (!numeric(city.lat) || !numeric(city.lon)) throw new Error("unlocated city");
     const air = kind === "air";
     const u = new URL(air ? "https://air-quality-api.open-meteo.com/v1/air-quality"
       : "https://api.open-meteo.com/v1/forecast");

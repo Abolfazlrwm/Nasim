@@ -63,6 +63,8 @@ try {
 } catch {
   prefs = { ...defaults };
 }
+// Older builds saved group values that the API rejects with HTTP 422.
+NasimPrefs.normalizeGroup(prefs);
 
 function savePrefs() {
   localStorage.setItem(STORE_KEY, JSON.stringify(prefs));
@@ -125,6 +127,7 @@ async function pullCloudPrefs() {
       changed = true;
     }
   }
+  NasimPrefs.normalizeGroup(prefs);
   if (changed) {
     savePrefs(); // also schedules a push of the merged result
     applyTheme();
@@ -356,13 +359,15 @@ async function renderCityCards(name, province) {
   const params = new URLSearchParams({ province: province || "" });
   const [weather, advice, alerts] = await Promise.all([
     fetchJSON(`/v1/weather/${encodeURIComponent(name)}?days=7&${params}`),
-    fetchJSON(`/v1/air-advice/${encodeURIComponent(name)}?group=${prefs.group}&${params}`),
+    // Air quality is a separate source: its outage must not hide the weather.
+    fetchJSON(`/v1/air-advice/${encodeURIComponent(name)}?group=${prefs.group}&${params}`)
+      .catch(() => null),
     fetchJSON(`/v1/alerts/${encodeURIComponent(name)}?group=${prefs.group}&${params}&${alertQuery()}`)
       .catch(() => null), // older server without /v1/alerts — degrade quietly
   ]);
   const current = weather.current;
-  const air = advice.air_quality;
-  const adviceText = advice.advice;
+  const air = advice?.air_quality ?? null;
+  const adviceText = advice?.advice ?? null;
   maybeNotify(name, alerts && alerts.alerts);
 
   const picker = cityPicker({
@@ -376,16 +381,21 @@ async function renderCityCards(name, province) {
     el("div", { class: "cond" }, `${condIcon(current.condition)} ${current.condition.label_fa}`),
     el("div", { class: "meta" },
       `احساس‌شده ${fmtTemp(current.apparent_temperature_c)} · باد ${faNumber(current.wind_kmh)} km/h ·
-       رطوبت ${faNumber(Math.round(current.humidity_pct))}٪ · ابر ${faNumber(Math.round(current.cloud_cover_pct))}٪`),
+       رطوبت ${faNumber(Math.round(current.humidity_pct))}٪ · ابر ${
+         current.cloud_cover_pct == null ? "نامشخص" : `${faNumber(Math.round(current.cloud_cover_pct))}٪`}`),
   );
 
-  const airCard = el("div", { class: "card" },
-    el("h2", {}, "کیفیت هوا"),
-    el("div", { class: "verdict-row" }, aqiBadge(air)),
-    air.dominant_pollutant_fa ? el("p", { class: "muted" }, `آلاینده‌ی غالب: ${air.dominant_pollutant_fa}`) : null,
-    el("p", { class: "hint" }, `${adviceText.title_fa} — ${adviceText.actions_fa.join(" · ")}`),
-    el("p", { class: "hint" }, adviceText.disclaimer_fa),
-  );
+  const airCard = air && adviceText
+    ? el("div", { class: "card" },
+      el("h2", {}, "کیفیت هوا"),
+      el("div", { class: "verdict-row" }, aqiBadge(air)),
+      air.dominant_pollutant_fa ? el("p", { class: "muted" }, `آلاینده‌ی غالب: ${air.dominant_pollutant_fa}`) : null,
+      el("p", { class: "hint" }, `${adviceText.title_fa} — ${adviceText.actions_fa.join(" · ")}`),
+      el("p", { class: "hint" }, adviceText.disclaimer_fa))
+    : el("div", { class: "card" },
+      el("h2", {}, "کیفیت هوا"),
+      el("p", { class: "muted" }, advice?.note_fa
+        || "شاخص کیفیت هوا اکنون در دسترس نیست؛ عدد جایگزین نمایش داده نمی‌شود."));
 
   const wear = await fetchJSON(`/v1/decisions/what-to-wear/${encodeURIComponent(name)}?${params}`);
   const wearCard = el("div", { class: "card" },
@@ -733,7 +743,7 @@ async function viewCompare() {
         el("td", {}, title), el("td", {}, String(value)));
       out.replaceChildren(
         el("div", { class: "card" },
-          el("h2", {}, `مقایسه‌ی ${result.city_a.name_fa} و ${result.city_b.name_fa}`),
+          el("h2", {}, `مقایسه‌ی ${result.city_a.city.name_fa} و ${result.city_b.city.name_fa}`),
           el("div", { class: "verdict-row" },
             el("span", { class: "big", style: "color:var(--ok)" }, result.better_city_fa),
             el("span", { class: "muted" }, `برای ${result.activity.label_fa}`),
@@ -745,7 +755,7 @@ async function viewCompare() {
                   `اختلاف دما (${NasimPrefs.unitLabel(prefs.unit)})`,
                   faNumber(NasimPrefs.formatDelta(result.temperature_delta_c, prefs.unit)),
                 ),
-                row("اختلاف شاخص AQI", faNumber(result.aqi_delta)),
+                row("اختلاف شاخص AQI", result.aqi_delta == null ? "در دسترس نیست" : faNumber(result.aqi_delta)),
               ),
             ),
           ),
@@ -768,11 +778,10 @@ async function viewCompare() {
 
 const GROUPS = [
   ["none", "عموم مردم"],
-  ["respiratory", "بیماران تنفسی"],
-  ["cardiac", "بیماران قلبی"],
+  ["respiratory", "بیماران تنفسی (مثل آسم)"],
+  ["heart", "بیماران قلبی"],
   ["elderly", "سالمندان"],
-  ["children", "کودکان"],
-  ["pregnant", "زنان باردار"],
+  ["child", "کودکان"],
 ];
 
 function viewSettings() {
@@ -781,7 +790,11 @@ function viewSettings() {
     const id = `group-${value}`;
     const radio = el("input", { type: "radio", name: "group", id });
     radio.checked = prefs.group === value;
-    radio.addEventListener("change", () => { prefs.group = value; savePrefs(); });
+    radio.addEventListener("change", () => {
+      prefs.group = value;
+      delete prefs.groupNotice;
+      savePrefs();
+    });
     radios.append(el("div", { class: "row" }, radio, el("label", { for: id }, label)));
   }
   const installBtn = el("button", { type: "button", class: "secondary hidden" }, "نصب نسیم روی دستگاه");
@@ -810,6 +823,11 @@ function viewSettings() {
     displayCard(),
     el("div", { class: "card" },
       el("h2", {}, "گروه حساس (برای توصیه‌ی کیفیت هوا)"),
+      prefs.groupNotice
+        ? el("p", { class: "error-box" },
+          "گروهی که قبلاً انتخاب شده بود در توصیه‌های نسیم تعریف نشده است و به «عموم مردم» برگشت. "
+          + "اگر شرایط ویژه‌ای دارید، با پزشک مشورت کنید یا یکی از گروه‌های زیر را انتخاب کنید.")
+        : null,
       radios,
       el("p", { class: "hint" }, "ذخیره‌ی تنظیمات فقط روی همین دستگاه است (localStorage) — هیچ حسابی لازم نیست و چیزی به سرور فرستاده نمی‌شود."),
     ),

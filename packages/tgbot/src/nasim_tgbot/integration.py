@@ -13,6 +13,7 @@ Honesty gates:
 
 from __future__ import annotations
 
+import logging
 import secrets
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
@@ -28,6 +29,10 @@ if TYPE_CHECKING:
     from fastapi import FastAPI
 
 ProvidersFn = Callable[[], dict[str, Any]]
+
+_logger = logging.getLogger("nasim_tgbot")
+# Signed initData is a short query string; anything larger is not Telegram's.
+_MAX_INIT_DATA = 8192
 
 
 def _make_adapter(settings: Any) -> BotApiAdapter:
@@ -90,8 +95,24 @@ def build_router(settings: Any, providers: ProvidersFn) -> APIRouter:
                 status_code=403,
                 detail={"code": "bot_forbidden", "message_fa": "رمز وب‌هوک نامعتبر است."},
             )
-        update = await request.json()
-        await _bot().handle_update(update)
+        try:
+            update = await request.json()
+        except ValueError:
+            update = None
+        if not isinstance(update, dict):
+            raise HTTPException(
+                status_code=400,
+                detail={"code": "bot_bad_update", "message_fa": "به‌روزرسانی بات نامعتبر است."},
+            )
+        try:
+            await _bot().handle_update(update)
+        except Exception as error:
+            # Acknowledge processed deliveries: a non-2xx answer makes Telegram
+            # redeliver the same update, which repeats side effects. Log only
+            # the failure class and update id, never the content or token.
+            _logger.warning(
+                "bot update %s failed: %s", update.get("update_id"), type(error).__name__
+            )
         return JSONResponse({"ok": True})
 
     @router.get(
@@ -127,11 +148,17 @@ def build_router(settings: Any, providers: ProvidersFn) -> APIRouter:
                 status_code=404,
                 detail={"code": "miniapp_disabled", "message_fa": "مینی‌اپ غیرفعال است."},
             )
-        body = await request.json()
-        user = validate_init_data(
-            body.get("init_data", ""),
-            settings.tg_bot_token or "",
-        )
+        try:
+            body = await request.json()
+        except ValueError:
+            body = None
+        init_data = body.get("init_data") if isinstance(body, dict) else None
+        if not isinstance(init_data, str) or not init_data or len(init_data) > _MAX_INIT_DATA:
+            return JSONResponse(
+                {"valid": False, "message_fa": "initData معتبر ارسال نشده است."},
+                status_code=422,
+            )
+        user = validate_init_data(init_data, settings.tg_bot_token or "")
         if user is None:
             return JSONResponse(
                 {

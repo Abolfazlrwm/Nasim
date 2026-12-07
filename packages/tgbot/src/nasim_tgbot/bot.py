@@ -14,6 +14,7 @@ Persian UX rules (same honesty contract as the API):
 
 from __future__ import annotations
 
+import contextlib
 from typing import Any
 
 from nasim.aqi import AirQualityProvider
@@ -22,7 +23,7 @@ from nasim.cities import City, CityRepository
 from nasim.errors import CityNotFoundError, NasimError
 from nasim.poetry import PoetryRepository
 from nasim.weather import WeatherProvider
-from nasim_tgbot.adapters import BotApiAdapter
+from nasim_tgbot.adapters import BotApiAdapter, BotApiError
 
 _HELP_FA = """نسیم در چت — آب‌وهوای ایران، فارسی:
 
@@ -104,7 +105,9 @@ class NasimBot:
             await self._handle_callback(callback)
 
     async def _handle_message(self, message: dict[str, Any]) -> None:
-        chat_id = message["chat"]["id"]
+        chat_id = (message.get("chat") or {}).get("id")
+        if chat_id is None:
+            return
         command, argument = parse_command(message["text"] or "")
         try:
             if command in ("/start", "/help"):
@@ -184,25 +187,40 @@ class NasimBot:
         )
 
     async def _handle_callback(self, callback: dict[str, Any]) -> None:
-        data = callback.get("data", "")
+        data = callback.get("data")
         message = callback.get("message") or {}
-        chat_id = message.get("chat", {}).get("id")
-        query_id = callback.get("id", "")
-        if not data.startswith("city:"):
-            await self._adapter.answer_callback_query(query_id, "درخواست ناشناخته")
-            return
-        name, _, province = data[len("city:") :].partition("|")
+        chat_id = (message.get("chat") or {}).get("id")
+        query_id = str(callback.get("id") or "")
+        notice: str | None = None
         try:
-            city = self._cities.get_by_name(name, province or None)
-            forecast = self._weather.get_forecast(city.lat, city.lon, days=1)
+            if not isinstance(data, str) or not data.startswith("city:"):
+                notice = "درخواست ناشناخته"
+                return
+            name, _, province = data[len("city:") :].partition("|")
+            try:
+                city = self._cities.get_by_name(name, province or None)
+                forecast = self._weather.get_forecast(city.lat, city.lon, days=1)
+            except NasimError as error:
+                notice = error.user_message_fa
+                return
+            if chat_id is None:
+                notice = "این پیام دیگر در دسترس نیست؛ دوباره جست‌وجو کنید."
+                return
             text = format_current_fa(city, forecast)
-            if chat_id is not None and message.get("text"):
-                await self._adapter.edit_message_text(chat_id, message["message_id"], text)
+            if message.get("message_id") is not None and message.get("text"):
+                try:
+                    await self._adapter.edit_message_text(chat_id, message["message_id"], text)
+                except BotApiError as error:
+                    # Tapping the same city twice yields an unchanged message.
+                    if "not modified" not in error.description_fa:
+                        raise
             else:
                 await self._adapter.send_message(chat_id, text)
-            await self._adapter.answer_callback_query(query_id)
-        except NasimError as error:
-            await self._adapter.answer_callback_query(query_id, error.user_message_fa)
+        finally:
+            # Always clear the button's loading state; never mask the original error.
+            if query_id:
+                with contextlib.suppress(BotApiError):
+                    await self._adapter.answer_callback_query(query_id, notice)
 
     def _about_text(self) -> str:
         from nasim_tgbot._version import __version__

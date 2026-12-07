@@ -47,7 +47,13 @@ known-first-party = ["nasim"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
-files = ["packages/core/src", "packages/mcp/src", "packages/client/src", "packages/tgbot/src"]
+files = [
+    "packages/core/src",
+    "packages/api/src",
+    "packages/mcp/src",
+    "packages/client/src",
+    "packages/tgbot/src",
+]
 plugins = ["pydantic.mypy"]
 
 # The official `mcp` SDK (2.x) ships without a py.typed marker, so every

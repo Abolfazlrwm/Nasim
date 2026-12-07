@@ -191,3 +191,41 @@ class TestCommandHandling:
         await bot.handle_update({"message": {"chat": {"id": 7}, "text": "/brief تهران"}})
         text = adapter.sent[0][1]
         assert text.strip() != ""  # the real brief formatter ran
+
+
+class _UnchangedEditAdapter(RecordingAdapter):
+    async def edit_message_text(self, chat_id: int | str, message_id: int, text: str) -> dict:
+        from nasim_tgbot.adapters import BotApiError
+
+        raise BotApiError(
+            "editMessageText", "تماس Bot API ناموفق بود: Bad Request: message is not modified"
+        )
+
+
+class TestCallbackResilience:
+    @pytest.mark.anyio
+    async def test_tapping_the_same_city_twice_is_answered_not_raised(self, repo) -> None:
+        adapter = _UnchangedEditAdapter()
+        bot = NasimBot(
+            adapter=adapter,
+            cities=repo,
+            weather=FakeWeather(),
+            air=FakeAir(),
+            poetry=PoetryRepository.from_package_data(),
+        )
+        message = {"chat": {"id": 7}, "message_id": 3, "text": "قبلی"}
+        await bot.handle_update(
+            {"callback_query": {"id": "q1", "data": "city:تهران|تهران", "message": message}}
+        )
+        assert adapter.answered == [("q1", None)]
+
+    @pytest.mark.anyio
+    async def test_malformed_callbacks_get_a_visible_answer(
+        self, bot: NasimBot, adapter: RecordingAdapter
+    ) -> None:
+        await bot.handle_update({"callback_query": {"id": "q2", "data": None}})
+        await bot.handle_update({"callback_query": {"id": "q3", "data": "city:تهران|تهران"}})
+        await bot.handle_update({"message": {"text": "/about"}})
+        assert [query for query, _ in adapter.answered] == ["q2", "q3"]
+        assert all(text for _, text in adapter.answered)
+        assert adapter.sent == []

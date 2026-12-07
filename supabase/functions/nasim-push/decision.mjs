@@ -101,7 +101,13 @@ function toFa(value) {
   return String(value).replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
 }
 
-const GROUPS = new Set(["none", "child", "elderly", "respiratory"]);
+const GROUPS = new Set(["none", "child", "elderly", "respiratory", "heart"]);
+const LEGACY_GROUPS = { cardiac: "heart", children: "child" };
+
+export function sensitiveGroup(value) {
+  const group = LEGACY_GROUPS[value] || value;
+  return GROUPS.has(group) ? group : "none";
+}
 
 function infoLine(data) {
   const category = aqiCategory(data.usAqi);
@@ -113,7 +119,7 @@ function infoLine(data) {
 function advisoryLines(data, prefs) {
   const lines = [];
   const category = aqiCategory(data.usAqi);
-  const group = GROUPS.has(prefs?.group) ? prefs.group : "none";
+  const group = sensitiveGroup(prefs?.group);
   if (category === "hazardous" || category === "very_unhealthy") {
     lines.push("هوا ناسالم است؛ تا حد امکان بیرون نروید.");
   } else if (category === "unhealthy") {

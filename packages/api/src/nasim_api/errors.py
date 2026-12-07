@@ -9,6 +9,7 @@ the server logs.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 from fastapi.exceptions import RequestValidationError
@@ -62,11 +63,12 @@ def _error_body(code: str, message_fa: str, hint_fa: str | None = None) -> dict[
     return body
 
 
-def _with_request_id(request: Request, body: dict[str, object]) -> dict[str, object]:
+def _with_request_id(request: Request, body: Mapping[str, object]) -> dict[str, object]:
+    enriched = dict(body)
     request_id = getattr(request.state, "request_id", None)
     if request_id:
-        body["request_id"] = request_id
-    return body
+        enriched["request_id"] = request_id
+    return enriched
 
 
 def _json(
@@ -81,10 +83,13 @@ def _translate(error: dict[str, object]) -> dict[str, str]:
     """One pydantic error → {field, message_fa, msg_en}."""
     template = _VALIDATION_FA.get(str(error.get("type")), _FALLBACK_VALIDATION_FA)
     message_fa = template
-    context = error.get("ctx") or {}
-    for key, value in context.items():
-        message_fa = message_fa.replace("{" + key + "}", _fa_digits(value))
-    field = ".".join(str(part) for part in error.get("loc", ()) if part != "query")
+    context = error.get("ctx")
+    if isinstance(context, Mapping):
+        for key, value in context.items():
+            message_fa = message_fa.replace("{" + str(key) + "}", _fa_digits(value))
+    location = error.get("loc")
+    parts = location if isinstance(location, list | tuple) else ()
+    field = ".".join(str(part) for part in parts if part != "query")
     return {
         "field": field or str(error.get("loc", "")),
         "message_fa": message_fa,

@@ -48,7 +48,7 @@ Service worker دو سیاست دارد: **شل (کش-first)** — صفحه، ا
 - حساب کاربری و همگام‌سازی ابری هنوز نیست — به v0.8.0 موکول شده
   ([ADR 0011](decisions/0011-pwa-hardening.md)).
 - Rate limiter داخلی per-instance است؛ در استقرار پشت Load Balancer،
-  `NASIM_TRUST_PROXY=true` یا محدودسازی در لبه‌ی شبکه
+  `NASIM_TRUST_PROXY=true` با `NASIM_TRUSTED_PROXY_HOPS` برابر تعداد پراکسی‌های مورد اعتماد، یا محدودسازی در لبه‌ی شبکه
   ([SECURITY.md](https://github.com/Abolfazlrwm/Nasim/blob/main/SECURITY.md)).
 - فونت Vazirmatn داخل بسته‌ست (لایسنس OFL کنار فایل‌ها)، پس آفلاین هم
   با همان تایپ‌فارسی نمایش داده می‌شود.

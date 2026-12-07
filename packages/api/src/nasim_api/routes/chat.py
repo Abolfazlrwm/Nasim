@@ -14,9 +14,9 @@ the request does leave this server. Docs and PRIVACY.md say so.
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta
-from typing import Annotated, Literal
+from typing import Annotated, Literal, TypeVar
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -31,11 +31,13 @@ from nasim.cities.repository import CityRepository
 from nasim.errors import ChatDisabledError, ChatQuotaError, NasimError, ProviderError
 from nasim.weather.base import WeatherProvider
 from nasim_api.deps import air_quality_provider, chat_engine, city_repository, weather_provider
-from nasim_api.hardening import client_ip
+from nasim_api.hardening import request_identity
 
 TEHRAN = ZoneInfo("Asia/Tehran")
 
 router = APIRouter(tags=["chat"])
+
+T = TypeVar("T")
 
 MAX_HISTORY_ITEMS = 8
 
@@ -75,7 +77,7 @@ def _seconds_until_tehran_midnight() -> int:
     return max(1, int((next_midnight - now).total_seconds()))
 
 
-def _engine_errors_as_http(call):
+def _engine_errors_as_http(call: Callable[[], T]) -> T:
     """Run the engine gate and map its errors to Persian JSON responses."""
     try:
         return call()
@@ -165,8 +167,8 @@ def chat(
     city_repo: Annotated[CityRepository, Depends(city_repository)],
     weather: Annotated[WeatherProvider, Depends(weather_provider)],
     air: Annotated[AirQualityProvider, Depends(air_quality_provider)],
-) -> ChatResponse:
-    identity = client_ip(request, trust_proxy=request.app.state.settings.trust_proxy)
+) -> JSONResponse:
+    identity = request_identity(request)
     context = _prepare_context(
         city_repo, weather, air, payload.city, payload.province, payload.directory_id
     )
@@ -229,7 +231,7 @@ def chat_quota(
                 ),
             },
         )
-    identity = client_ip(request, trust_proxy=request.app.state.settings.trust_proxy)
+    identity = request_identity(request)
     return ChatQuotaResponse(
         remaining_today=engine.quota.peek(identity),
         daily_quota=engine.quota.per_identity,
@@ -288,7 +290,7 @@ def chat_stream(
     weather: Annotated[WeatherProvider, Depends(weather_provider)],
     air: Annotated[AirQualityProvider, Depends(air_quality_provider)],
 ) -> StreamingResponse:
-    identity = client_ip(request, trust_proxy=request.app.state.settings.trust_proxy)
+    identity = request_identity(request)
     context = _prepare_context(
         city_repo, weather, air, payload.city, payload.province, payload.directory_id
     )

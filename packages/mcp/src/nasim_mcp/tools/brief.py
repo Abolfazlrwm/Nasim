@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Annotated, Any
 
 from pydantic import Field
 
-from nasim.aqi import SensitiveGroup
+from nasim.aqi import AirQuality, SensitiveGroup
 from nasim.brief import build_daily_brief, format_daily_brief_fa
 from nasim.decision import CityComparison, format_comparison_fa
 from nasim.decision.compare import compare_cities as _compare_core
@@ -22,6 +22,15 @@ if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
 
 _GROUP_VALUES = "none (عموم)، child، elderly، respiratory، heart"
+
+
+def _air_summary(air: AirQuality | None) -> dict[str, Any]:
+    """AQI fields with an explicit null when the source did not answer."""
+    return {
+        "شاخص_AQI_آمریکا": air.aqi_us if air is not None else None,
+        "دسته": air.category.label_fa if air is not None and air.category is not None else None,
+        "برآورد_مدل": air.model_estimate if air is not None else None,
+    }
 
 
 def _get_daily_brief(
@@ -63,14 +72,10 @@ def _get_daily_brief(
             "دمای_احساسی": brief.current.apparent_temperature_c,
             "باد": brief.current.wind_kmh,
         },
-        "کیفیت_هوا": {
-            "شاخص_AQI_آمریکا": brief.air_quality.aqi_us,
-            "دسته": brief.air_quality.category.label_fa
-            if brief.air_quality.category is not None
-            else None,
-            "برآورد_مدل": brief.air_quality.model_estimate,
-        },
-        "توصیه": {
+        "کیفیت_هوا": _air_summary(brief.air_quality),
+        "توصیه": None
+        if brief.advice is None
+        else {
             "گروه": brief.advice.group.label_fa,
             "عنوان": brief.advice.title_fa,
             "خلاصه": brief.advice.summary_fa,
@@ -111,10 +116,7 @@ def _compare_cities(city_a: str, city_b: str) -> dict[str, Any]:
                 "شهر": side.city.name_fa,
                 "وضعیت": side.current.condition.label_fa,
                 "دما_سلسیوس": side.current.temperature_c,
-                "شاخص_AQI_آمریکا": side.air_quality.aqi_us,
-                "دسته": side.air_quality.category.label_fa
-                if side.air_quality.category is not None
-                else None,
+                **_air_summary(side.air_quality),
                 "پاسخ": side.recommendation.verdict.label_fa,
                 "دلایل": side.recommendation.reasons_fa,
             }

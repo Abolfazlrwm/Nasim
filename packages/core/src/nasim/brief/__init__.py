@@ -20,7 +20,7 @@ from nasim.calendar_fa import gregorian_to_jalali, weekday_fa
 from nasim.cities.models import City
 from nasim.cities.repository import CityRepository
 from nasim.decision import Activity, Recommendation, should_i
-from nasim.errors import CityNotFoundError
+from nasim.errors import CityNotFoundError, ProviderError
 from nasim.poetry import PoemOfTheDay, PoetryRepository, poem_of_the_day
 from nasim.weather.base import WeatherProvider
 from nasim.weather.models import CurrentWeather
@@ -36,8 +36,12 @@ class DailyBrief(BaseModel):
     date_fa: str
     weekday_fa: str
     current: CurrentWeather
-    air_quality: AirQuality
-    advice: AQIAdvice
+    air_quality: AirQuality | None = Field(
+        default=None, description="None when the air-quality source did not answer"
+    )
+    advice: AQIAdvice | None = Field(
+        default=None, description="None when no AQI category is available; never guessed"
+    )
     recommendations: list[Recommendation] = Field(default_factory=list)
     poem: PoemOfTheDay
 
@@ -69,9 +73,13 @@ def build_daily_brief(
     effective_day = day or datetime.now(_TEHRAN).date()
 
     forecast = weather.get_forecast(city.lat, city.lon, 1)
-    air_quality = air.get_air_quality(city.lat, city.lon)
-    if air_quality.category is None:
-        raise ValueError("داده‌ی کیفیت هوا برای این شهر در دسترس نیست")
+    # Weather-based parts of the brief stay useful when AQI is unavailable;
+    # a missing reading is reported as missing, never replaced with zero.
+    try:
+        air_quality: AirQuality | None = air.get_air_quality(city.lat, city.lon)
+    except ProviderError:
+        air_quality = None
+    category = air_quality.category if air_quality is not None else None
 
     return DailyBrief(
         city=city,
@@ -80,7 +88,7 @@ def build_daily_brief(
         weekday_fa=weekday_fa(effective_day),
         current=forecast.current,
         air_quality=air_quality,
-        advice=get_advice(air_quality.category, group),
+        advice=get_advice(category, group) if category is not None else None,
         recommendations=[should_i(forecast, activity) for activity in activities],
         poem=poem_of_the_day(poetry, day=effective_day),
     )
@@ -95,11 +103,8 @@ def _num_fa(value: float) -> str:
 
 def format_daily_brief_fa(brief: DailyBrief) -> str:
     """Render the brief as warm, honest Persian text (no emoji)."""
-    from nasim.aqi import category_for_aqi
-
     lines: list[str] = []
     aqi = brief.air_quality
-    category = aqi.category or category_for_aqi(aqi.aqi_us or 0)
 
     lines.append(f"بریف صبحگاهی — {brief.city.name_fa} · {brief.weekday_fa} {brief.date_fa}")
 
@@ -111,22 +116,24 @@ def format_daily_brief_fa(brief: DailyBrief) -> str:
         f"باد {_num_fa(current.wind_kmh)} کیلومتر بر ساعت"
     )
 
-    dominant = aqi.dominant_pollutant.label_fa if aqi.dominant_pollutant is not None else None
-    aqi_line = (
-        f"کیفیت هوا: شاخص {_num_fa(aqi.aqi_us or 0)} — {category.label_fa} "
-        "(برآورد مدل، نه ایستگاه زمینی)"
-    )
-    if dominant:
-        aqi_line += f" · آلاینده‌ی غالب: {dominant}"
-    lines.append(aqi_line)
-
-    lines.append(
-        "توصیه "
-        f"({brief.advice.group.label_fa}): "
-        f"{brief.advice.title_fa} — {brief.advice.summary_fa}"
-    )
-    for action in brief.advice.actions_fa:
-        lines.append(f"· {action}")
+    if aqi is None or aqi.aqi_us is None or aqi.category is None or brief.advice is None:
+        lines.append("کیفیت هوا: داده‌ی شاخص اکنون در دسترس نیست؛ عددی جایگزین نشده است.")
+    else:
+        dominant = aqi.dominant_pollutant.label_fa if aqi.dominant_pollutant is not None else None
+        aqi_line = (
+            f"کیفیت هوا: شاخص {_num_fa(aqi.aqi_us)} — {aqi.category.label_fa} "
+            "(برآورد مدل، نه ایستگاه زمینی)"
+        )
+        if dominant:
+            aqi_line += f" · آلاینده‌ی غالب: {dominant}"
+        lines.append(aqi_line)
+        lines.append(
+            "توصیه "
+            f"({brief.advice.group.label_fa}): "
+            f"{brief.advice.title_fa} — {brief.advice.summary_fa}"
+        )
+        for action in brief.advice.actions_fa:
+            lines.append(f"· {action}")
 
     for recommendation in brief.recommendations:
         reasons = "؛ ".join(recommendation.reasons_fa)

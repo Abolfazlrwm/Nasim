@@ -65,5 +65,17 @@ test("unknown theme pref falls back to the OS, not to a guess", () => {
   assert.equal(Prefs.resolveTheme("banana", true), "dark");
 });
 
+test("stored sensitive groups are repaired to values the API accepts", () => {
+  for (const [stored, expected, notice] of [
+    ["cardiac", "heart", undefined], ["children", "child", undefined],
+    ["pregnant", "none", true], ["heart", "heart", undefined], [undefined, "none", true],
+  ]) {
+    const prefs = { group: stored };
+    assert.equal(Prefs.normalizeGroup(prefs), notice === true);
+    assert.equal(prefs.group, expected);
+    assert.equal(prefs.groupNotice, notice);
+  }
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed > 0) process.exit(1);

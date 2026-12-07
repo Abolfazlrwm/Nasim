@@ -23,6 +23,7 @@ from nasim_api.config import Settings
 from nasim_api.errors import register_exception_handlers
 from nasim_api.hardening import (
     WEBHOOK_ACCESS_FILTER,
+    BodySizeLimitMiddleware,
     build_limiter,
     install_security_headers,
     request_context,
@@ -118,6 +119,8 @@ def build_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.started_at = time.monotonic()
 
+    # Innermost: the 413 still passes through request IDs, logs and headers.
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_request_body_bytes)
     app.add_middleware(GZipMiddleware, minimum_size=1024)
     app.add_middleware(
         CORSMiddleware,

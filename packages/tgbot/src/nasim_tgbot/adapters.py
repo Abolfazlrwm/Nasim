@@ -58,19 +58,19 @@ class BotApiAdapter:
                 f"{self._base}/bot{self._token}/{method}",
                 json=payload or {},
             )
-            response.raise_for_status()
-            data = response.json()
-        except httpx.HTTPStatusError as error:
-            raise BotApiError(
-                method, f"تماس Bot API ناموفق بود: HTTP {error.response.status_code}"
-            ) from None
-        except (httpx.HTTPError, ValueError):
+        except httpx.HTTPError:
+            # Transport errors can embed the request URL, which contains the token.
             raise BotApiError(method, "پاسخ معتبر از Bot API دریافت نشد") from None
-        if not data.get("ok"):
-            raise BotApiError(
-                method,
-                f"Bot API پاسخ ok=false داد: {data.get('description', 'نامشخص')}",
-            )
+        try:
+            data = response.json()
+        except ValueError:
+            data = None
+        if response.is_error or not isinstance(data, dict) or not data.get("ok"):
+            # Bot API descriptions explain the refusal (e.g. "message is not
+            # modified") and never echo the token; bound them for logs.
+            description = data.get("description") if isinstance(data, dict) else None
+            detail = str(description)[:200] if description else f"HTTP {response.status_code}"
+            raise BotApiError(method, f"تماس Bot API ناموفق بود: {detail}")
         return data.get("result")
 
     async def get_me(self) -> dict[str, Any]:

@@ -205,3 +205,85 @@ def test_webhook_secret_is_absent_from_app_and_uvicorn_logs(client, caplog) -> N
     records = [r for r in caplog.records if r.name in {"nasim_api", "uvicorn.access"}]
     assert {r.name for r in records} == {"nasim_api", "uvicorn.access"}
     assert all(secret not in r.getMessage() for r in records)
+
+
+class TestFramingPolicy:
+    def test_only_designated_pages_are_frameable(self, client: TestClient) -> None:
+        chat = client.get("/companion/chat.html")
+        assert chat.status_code == 200
+        assert chat.headers["x-frame-options"] == "SAMEORIGIN"
+        assert chat.headers["content-security-policy"] == "frame-ancestors 'self'"
+        for path in ["/", "/companion/index.html", "/v1/cities?q=تهران", "/docs"]:
+            response = client.get(path)
+            assert response.headers["x-frame-options"] == "DENY", path
+            assert "content-security-policy" not in response.headers, path
+
+
+class TestForwardedClientIdentity:
+    @staticmethod
+    def _client(**settings: object) -> TestClient:
+        defaults = {"_env_file": None, "trust_proxy": True, "rate_limit_max": 2}
+        return TestClient(build_app(Settings(**{**defaults, **settings})))
+
+    def test_rotating_a_spoofed_left_entry_does_not_bypass_the_limit(self) -> None:
+        client = self._client()
+        codes = [
+            client.get(
+                "/v1/cities?q=a", headers={"X-Forwarded-For": f"10.0.0.{i}, 203.0.113.9"}
+            ).status_code
+            for i in range(4)
+        ]
+        assert codes == [200, 200, 429, 429]
+
+    def test_each_trusted_hop_is_counted_from_the_right(self) -> None:
+        from nasim_api.hardening import client_ip
+        from starlette.requests import Request
+
+        def request(forwarded: str) -> Request:
+            headers = [(b"x-forwarded-for", forwarded.encode())]
+            return Request({"type": "http", "headers": headers, "client": ("192.0.2.1", 1)})
+
+        chain = request("198.51.100.7, 203.0.113.5:4430, [2001:db8::1]:443")
+        assert client_ip(chain, trust_proxy=True) == "2001:db8::1"
+        assert client_ip(chain, trust_proxy=True, proxy_hops=2) == "203.0.113.5"
+        assert client_ip(chain, trust_proxy=True, proxy_hops=3) == "198.51.100.7"
+        assert client_ip(chain, trust_proxy=True, proxy_hops=4) == "192.0.2.1"
+        assert client_ip(request("not-an-ip"), trust_proxy=True) == "192.0.2.1"
+        assert client_ip(chain, trust_proxy=False) == "192.0.2.1"
+
+
+class TestRequestIdHygiene:
+    def test_only_short_opaque_ids_are_reused(self, client: TestClient) -> None:
+        assert (
+            client.get("/healthz", headers={"X-Request-ID": "trace-7.a:b"}).headers["x-request-id"]
+            == "trace-7.a:b"
+        )
+        for unsafe in ["x" * 65, "a b", "<script>", "-leading"]:
+            echoed = client.get("/healthz", headers={"X-Request-ID": unsafe}).headers[
+                "x-request-id"
+            ]
+            assert echoed != unsafe and len(echoed) == 12
+
+
+class TestBodySizeLimit:
+    def test_declared_and_streamed_oversized_bodies_are_rejected(self) -> None:
+        client = TestClient(build_app(Settings(_env_file=None, max_request_body_bytes=64)))
+        response = client.post("/v1/poetry/draw", json={"pad": "x" * 100})
+        assert response.status_code == 413
+        assert response.json()["detail"]["code"] == "payload_too_large"
+        assert response.headers["x-request-id"]
+
+        def chunks():
+            yield b'{"previous": null, "pad": "'
+            yield b"x" * 100
+            yield b'"}'
+
+        streamed = client.post(
+            "/v1/poetry/draw", content=chunks(), headers={"Content-Type": "application/json"}
+        )
+        assert streamed.status_code == 413
+        assert client.post("/v1/poetry/draw", json={}).status_code == 200
+
+    def test_limit_can_be_disabled(self) -> None:
+        client = TestClient(build_app(Settings(_env_file=None, max_request_body_bytes=0)))
+        assert client.post("/v1/poetry/draw", json={"pad": "x" * 100_000}).status_code == 200

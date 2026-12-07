@@ -22,6 +22,26 @@ window.NasimPrefs = {
     return unit === "f" ? "°F" : "°C";
   },
 
+  /** The API's SensitiveGroup values; nothing else may be sent as ?group=. */
+  GROUP_VALUES: ["none", "child", "elderly", "respiratory", "heart"],
+
+  /**
+   * Repair a stored group in place. Builds before v1.11 saved
+   * cardiac/children/pregnant, which the API rejects with HTTP 422.
+   * Returns true when an unsupported value was reset to "none".
+   */
+  normalizeGroup: function (target) {
+    const legacy = { cardiac: "heart", children: "child" };
+    const value = legacy[target.group] || target.group;
+    if (this.GROUP_VALUES.indexOf(value) >= 0) {
+      target.group = value;
+      return false;
+    }
+    target.group = "none";
+    target.groupNotice = true;
+    return true;
+  },
+
   /** "system" resolves through the OS preference; explicit wins. */
   resolveTheme: function (pref, prefersDark) {
     if (pref === "dark" || pref === "light") return pref;

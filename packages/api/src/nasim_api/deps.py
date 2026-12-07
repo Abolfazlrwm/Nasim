@@ -100,7 +100,7 @@ def chat_engine() -> ChatEngine:
         if config.shared_state_db:
             from nasim.chat import SqliteDailyQuota
 
-            quota = SqliteDailyQuota(
+            quota: DailyQuota = SqliteDailyQuota(
                 per_identity=config.chat_daily_quota,
                 global_budget=config.chat_daily_budget,
                 path=config.shared_state_db,

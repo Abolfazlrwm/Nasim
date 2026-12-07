@@ -245,4 +245,19 @@ await test("multi brief: test mode + empty input throws", () => {
   assert.throws(() => buildMultiBrief("داده", {}, {}), /no cities/);
 });
 
+await test("sensitive groups: API values, legacy PWA spellings and unknown values", () => {
+  const { sensitiveGroup } = decision;
+  for (const group of ["none", "child", "elderly", "respiratory", "heart"]) {
+    assert.equal(sensitiveGroup(group), group);
+  }
+  assert.equal(sensitiveGroup("cardiac"), "heart");
+  assert.equal(sensitiveGroup("children"), "child");
+  assert.equal(sensitiveGroup("pregnant"), "none");
+  assert.equal(sensitiveGroup(undefined), "none");
+  const usg = { cityLabel: "اهواز", temp: 25, wind: 5, wmoCode: 0, usAqi: 120 };
+  const heart = buildBrief(usg, { group: "heart" }, {}).body;
+  assert.equal(heart, buildBrief(usg, { group: "cardiac" }, {}).body);
+  assert.notEqual(heart, buildBrief(usg, { group: "none" }, {}).body);
+});
+
 console.log("\nAll push-decision tests passed.");

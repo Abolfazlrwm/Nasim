@@ -50,7 +50,18 @@ class Settings(BaseSettings):
     )
     trust_proxy: bool = Field(
         default=False,
-        description="Honor the first X-Forwarded-For hop as the client IP",
+        description="Identify clients from X-Forwarded-For entries added by trusted proxies",
+    )
+    trusted_proxy_hops: int = Field(
+        default=1,
+        ge=1,
+        le=10,
+        description="Number of trusted reverse proxies that append to X-Forwarded-For",
+    )
+    max_request_body_bytes: int = Field(
+        default=262_144,
+        ge=0,
+        description="Largest accepted request body in bytes (0 disables the limit)",
     )
     frontend_dir: str | None = Field(
         default_factory=_default_frontend_dir,

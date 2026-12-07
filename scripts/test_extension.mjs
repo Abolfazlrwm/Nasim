@@ -83,7 +83,7 @@ test("pickCurrent reads the NASIM API shape", () => {
 
 test("pickCurrent reads the wttr.in j1 shape", () => {
   const vm = Ext.pickCurrent("قزوین", {
-    current_condition: [{ temp_C: "18", weatherCode: "61", windspeedKmph: "9", humidity: "55" }],
+    current_condition: [{ temp_C: "18", weatherCode: "302", windspeedKmph: "9", humidity: "55" }],
     weather: [{ mintempC: "7", maxtempC: "20" }],
   });
   assert.equal(vm.tempC, 18);
@@ -112,6 +112,18 @@ test("renderText °C: Persian decimal digits for wind", () => {
   const vm = { tempC: 20, label: "صاف", windKmh: 7.5, humidityPct: 40, minC: 12, maxC: 24 };
   const text = Ext.renderText(vm, "c");
   assert.ok(text.includes("۷٫۵"));
+});
+
+test("WWO clear is 113; missing values never become zero or a WMO guess", () => {
+  assert.equal(Ext.pickCurrent("یزد", { current_condition: [{ temp_C: "0", weatherCode: "113" }] }).label, "صاف");
+  assert.equal(Ext.pickCurrent("یزد", { current_condition: [{ temp_C: "" }] }), null);
+  assert.equal(Ext.wmoToFa(null), "نامشخص");
+});
+test("offline view cache belongs only to the requested city and source and expires", () => {
+  const stored = { url: "https://wttr.in/Yazd", at: 100, vm: { tempC: -1 } };
+  assert.equal(Ext.cachedFor(stored, stored.url, 200), stored);
+  assert.equal(Ext.cachedFor(stored, "https://example.org/Yazd", 200), null);
+  assert.equal(Ext.cachedFor(stored, stored.url, 24 * 3600000 + 100), null);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

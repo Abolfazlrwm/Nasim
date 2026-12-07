@@ -16,13 +16,18 @@
           padding: 8px 10px; border-radius: 8px; font-size: .85rem; }
   .hint { color: #6d7a89; font-size: .72rem; margin-top: 10px; }
   .note { color: #8b98a8; font-size: .8rem; }
+  .place { color: #a2d8c3; margin: 8px 0; }
+  button { background:#214940; color:#effaf5; padding:8px 14px; border:1px solid #537a70; border-radius:8px; cursor:pointer; }
+  button:focus-visible, a:focus-visible { outline: 2px solid #a2d8c3; }
   a.more { color: #7fb89a; font-size: .8rem; text-decoration: none; }
 </style>
 </head>
 <body>
 <h1>🌤 نسیم <a href="options.html" target="_blank">تنظیمات</a></h1>
-<div id="out"><p class="note">در حال دریافت…</p></div>
-<p class="hint">داده: Open-Meteo از مسیر wttr.in — برآورد مدل است، نه ایستگاه زمینی.</p>
+<p class="place" id="selectedCity"></p>
+<div id="out"></div><p id="status" class="note" role="status">در حال دریافت…</p>
+<button id="refresh" type="button">تازه‌سازی</button>
+<p class="hint"><span id="source"></span> · برآورد مدل، نه اندازه‌گیری ایستگاه زمینی.</p>
 <script src="popup.js"></script>
 </body>
 </html>

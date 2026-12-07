@@ -2,9 +2,16 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
+import tomllib
 import unittest
+from pathlib import Path
 
 from scripts.release_notes import section
+
+ROOT = Path(__file__).resolve().parents[2]
 
 CHANGELOG = """# Changelog
 
@@ -39,3 +46,15 @@ class ReleaseNotesTest(unittest.TestCase):
         empty = CHANGELOG.replace("### Fixed\n\n- Something real.\n", "")
         with self.assertRaisesRegex(ValueError, "empty"):
             section("v1.2.0", empty, "1.2.0")
+
+    def test_persian_notes_print_under_a_windows_code_page(self) -> None:
+        version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        tag = "v" + version["project"]["version"]
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "release_notes.py"), tag],
+            capture_output=True,
+            env={**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"},
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
+        self.assertTrue(result.stdout.decode("utf-8").strip())

@@ -8,6 +8,7 @@ must contain a non-empty ``## [X.Y.Z]`` section for it.
 
 from __future__ import annotations
 
+import io
 import re
 import sys
 import tomllib
@@ -34,7 +35,23 @@ def section(tag: str, changelog: str, project_version: str) -> str:
     return body + "\n"
 
 
+def _utf8_stdio() -> None:
+    """Write Persian output as UTF-8 whatever the console code page is.
+
+    On Windows, a redirected or piped stdout defaults to the ANSI code
+    page (cp1252 on most CI runners), which cannot encode Persian and
+    crashes ``print`` with ``UnicodeEncodeError``.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        if (
+            isinstance(stream, io.TextIOWrapper)
+            and stream.encoding.replace("-", "").lower() != "utf8"
+        ):
+            stream.reconfigure(encoding="utf-8")
+
+
 def main(argv: list[str]) -> int:
+    _utf8_stdio()
     if len(argv) != 2:
         print(__doc__, file=sys.stderr)
         return 2

@@ -1,0 +1,22 @@
+{
+  "divisions": {
+    "repo": "sajaddp/list-of-cities-in-Iran",
+    "commit": "ace21bb251f96ced350bbc01541acffd71121feb",
+    "files": {
+      "dist/json/cities-filtered.json": "75f4d297a03b8c6a76cdee7c51706bc585495035d5ef1e9d8a115205e5805457",
+      "dist/json/provinces.json": "01964b1c357eb21b0152382475357b40d3ca08057f08bba1a09b41161ac31a41",
+      "dist/json/counties.json": "974d3d041db344aab653ce4ef84a6858f46864ce69fecb6f285f38972e4db8b9",
+      "dist/json/county-centers.json": "3e4edc3ec0f5cb06cfe1b75eccd2d6d4f264eecb98ad758a5937fcb9f48f0cd5",
+      "LICENSE": "38edb472781a55161f804518ac43b91726c36fb65db652158e4955baa08f55ba"
+    }
+  },
+  "points": {
+    "repo": "MJavadSF/Iran-Cities",
+    "commit": "73fbf16223cb03c51c623073cdc456d8d0ce7a96",
+    "files": {
+      "reports/coordinates-imported.csv": "cc8702cbb5c011c6c5c7a807a71500543f5792ee00fb85cccad73d48aff9c708",
+      "NOTICE.md": "5c948bd98988014ea8532ef19ef34fe71e53f5c481ca328842aa44323af6a67f",
+      "LICENSE": "c03d0d2aaa08936d6373b6b7b968a5eff3a6637c13e7d698424f228e93ed8535"
+    }
+  }
+}

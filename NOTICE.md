@@ -40,3 +40,7 @@ whenever a dependency or data source changes.
 
 Transitive dependencies inherit their own licenses; a full, generated review
 happens at release time via `uv run pip-audit` and `uv tree`.
+
+## National city directory
+
+The administrative city directory is a separate GPL-3.0 dataset; GeoNames points require CC BY 4.0 attribution. See `packages/core/src/nasim/data/city-directory-license.txt` for sources and terms. The code license is unchanged.

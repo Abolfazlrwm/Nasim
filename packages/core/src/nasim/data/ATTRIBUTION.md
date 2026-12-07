@@ -33,3 +33,7 @@ Regenerate with: `python3 tools/build_cities.py --geonames <cities15000.txt> --a
 
 Regenerate with: `python3 scripts/build_hafez_dataset.py` (input: the
 downloaded `kavehbc/hafez` JSON, see the script docstring).
+
+## iran_directory.json
+
+The 1404 administrative directory contains 1,481 cities, not the 191 urban-zone records or villages. Source and coordinate attribution are in city-directory-license.txt.

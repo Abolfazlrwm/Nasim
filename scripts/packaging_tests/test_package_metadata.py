@@ -165,5 +165,17 @@ class ProjectMetadataTest(unittest.TestCase):
                 self.assertEqual(minor(floor.group(1)), core)
 
 
+class TestLayoutTest(unittest.TestCase):
+    def test_test_modules_have_unique_basenames(self) -> None:
+        # The test directories are not packages, so pytest imports each
+        # module by its basename; a duplicate aborts collection of the
+        # whole suite ("import file mismatch").
+        seen: dict[str, Path] = {}
+        for module in sorted(PACKAGES.glob("*/tests/test_*.py")):
+            with self.subTest(module=module.name):
+                self.assertNotIn(module.name, seen, f"also {seen.get(module.name)}")
+                seen[module.name] = module
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,9 @@
+<!doctype html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' https:; base-uri 'none'; form-action 'none'">
+<title>چت با نسیم</title><link rel="stylesheet" href="style.css"></head><body class="chat">
+<div id="pair"><label>نشانی سرور نسیم<input id="origin" type="url" dir="ltr" autocomplete="off" placeholder="https://…"></label>
+<p>فقط به سروری که می‌شناسی وصل شو. هنگام ارسال، پیام و حداکثر هشت پیام اخیر برای سرور انتخابی و مدل آن فرستاده می‌شود. کلید مدل را اینجا وارد نکن.</p><button type="button" id="connect">بررسی اتصال و سهمیه</button></div>
+<p id="status" role="status"></p><div id="conversation" hidden><p id="host" dir="ltr"></p><div role="log" aria-live="polite" id="log"></div>
+<label><input type="checkbox" id="includeCity"> شهر انتخابی را هم برای زمینهٔ آب‌وهوا بفرست</label><label>پیام شما<textarea id="message" maxlength="400" placeholder="دربارهٔ هوا، سفر یا یک بیت حافظ بپرس…"></textarea></label>
+<div class="actions"><button type="button" id="send">ارسال پیام</button><button type="button" id="clear">پاک کردن گفت‌وگو</button><button type="button" id="disconnect">قطع اتصال</button></div></div>
+<script src="chat.js" defer></script></body></html>

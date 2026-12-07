@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#123e44"><meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://api.open-meteo.com https://air-quality-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://api.open-meteo.com https://air-quality-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
 <title>نسیم همراه | دفتر روزانهٔ شهر من</title><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="../assets/icons/icon-192.png"><link rel="icon" href="../assets/icons/favicon.svg"><link rel="stylesheet" href="style.css">
 </head><body>
 <header><div class="wrap mast"><div><span class="kicker">دفتر روزانهٔ شهر من</span><h1>نسیم همراه</h1></div><img alt="" width="54" height="54" src="../assets/icons/favicon.svg"></div></header>
@@ -12,7 +12,13 @@
 <section><span class="kicker">کیفیت هوا</span><h2>شاخص آمریکا</h2><strong class="big" id="aqi">—</strong><p id="category"></p><p id="airStatus" class="status" role="status"></p></section></div>
 <section><span class="kicker">برنامه‌ریز بیرون‌رفتن</span><h2>ساعت پیشنهادی پیاده‌روی</h2><p id="walk" role="status"></p><details><summary>این پیشنهاد چطور انتخاب می‌شود؟</summary><p>اولین ساعت روشن در ۲۴ ساعت آینده با دمای ۱۰ تا ۲۸ درجه، احتمال بارش حداکثر ۲۰٪ و باد حداکثر ۲۰ کیلومتر بر ساعت. این معیار فقط آب‌وهوایی است؛ کیفیت هوا و شرایط خودتان را جداگانه در نظر بگیرید.</p></details></section>
 <section><h2>سه روز پیش رو</h2><div id="forecast" class="days"></div></section>
+<section class="fortune" aria-labelledby="falHeading"><span class="kicker">فال حافظ · یک بیت برای تأمل</span><h2 id="falHeading">نیت کن</h2>
+<p id="falPrompt">چند لحظه مکث کن و نیتت را در دل نگه دار. نیازی به نوشتن نام یا نیت نیست.</p>
+<div id="falResult" aria-live="polite"></div><button id="drawFal" type="button">نیت کردم؛ فال بگیر</button>
+<small>برداشت ادبی کوتاه است، نه پیش‌بینی آینده.</small></section>
+<section><span class="kicker">دستیار فارسی · اتصال اختیاری</span><h2>گفت‌وگو با هوش مصنوعی</h2>
+<iframe id="chatFrame" loading="lazy" src="chat.html" title="چت با هوش مصنوعی نسیم" referrerpolicy="no-referrer"></iframe></section>
 <section class="poetry"><span class="kicker">همیشه در دسترس · بدون اینترنت</span><h2>دیوان حافظ</h2><div class="controls"><label>شمارهٔ غزل<input id="poemNumber" type="number" min="1" max="495" inputmode="numeric"></label><div class="actions"><button id="readPoem" type="button">خواندن</button><button id="today" type="button">غزل امروز</button></div></div><p id="poemTitle" role="status"></p><div id="verses"></div></section>
-<footer><p>هوا و کیفیت هوا: Open-Meteo؛ برآورد مدل، نه اندازه‌گیری محلی. برای دریافت داده فقط مختصات شهر انتخابی ارسال می‌شود. نشان‌ها و آخرین داده‌ها روی همین دستگاه می‌مانند.</p><p>شهرها: GeoNames (CC BY 4.0) · دیوان حافظ: متن در مالکیت عمومی · قلم: وزیرمتن (OFL)</p></footer></main>
-<script src="catalog.js" defer></script><script src="model.js" defer></script><script src="screen.js" defer></script>
+<footer><p>هوا و کیفیت هوا: Open-Meteo؛ برآورد مدل، نه اندازه‌گیری محلی. برای دریافت داده فقط مختصات مستند شهر انتخابی ارسال می‌شود. نشان‌ها و آخرین داده‌ها روی همین دستگاه می‌مانند.</p><p>فهرست ۱٬۴۸۱ شهر: تقسیمات ۱۴۰۴ · مختصات: GeoNames (CC BY 4.0) · دیوان حافظ: متن در مالکیت عمومی · قلم: وزیرمتن (OFL)</p></footer></main>
+<script src="catalog.js" defer></script><script src="fal.js" defer></script><script src="model.js" defer></script><script src="screen.js" defer></script>
 </body></html>

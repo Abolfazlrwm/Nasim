@@ -55,6 +55,26 @@ try {
   await page.waitForFunction(() => document.querySelector("#airStatus").textContent.includes("ذخیره‌شده"));
   assert.equal(await page.locator("#aqi").innerText(), "۵۵");
   assert.equal(await page.locator("#temp").innerText(), "۱۷°");
+  // Pair the real chat UI to an explicit transport fixture; never present it as a live LLM.
+  let posted = [];
+  await context.route("**/v1/chat/quota", (route) => fulfill(route, {remaining_today:4, daily_quota:10}));
+  await context.route("**/v1/chat", (route) => {
+    posted.push(route.request().postDataJSON());
+    return fulfill(route, {reply_fa:"پاسخ آزمون", provider:"echo", model:"fixture", remaining_today:3});
+  });
+  const chat = page.frameLocator("#chatFrame");
+  await chat.locator("#connect").click();
+  await chat.locator("#includeCity").check();
+  await chat.locator("#message").fill("هوا چطور است؟");
+  await chat.locator("#send").click();
+  await chat.locator("#log p").last().waitFor();
+  assert.match(await chat.locator("#log").innerText(), /پاسخ آزمون/);
+  assert.match(await chat.locator("#status").innerText(), /آزمایشی/);
+  assert.equal(posted.length, 1);
+  assert.equal(posted[0].directory_id, await page.evaluate(() => window.NasimCatalog.cities.find((c) => c.name_fa === "شیراز").admin_id));
+  await chat.locator("#clear").click();
+  assert.equal(await chat.locator("#log p").count(), 0);
+  await chat.locator("#disconnect").click();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await context.unrouteAll({behavior:"wait"});
   await context.setOffline(true);
@@ -65,6 +85,18 @@ try {
   assert.match(await page.locator("#cityName").innerText(), /شیراز/);
   assert.equal(await page.locator("#star").getAttribute("aria-pressed"), "true");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  assert.equal(await page.locator("#falResult").innerText(), "");
+  await page.locator("#drawFal").click();
+  assert.match(await page.locator("#falResult").innerText(), /برداشت نسیم/);
+  const first = await page.locator("#falResult").getAttribute("data-card");
+  await page.locator("#drawFal").click();
+  assert.equal(await page.locator("#falResult").innerText(), "");
+  await page.locator("#drawFal").click();
+  assert.notEqual(await page.locator("#falResult").getAttribute("data-card"), first);
+  const unlocated = await page.evaluate(() => window.NasimCatalog.cities.find((c) => c.lat === null).id);
+  await page.locator("#cities").selectOption(String(unlocated));
+  assert.match(await page.locator("#weatherStatus").innerText(), /مختصات مستند/);
+  assert.equal(await page.locator("#temp").innerText(), "—");
   assert.deepEqual(errors, []);
   console.log("Companion browser E2E passed: search, saved city, hourly plan, partial upstream failure, installed offline reload, Hafez and RTL mobile layout.");
 } finally {

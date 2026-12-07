@@ -35,3 +35,5 @@ Regenerate with: `python3 scripts/build_hafez_dataset.py` (input: the
 downloaded `kavehbc/hafez` JSON, see the script docstring).
 
 Weather and AQI model estimates: Open-Meteo (https://open-meteo.com/).
+
+National directory of administrative cities: see city-directory-license.txt for revisions, licenses and changes.

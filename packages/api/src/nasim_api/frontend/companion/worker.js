@@ -1,7 +1,7 @@
 "use strict";
 // Relative to the registration scope: works at /companion/ or under a subpath.
-const CACHE = "nasim-companion-v1:" + self.registration.scope;
-const assets = ["index.html", "style.css", "model.js", "screen.js", "catalog.js", "app.webmanifest", "attribution.txt",
+const CACHE = "nasim-companion-v2:" + self.registration.scope;
+const assets = ["index.html", "style.css", "model.js", "screen.js", "catalog.js", "app.webmanifest", "attribution.txt", "fal.js", "chat.html", "chat.js", "city-directory-license.txt",
   "../assets/fonts/Vazirmatn-Regular.woff2", "../assets/fonts/Vazirmatn-Bold.woff2", "../assets/icons/favicon.svg",
   "../assets/icons/icon-192.png", "../assets/icons/icon-512.png"].map((p) => new URL(p, self.registration.scope).href);
 self.addEventListener("install", (event) => {

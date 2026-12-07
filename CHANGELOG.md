@@ -7,6 +7,12 @@ project is fully open source (MIT) since v0.2.0.
 
 ## Unreleased
 
+## [1.11.0] - 2026-12-07
+
+**نسیم همراه:** فهرست ۱٬۴۸۱ شهر ایران، فال نیت‌محور از ۴٬۱۹۲ بیت حافظ با برداشت کوتاه، چت با هوش مصنوعی و بسته‌های وب، اندروید، iOS، ویندوز و افزونه. **NASIM Companion:** a nationwide city directory, intention-first Hafez readings, AI chat (hosted or local Ollama) and cross-platform evaluation builds, plus the security and reliability fixes below.
+
+Package versions: `nasim-core` 0.10.0, `nasim-api` 0.17.0, `nasim-mcp` 0.8.0, `nasim-client` 0.4.0, `nasim-tgbot` 0.2.0, `nasim-client-js` 0.2.0, companion builds 0.2.0. Native companion builds are evaluation previews: the Android APK is debug-signed, the Windows build is not Authenticode-signed and the iOS device build requires an Apple team signature.
+
 ### Added
 
 - **National city directory:** all 1,481 administrative cities of the 1404 snapshot (31 provinces), with 1,008 documented weather points. Unlocated cities stay searchable and can be bookmarked; their weather is never borrowed from a neighbor. `GET /v1/cities/directory` ranks exact names and historical aliases first and supports coordinate filters, pagination and `GET /v1/cities/directory/{admin_id}`. The 211 legacy bookmark ids are preserved.
@@ -36,6 +42,7 @@ project is fully open source (MIT) since v0.2.0.
 ### Quality
 
 - Strict mypy now covers `nasim-api`; typed packages ship `py.typed`. CI checks relative Markdown links, release notes and the hosted companion chat in a real browser. Dependabot proposes GitHub Actions updates; CodeQL scans Python, JavaScript and workflows.
+- Module versions of every Python package now match their package metadata (`nasim_client` reported 0.1.0).
 
 ## [1.10.0] - 2026-12-05
 

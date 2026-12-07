@@ -40,6 +40,15 @@ class TestVersionConsistency:
     def test_core_module_version_matches_pyproject(self) -> None:
         assert nasim.__version__ == _pyproject_version("core")
 
+    def test_every_package_module_version_matches_pyproject(self) -> None:
+        import nasim_client
+        import nasim_mcp
+        import nasim_tgbot._version as tgbot_version
+
+        assert nasim_mcp.__version__ == _pyproject_version("mcp")
+        assert nasim_client.__version__ == _pyproject_version("client")
+        assert tgbot_version.__version__ == _pyproject_version("tgbot")
+
     def test_about_card_reports_the_pyproject_version(self) -> None:
         client = TestClient(build_app_minimal())
         card = client.get("/about").json()

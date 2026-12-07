@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType><TargetFramework>net8.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms><Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings><Version>0.1.0</Version>
+    <ImplicitUsings>enable</ImplicitUsings><Version>0.2.0</Version>
     <ApplicationIcon>Nasim.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>

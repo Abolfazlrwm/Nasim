@@ -14,6 +14,7 @@ Persian UX rules (same honesty contract as the API):
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 from typing import Any
 
@@ -22,7 +23,7 @@ from nasim.brief import build_daily_brief, format_daily_brief_fa
 from nasim.cities import City, CityRepository
 from nasim.errors import CityNotFoundError, NasimError
 from nasim.poetry import PoetryRepository
-from nasim.weather import WeatherProvider
+from nasim.weather import WeatherForecast, WeatherProvider
 from nasim_tgbot.adapters import BotApiAdapter, BotApiError
 
 _HELP_FA = """نسیم در چت — آب‌وهوای ایران، فارسی:
@@ -139,6 +140,15 @@ class NasimBot:
                 "این یک باگ است — گزارشش کنید.",
             )
 
+    async def _forecast(self, city: City) -> WeatherForecast:
+        """Today's forecast without blocking the event loop.
+
+        Weather providers are synchronous and block on HTTP for up to their
+        timeout. The webhook runs inside the API's event loop, so calling
+        them inline would stall every other request the server is handling.
+        """
+        return await asyncio.to_thread(self._weather.get_forecast, city.lat, city.lon, days=1)
+
     async def _send_weather(self, chat_id: int | str, name: str) -> None:
         if not name:
             await self._send(
@@ -147,7 +157,7 @@ class NasimBot:
             )
             return
         city = self._cities.get_by_name(name)
-        forecast = self._weather.get_forecast(city.lat, city.lon, days=1)
+        forecast = await self._forecast(city)
         await self._send(chat_id, format_current_fa(city, forecast))
 
     async def _send_brief(self, chat_id: int | str, name: str) -> None:
@@ -158,7 +168,9 @@ class NasimBot:
             )
             return
         city = self._cities.get_by_name(name)
-        brief = build_daily_brief(
+        # The providers block on HTTP; compose the brief off the event loop.
+        brief = await asyncio.to_thread(
+            build_daily_brief,
             city.name_fa,
             cities=self._cities,
             weather=self._weather,
@@ -199,7 +211,7 @@ class NasimBot:
             name, _, province = data[len("city:") :].partition("|")
             try:
                 city = self._cities.get_by_name(name, province or None)
-                forecast = self._weather.get_forecast(city.lat, city.lon, days=1)
+                forecast = await self._forecast(city)
             except NasimError as error:
                 notice = error.user_message_fa
                 return

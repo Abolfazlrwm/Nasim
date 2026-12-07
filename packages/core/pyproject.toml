@@ -1,6 +1,6 @@
 [project]
 name = "nasim-core"
-version = "0.10.0"
+version = "0.10.1"
 description = "Persian-first Python library for Iran: national city directory, weather and air-quality providers, an exact Jalali calendar and the complete Hafez divan."
 readme = "README.md"
 requires-python = ">=3.11"

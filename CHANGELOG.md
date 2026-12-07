@@ -7,6 +7,43 @@ project is fully open source (MIT) since v0.2.0.
 
 ## Unreleased
 
+## [1.12.0] - 2026-12-07
+
+**پایداری و انتشار حرفه‌ای:** رفع گیرهای هم‌زمانی سرویس، نصب تمیز روی ویندوز و آماده‌سازی هر پنج بستهٔ پایتون برای PyPI با گواهی منشأ ساخت. **Reliability and release engineering:** concurrency and robustness fixes found in a production-readiness review, and all five Python packages made ready for PyPI with verified artifacts, provenance attestations and trusted publishing.
+
+Package versions: `nasim-core` 0.10.1, `nasim-api` 0.18.0, `nasim-mcp` 0.8.1, `nasim-client` 0.4.1, `nasim-tgbot` 0.3.0. Companion builds are unchanged (0.2.0).
+
+### Fixed
+
+- **The API no longer freezes behind the bot.** `/weather`, `/brief` and the city buttons called the blocking weather providers inside the async webhook, so every Open-Meteo round trip stalled the whole server. They now run in a worker thread; a regression test measured a 0.4 s freeze before the fix.
+- **Shared-state rate limiting stays off the event loop.** With `NASIM_SHARED_STATE_DB`, each request ran a SQLite `BEGIN IMMEDIATE` transaction (busy timeout 5 s) on the loop; it now runs in a worker thread, while the default in-memory limiter stays inline.
+- **Clean installs work on Windows.** `nasim-core` built `ZoneInfo("Asia/Tehran")` at import without depending on `tzdata`, so a fresh `pip install` failed with `ZoneInfoNotFoundError` on Windows and slim images.
+- **Malformed upstream answers are 502s, not 500s.** Non-JSON or non-object Open-Meteo bodies raise `ProviderDataError`, and one incomplete forecast day is dropped instead of discarding the whole forecast.
+- **Rate limiting counts API calls only.** Static files, the app shell and the authenticated bot webhook no longer spend the per-client budget, so users behind a shared carrier-grade NAT address are not locked out of the app; `/v1/*` and the Mini App sign-in stay limited.
+- The multi-worker deployment guide ran `uvicorn nasim_api.main:app`, which does not exist; it now uses `nasim_api.app:app`.
+- GitHub reported the repository license as "Other"; `LICENSE` is the plain MIT text again and third-party terms live in `NOTICE.md`.
+- The `nasim-tgbot` sdist shipped a stray `pyproject.toml.orig`, and a bot test passed on the generic error reply instead of the real brief.
+
+### Security
+
+- The `nasim-api` console script binds to `127.0.0.1` unless `NASIM_HOST` says otherwise, so a local install never publishes the API, or a configured chat key's quota, to the network. The container image sets `NASIM_HOST=0.0.0.0` explicitly and is unaffected.
+
+### Added
+
+- `pip install "nasim-api[bot]"` installs the optional messenger bot, and `nasim-tgbot set-webhook <url>` registers its webhook.
+- Python 3.11 support for every package (the client and bot claimed 3.12+ without a reason); CI now tests 3.11 to 3.14 and Windows.
+
+### Packaging and release
+
+- PEP 639 SPDX license expressions that cover the bundled data (`nasim-core`: `MIT AND CC-BY-4.0 AND GPL-3.0-only`, `nasim-api` adds `OFL-1.1`), license files inside every wheel, complete project URLs and validated classifiers. Every package builds with hatchling.
+- Package READMEs rewritten as PyPI pages; their examples run in the test suite.
+- CI builds every distribution, runs `twine check --strict` and installs the wheels into a clean environment on Linux and Windows (`scripts/verify_distributions.py`).
+- The release workflow records SLSA build provenance, attaches a CycloneDX SBOM, and publishes through PyPI trusted publishing with one approval-gated environment per package. See [Releasing](https://abolfazlrwm.github.io/Nasim/releasing/) and [ADR 0022](https://abolfazlrwm.github.io/Nasim/decisions/0022-distribution-and-trusted-publishing/).
+
+### Removed
+
+- The unused `NASIM_TG_BOT_USERNAME` setting; unknown environment variables are ignored, so deployments that set it keep working.
+
 ## [1.11.0] - 2026-12-07
 
 **نسیم همراه:** فهرست ۱٬۴۸۱ شهر ایران، فال نیت‌محور از ۴٬۱۹۲ بیت حافظ با برداشت کوتاه، چت با هوش مصنوعی و بسته‌های وب، اندروید، iOS، ویندوز و افزونه. **NASIM Companion:** a nationwide city directory, intention-first Hafez readings, AI chat (hosted or local Ollama) and cross-platform evaluation builds, plus the security and reliability fixes below.

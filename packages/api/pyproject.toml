@@ -1,6 +1,6 @@
 [project]
 name = "nasim-api"
-version = "0.17.0"
+version = "0.18.0"
 description = "FastAPI service and installable PWA for NASIM (نسیم): Persian weather, air quality, decisions, Hafez readings and an optional AI chat."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -45,7 +45,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "nasim-core>=0.10.0",
+    "nasim-core>=0.10.1",
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",
     "pydantic-settings>=2.6",
@@ -53,7 +53,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # Mounts the messenger bot webhook and the Telegram Mini App onto the API.
-bot = ["nasim-tgbot>=0.2.0"]
+bot = ["nasim-tgbot>=0.3.0"]
 
 [project.scripts]
 nasim-api = "nasim_api.main:main"

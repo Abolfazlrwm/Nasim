@@ -7,29 +7,35 @@ project is fully open source (MIT) since v0.2.0.
 
 ## Unreleased
 
-- Rank national directory results by city/alias relevance, pre-index normalized names, expose coordinate filters, paging continuation and exact administrative-ID lookup.
-- Expose directory search, verse draws and administrative chat context in both clients. Fix JavaScript province requests with additional parameters, and stop replaying a paid chat turn when the response stream is unavailable.
-- Admit chat turns before fetching weather/AQI in HTTP and MCP. Support server-local Ollama selection in MCP without a cloud credential.
+### Added
 
-- Bundle all 1,481 administrative cities in the 1404 snapshot, preserve legacy bookmarks and distinguish documented weather points from missing coordinates.
-- Add intention-first random Hafez readings across 4,192 actual couplets, retaining the daily seeded ghazal API.
-- Add consent-based AI chat to the companion, optional nationwide city context, and server-local Ollama alongside the existing hosted model adapters.
+- **National city directory:** all 1,481 administrative cities of the 1404 snapshot (31 provinces), with 1,008 documented weather points. Unlocated cities stay searchable and can be bookmarked; their weather is never borrowed from a neighbor. `GET /v1/cities/directory` ranks exact names and historical aliases first and supports coordinate filters, pagination and `GET /v1/cities/directory/{admin_id}`. The 211 legacy bookmark ids are preserved.
+- **Intention-first Hafez draws:** `POST /v1/poetry/draw` picks one of 4,192 authentic couplets with a short original thematic reading and avoids repeating the previous card. The seeded daily fal is unchanged.
+- **AI chat everywhere:** consent-based chat in the companion with optional nationwide city context; server-local Ollama alongside Gemini and OpenRouter, in both HTTP and MCP; a loopback-only Docker Compose stack that demonstrates real model replies without a cloud key.
+- **Cross-platform companion and presentation kit:** offline web, Android, iOS and Windows packaging of one shared interface; a refreshed browser extension; a Persian presentation kit with a four-slide PDF.
+- Python and JavaScript clients expose the directory, verse draws and directory-based chat context.
 
+### Security
 
-- Push tests verify the account with Supabase Auth. Notification grouping and
-  expired-subscription cleanup are owner-scoped; push egress is limited to
-  supported browser services. Unknown push services are reported, not deleted.
-- Weekly digests use the owner's confirmed email, escape city labels in HTML,
-  and report subscription read failures instead of claiming an empty run.
-- Fixed city resolution in the subscription UI. A failed batch upsert no longer
-  deletes the device's existing subscription first.
-- Isolated public offline caches from private routes and show stale data honestly.
-  Operator responses are non-cacheable, and dashboard fields are rendered as text.
-- Redacted bot URLs from application/access logs and transport errors. Check
-  existing proxy logging separately; these changes do not rewrite historical logs.
-- Serve bundled web fonts with the correct MIME type on Windows.
-- Fixed the production image context, added a container smoke gate, and made
-  client and Web Push contract tests portable and independent of live providers.
+- Identify proxied clients from the **right** of `X-Forwarded-For`, using `NASIM_TRUSTED_PROXY_HOPS` (default 1). Rotating a forged left entry previously bypassed per-client rate limits and the chat quota when `NASIM_TRUST_PROXY` was enabled.
+- Reject request bodies above `NASIM_MAX_REQUEST_BODY_BYTES` (default 256 KiB) with a Persian 413 before JSON parsing. Reuse only short opaque `X-Request-ID` values.
+- Keep `X-Frame-Options: DENY` by default, but allow the companion chat frame on the same origin and the Telegram Mini App on Telegram Web. Both were blocked, so hosted AI chat and the local-AI demonstration never rendered their chat frame.
+- Push test sends verify the session with Supabase Auth; notification grouping and expired-subscription cleanup are owner-scoped; push egress is limited to browser push services. Weekly digests go only to the owner's confirmed email and escape city labels in HTML.
+- Public offline caches exclude private routes; operator responses are non-cacheable and dashboard values render as text. Bot credentials are redacted from application and access logs.
+
+### Fixed
+
+- A missing AQI reading no longer fails `/v1/air-advice` with 500 or the brief and comparison with 400. Weather and decisions remain available; AQI fields are null and the text says the reading is unavailable instead of showing 0. The PWA home screen keeps weather when air quality fails and no longer displays unknown cloud cover as 0%.
+- PWA sensitive groups now use the API's values. Saved legacy values (`cardiac`, `children`) migrate; unsupported values reset to the general group with a visible notice. Push briefs recognize the heart-disease group.
+- PWA comparison headings read the nested city object instead of showing `undefined`.
+- Telegram: malformed Mini App authentication returns 422 instead of 500 and malformed webhooks return 400. Failures after authentication are logged and acknowledged, so Telegram does not redeliver them indefinitely. Repeating a city button no longer fails on an unchanged message, and every callback is answered.
+- Chat validates input and spends quota before fetching weather context; a paid turn is never replayed when a stream is unavailable. JavaScript province queries with extra parameters are encoded correctly.
+- Subscription refreshes no longer delete a working device subscription before its replacement is saved. Offline responses are labeled as stale. Bundled fonts use the correct MIME type on Windows.
+- The production image includes every workspace package and is smoke-tested. The tag release workflow is idempotent, verifies the tag against the project version and publishes the matching CHANGELOG section.
+
+### Quality
+
+- Strict mypy now covers `nasim-api`; typed packages ship `py.typed`. CI checks relative Markdown links, release notes and the hosted companion chat in a real browser. Dependabot proposes GitHub Actions updates; CodeQL scans Python, JavaScript and workflows.
 
 ## [1.10.0] - 2026-12-05
 

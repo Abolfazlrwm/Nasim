@@ -86,3 +86,15 @@ def test_without_key_the_tool_is_honest(key_var: str, monkeypatch: pytest.Monkey
     reply = asyncio.run(ask())
     assert "چت" in reply
     assert "NASIM_CHAT_API_KEY" in str(reply["چت"])
+
+
+def test_mcp_can_select_installed_ollama_model_without_cloud_key(monkeypatch) -> None:
+    from nasim_mcp.tools import chat
+
+    monkeypatch.setattr(chat, "_engine", None)
+    monkeypatch.setenv("NASIM_CHAT_PROVIDER", "ollama")
+    monkeypatch.setenv("NASIM_CHAT_MODEL", "fixture-local-model")
+    monkeypatch.delenv("NASIM_CHAT_API_KEY", raising=False)
+    provider = chat._chat_engine().provider
+    assert provider is not None and provider.name == "ollama"
+    assert provider.model == "fixture-local-model"

@@ -14,8 +14,9 @@ from typing import TYPE_CHECKING, Annotated, Any
 
 from pydantic import Field
 
-from nasim.chat import ChatContext, ChatEngine, DailyQuota, build_chat_provider
-from nasim.errors import ChatDisabledError, ChatQuotaError, NasimError, ProviderError
+from nasim.chat import ChatEngine, DailyQuota, build_chat_provider
+from nasim.chat.context import ContextInput, city_conditions
+from nasim.errors import ChatDisabledError, ChatQuotaError, NasimError
 
 if TYPE_CHECKING:
     from mcp.server.mcpserver import MCPServer
@@ -33,7 +34,7 @@ def _chat_engine() -> ChatEngine:
         model = os.environ.get("NASIM_CHAT_MODEL") or None
         provider = (
             build_chat_provider(provider_name, api_key, model)
-            if (api_key or provider_name == "echo")
+            if (api_key or provider_name == "echo" or (provider_name == "ollama" and model))
             else None
         )
         _engine = ChatEngine(
@@ -46,27 +47,12 @@ def _chat_engine() -> ChatEngine:
     return _engine
 
 
-def _context_for(city: str | None) -> ChatContext | None:
+def _context_for(city: str | None) -> ContextInput:
     if not city:
         return None
     target = city_repository().get_by_name(city)
-    try:
-        forecast = weather_provider().get_forecast(target.lat, target.lon, 1)
-        current = forecast.current
-    except ProviderError:
-        current = None
-    try:
-        quality = air_quality_provider().get_air_quality(target.lat, target.lon)
-        aqi_value = quality.aqi_us
-        aqi_label_fa = quality.category.label_fa if quality.category else None
-    except ProviderError:
-        aqi_value = aqi_label_fa = None
-    return ChatContext(
-        city_label_fa=target.name_fa,
-        condition_fa=current.condition.label_fa if current else None,
-        temp_c=current.temperature_c if current else None,
-        aqi_value=aqi_value,
-        aqi_label_fa=aqi_label_fa,
+    return lambda: city_conditions(
+        target.name_fa, target.lat, target.lon, weather_provider(), air_quality_provider()
     )
 
 

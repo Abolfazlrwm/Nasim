@@ -299,3 +299,45 @@ def test_national_city_without_coordinates_is_honest_context(chat_client) -> Non
     assert response.status_code == 200
     assert missing.name_fa in response.json()["reply_fa"]
     assert client.post("/v1/chat", json={"message": "سلام", "directory_id": 1}).status_code == 404
+
+
+@pytest.mark.parametrize("path", ["/v1/chat", "/v1/chat/stream"])
+def test_only_admitted_turns_fetch_city_conditions(chat_client, path) -> None:
+    from api_fakes import FakeAirQualityProvider, FakeWeatherProvider
+    from fastapi.testclient import TestClient
+
+    from nasim.chat import ChatEngine, DailyQuota, EchoChatProvider
+
+    app = chat_client()
+    weather, air = FakeWeatherProvider(), FakeAirQualityProvider()
+    app.dependency_overrides[weather_provider] = lambda: weather
+    app.dependency_overrides[air_quality_provider] = lambda: air
+    quota = DailyQuota(per_identity=1, global_budget=1)
+    app.dependency_overrides[chat_engine] = lambda: ChatEngine(None, quota)
+    client = TestClient(app)
+    turn = {"message": "هوا چطور است؟", "city": "تهران"}
+    assert client.post(path, json=turn).status_code == 503
+    enabled = ChatEngine(EchoChatProvider(), quota)
+    app.dependency_overrides[chat_engine] = lambda: enabled
+    assert client.post(path, json={**turn, "message": " "}).status_code == 422
+    assert client.post(path, json={**turn, "directory_id": 1}).status_code == 404
+    assert weather.calls == air.calls == []
+    assert client.post(path, json=turn).status_code == 200
+    assert len(weather.calls) == len(air.calls) == 1
+    assert client.post(path, json=turn).status_code == 429
+    assert len(weather.calls) == len(air.calls) == 1
+
+
+def test_model_failure_is_not_a_user_validation_error(chat_client) -> None:
+    import httpx
+    from fastapi.testclient import TestClient
+
+    from nasim.chat import ChatEngine, DailyQuota, build_chat_provider
+
+    app = chat_client()
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(503))) as transport:
+        provider = build_chat_provider("ollama", None, "fixture", transport)
+        app.dependency_overrides[chat_engine] = lambda: ChatEngine(provider, DailyQuota())
+        response = TestClient(app).post("/v1/chat", json={"message": "سلام"})
+    assert response.status_code == 502
+    assert response.json()["detail"]["code"] == "chat_provider_unavailable"

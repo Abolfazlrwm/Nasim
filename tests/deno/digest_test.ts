@@ -114,7 +114,7 @@ function digestDeps(rows: Record<string, unknown>[]) {
   const resend = routingFetch([RESEND_ROUTE]);
   const fetchImpl = (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
-    if (url.startsWith("https://api.resend.com")) return resend.impl(input, init);
+    if (new URL(url).hostname === "api.resend.com") return resend.impl(input, init);
     return openmeteo.impl(input, init);
   };
   return {

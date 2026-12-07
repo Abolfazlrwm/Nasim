@@ -76,7 +76,7 @@ class TestServiceWorkerPrecache:
         # a changed SHELL_ASSETS list with the same cache name would
         # leave installed PWAs on the old shell forever
         sw = (_FRONTEND / "sw.js").read_text(encoding="utf-8")
-        assert 'nasim-shell-v10"' in sw and 'nasim-data-v10"' in sw
+        assert 'nasim-shell-v11"' in sw and 'nasim-data-v11"' in sw
 
 
 def build_app_minimal():

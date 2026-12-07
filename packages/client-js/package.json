@@ -1,1 +1,1 @@
-{"name": "nasim-client-js", "version": "0.2.0", "type": "module", "description": "Dependency-free NASIM client for Node >= 18 and browsers", "main": "nasim-client.js", "license": "MIT"}
+{"name": "nasim-client-js", "version": "0.2.1", "type": "module", "description": "Dependency-free NASIM client for Node >= 18 and browsers", "main": "nasim-client.js", "license": "MIT"}

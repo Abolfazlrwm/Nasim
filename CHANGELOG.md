@@ -7,6 +7,16 @@ project is fully open source (MIT) since v0.2.0.
 
 ## Unreleased
 
+## [1.12.1] - 2026-12-07
+
+Security fixes from the first CodeQL review of the whole code base. Package versions: `nasim-api` 0.18.1, `nasim-client-js` 0.2.1; the other Python packages are unchanged. **The `nasim-push` Supabase function must be redeployed** to receive its fix.
+
+### Security
+
+- `nasim-push` no longer returns raw error text, database messages or stack details to callers; responses carry stable codes (`subscription_query_failed`, `upstream_unavailable`, `delivery_failed`, `internal_error`) and the details go to the function logs.
+- The web app resolves hash routes through a `Map`: `#constructor` or `#__proto__` used to resolve to an Object prototype member and break the page instead of falling back to home. Service-worker caches move to v12 so installed apps update.
+- Trailing slashes are trimmed in linear time in the JavaScript client, the sync settings and the browser extension. The previous `/\/+$/` took over a second on 50,000 slashes.
+
 ### Documentation
 
 - All five packages are published on PyPI ([nasim-core](https://pypi.org/project/nasim-core/), [nasim-api](https://pypi.org/project/nasim-api/), [nasim-mcp](https://pypi.org/project/nasim-mcp/), [nasim-client](https://pypi.org/project/nasim-client/), [nasim-tgbot](https://pypi.org/project/nasim-tgbot/)); READMEs show their PyPI versions and supported Python versions, and the release runbook records the completed setup.

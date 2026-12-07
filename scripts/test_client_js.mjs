@@ -87,6 +87,53 @@ try {
     assert.ok(Array.isArray(ghazal.couplets) && ghazal.couplets.length > 0);
   });
 
+  await test("province is preserved alongside weather, advice and decision parameters", async () => {
+    const weather = await client.getWeather("تهران", 2, "تهران");
+    assert.ok(weather.current);
+    const advice = await client.getAirAdvice("تهران", "none", "تهران");
+    assert.ok(advice.advice);
+    assert.ok((await client.shouldI("تهران", "picnic", "تهران")).verdict);
+    assert.equal((await client.dailyBrief("تهران", 9, "تهران")).brief.city.name_fa, "تهران");
+    const brief = await client.dailyBrief("تهران", { province: "تهران", includeText: true });
+    assert.ok(brief.text_fa);
+  });
+
+  await test("directory pagination, id lookup and a non-repeating verse", async () => {
+    const page = await client.searchDirectory("", { hasCoordinates:false, limit:1 });
+    assert.equal(page.total, 473);
+    assert.equal(page.next_offset, 1);
+    assert.deepEqual(await client.getDirectoryCity(page.cities[0].admin_id), page.cities[0]);
+    const first = await client.drawVerse();
+    assert.notEqual((await client.drawVerse(first.card_id)).card_id, first.card_id);
+  });
+
+  await test("missing stream never submits a second billing request", async () => {
+    const fetchImpl = globalThis.fetch;
+    let calls = 0;
+    try {
+      globalThis.fetch = async () => { calls++; return new Response(null, {status:200}); };
+      await assert.rejects(client.chatStream("سلام").next(), { code:"stream_unavailable" });
+      assert.equal(calls, 1);
+    } finally { globalThis.fetch = fetchImpl; }
+  });
+
+  await test("early stream exit cancels the body and releases its reader", async () => {
+    const fetchImpl = globalThis.fetch;
+    let cancelled = false;
+    const stream = new ReadableStream({
+      start(controller) { controller.enqueue(new TextEncoder().encode('event: meta\ndata: {}\n\n')); },
+      cancel() { cancelled = true; },
+    });
+    try {
+      globalThis.fetch = async () => new Response(stream);
+      const events = client.chatStream("سلام");
+      assert.equal((await events.next()).value.type, "meta");
+      await events.return();
+      assert.equal(cancelled, true);
+      assert.equal(stream.locked, false);
+    } finally { globalThis.fetch = fetchImpl; }
+  });
+
   await test("chat over plain POST (echo)", async () => {
     const reply = await client.chat("امروز چقدر گرم است؟", { city: "تهران" });
     assert.match(reply.reply_fa, /\(حالت آزمایشی\)/);

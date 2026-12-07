@@ -38,3 +38,18 @@ real API app in-process without a socket — see
 `packages/client/tests/test_client.py` asserts that every client method
 targets a live OpenAPI operation of the current API — if a route moves
 or an operation id changes, these tests fail before any caller can.
+
+## National directory and intention draws
+
+```python
+page = nasim.search_directory("", province="فارس", has_coordinates=True, limit=10)
+city = nasim.directory_city(page["cities"][0]["admin_id"])
+first = nasim.draw_verse()
+next_card = nasim.draw_verse(previous=first["card_id"])
+# A configured model is required for chat. Sending the city is optional.
+reply = nasim.chat("هوا چطور است؟", directory_id=city["admin_id"])
+```
+
+`next_offset` is `None` on the final page. Use `has_coordinates=False` for
+cities without a documented point. Use `admin_id`, not the bookmark `id`,
+for directory lookups and chat context.

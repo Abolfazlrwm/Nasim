@@ -240,3 +240,13 @@ except NasimApiError as error:
 `POST /v1/poetry/draw` takes `{}` or `{"previous": 12}`; the last card is excluded when valid. It returns the two genuine hemistichs, ghazal and verse numbers, theme and a short editorial reading. No intention text is accepted or needed by the UI. The daily seeded `GET /v1/poetry/fal` contract is unchanged.
 
 `POST /v1/chat` and `/v1/chat/stream` accept an optional `directory_id`. Unknown IDs return 404; an unlocated city supplies only its label, never invented conditions. See [companion configuration](companion.md).
+
+### Finding a particular administrative city
+
+`GET /v1/cities/directory` ranks exact city names and historical aliases before
+prefix, substring and regional matches. Pagination is applied **after** ranking
+and filtering. Persian and English province names can be used for `province`.
+Set `has_coordinates=true` for documented points, `false` for the complementary
+set, or omit it for the entire snapshot. Follow `next_offset` until it is null.
+`GET /v1/cities/directory/{admin_id}` returns a single record even if its
+coordinates are missing; an unknown positive ID returns a Persian 404.

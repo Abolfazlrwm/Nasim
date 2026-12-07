@@ -25,3 +25,14 @@ def test_no_synthetic_location_and_provenance_for_every_point() -> None:
 def test_search_retains_old_spellings_and_disambiguates_by_province() -> None:
     assert any(c.name_fa == "قایم شهر" for c in search_directory("قائم‌شهر", "مازندران"))
     assert all(c.province_fa == "فارس" for c in search_directory("", "فارس"))
+
+
+def test_city_and_alias_rank_above_other_cities_in_the_same_region() -> None:
+    for term in ["اردبیل", "تبریز", "Shiraz"]:
+        first = search_directory(term)[0]
+        assert term in (first.name_fa, first.name_en)
+    assert search_directory("قائم‌شهر")[0].alias == "قائم‌شهر"
+    assert search_directory("Shiraz", "Fars")[0].name_fa == "شیراز"
+    unlocated = search_directory("", has_coordinates=False)
+    assert unlocated and all(c.lat is None for c in unlocated)
+    assert search_directory("") == list(directory())

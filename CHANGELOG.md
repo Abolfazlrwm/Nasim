@@ -7,6 +7,10 @@ project is fully open source (MIT) since v0.2.0.
 
 ## Unreleased
 
+- Rank national directory results by city/alias relevance, pre-index normalized names, expose coordinate filters, paging continuation and exact administrative-ID lookup.
+- Expose directory search, verse draws and administrative chat context in both clients. Fix JavaScript province requests with additional parameters, and stop replaying a paid chat turn when the response stream is unavailable.
+- Admit chat turns before fetching weather/AQI in HTTP and MCP. Support server-local Ollama selection in MCP without a cloud credential.
+
 - Bundle all 1,481 administrative cities in the 1404 snapshot, preserve legacy bookmarks and distinguish documented weather points from missing coordinates.
 - Add intention-first random Hafez readings across 4,192 actual couplets, retaining the daily seeded ghazal API.
 - Add consent-based AI chat to the companion, optional nationwide city context, and server-local Ollama alongside the existing hosted model adapters.

@@ -25,6 +25,7 @@ from pydantic import BaseModel, Field
 
 from nasim.aqi import AirQualityProvider
 from nasim.chat import ChatContext, ChatEngine, ChatTurn, StreamedReply
+from nasim.chat.context import ContextInput, city_conditions
 from nasim.cities.directory import by_admin_id
 from nasim.cities.repository import CityRepository
 from nasim.errors import ChatDisabledError, ChatQuotaError, NasimError, ProviderError
@@ -93,6 +94,14 @@ def _engine_errors_as_http(call):
             status_code=503,
             detail={"code": "chat_disabled", "message_fa": error.user_message_fa},
         ) from error
+    except ProviderError as error:
+        raise HTTPException(
+            status_code=502,
+            detail={
+                "code": "chat_provider_unavailable",
+                "message_fa": "مدل پاسخ نداد؛ بعداً دوباره تلاش کنید.",
+            },
+        ) from error
     except NasimError as error:
         raise HTTPException(
             status_code=422,
@@ -100,14 +109,15 @@ def _engine_errors_as_http(call):
         ) from error
 
 
-def _build_context(
+def _prepare_context(
     city_repo: CityRepository,
-    weather,
-    air,
+    weather: WeatherProvider,
+    air: AirQualityProvider,
     city: str | None,
     province: str | None,
     directory_id: int | None = None,
-) -> ChatContext | None:
+) -> ContextInput:
+    # Look up the city locally so an invalid identity never consumes quota.
     if directory_id is not None:
         entry = by_admin_id().get(directory_id)
         if entry is None:
@@ -123,27 +133,7 @@ def _build_context(
         lat, lon, label = target.lat, target.lon, target.name_fa
     else:
         return None
-    try:
-        forecast = weather.get_forecast(lat, lon, 1)
-        current = forecast.current
-        condition_fa = current.condition.label_fa
-        temp_c = current.temperature_c
-    except ProviderError:
-        # keep chatting — honestly, without fake weather numbers
-        condition_fa = temp_c = None
-    try:
-        quality = air.get_air_quality(lat, lon)
-        aqi_value = quality.aqi_us
-        aqi_label_fa = quality.category.label_fa if quality.category else None
-    except ProviderError:
-        aqi_value = aqi_label_fa = None
-    return ChatContext(
-        city_label_fa=label,
-        condition_fa=condition_fa,
-        temp_c=temp_c,
-        aqi_value=aqi_value,
-        aqi_label_fa=aqi_label_fa,
-    )
+    return lambda: city_conditions(label, lat, lon, weather, air)
 
 
 @router.get("/v1/chat", include_in_schema=False)
@@ -177,7 +167,7 @@ def chat(
     air: Annotated[AirQualityProvider, Depends(air_quality_provider)],
 ) -> ChatResponse:
     identity = client_ip(request, trust_proxy=request.app.state.settings.trust_proxy)
-    context = _build_context(
+    context = _prepare_context(
         city_repo, weather, air, payload.city, payload.province, payload.directory_id
     )
     history = [
@@ -299,7 +289,7 @@ def chat_stream(
     air: Annotated[AirQualityProvider, Depends(air_quality_provider)],
 ) -> StreamingResponse:
     identity = client_ip(request, trust_proxy=request.app.state.settings.trust_proxy)
-    context = _build_context(
+    context = _prepare_context(
         city_repo, weather, air, payload.city, payload.province, payload.directory_id
     )
     history = [

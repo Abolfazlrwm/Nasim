@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+from nasim.chat.context import ContextInput
 from nasim.chat.models import (
     MAX_HISTORY_TURNS,
     MAX_MESSAGE_CHARS,
@@ -109,9 +110,10 @@ class ChatEngine:
         return provider, turns, decision.remaining
 
     def _prompt_turns(
-        self, message: str, turns: list[ChatTurn], context: ChatContext | None
+        self, message: str, turns: list[ChatTurn], context: ContextInput
     ) -> list[ChatTurn]:
-        prompt = context_block(context)
+        # Both reply paths reach this only after provider, input and quota checks.
+        prompt = context_block(context() if callable(context) else context)
         turns.append(ChatTurn("user", prompt + MESSAGE_LABEL + " ".join(message.split())))
         return turns
 
@@ -120,7 +122,7 @@ class ChatEngine:
         message: str,
         *,
         identity: str,
-        context: ChatContext | None = None,
+        context: ContextInput = None,
         history: list[ChatTurn] | None = None,
     ) -> ChatReply:
         provider, turns, remaining = self._gate(message, history, identity)
@@ -142,7 +144,7 @@ class ChatEngine:
         message: str,
         *,
         identity: str,
-        context: ChatContext | None = None,
+        context: ContextInput = None,
         history: list[ChatTurn] | None = None,
     ) -> StreamedReply:
         """The streaming variant (v1.4.0): same gate, then SSE deltas.

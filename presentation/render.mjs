@@ -44,6 +44,11 @@ try {
   await page.locator("#poemNumber").fill("1");
   await page.locator("#readPoem").click();
   assert.match(await page.locator("#verses").innerText(), /الا یا ایها الساقی/);
+  assert.equal(await page.locator("#falResult").innerText(), "");
+  await page.locator("#drawFal").click();
+  assert.match(await page.locator("#falResult").innerText(), /برداشت نسیم/);
+  await page.goto(local("ai-guide.html"));
+  assert.match(await page.locator("main").innerText(), /docker compose/);
   await page.goto(local("present.html"));
   await page.locator("#next").click();
   await page.waitForFunction(() => location.hash === "#2");

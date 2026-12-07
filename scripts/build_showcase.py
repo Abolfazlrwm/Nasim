@@ -13,7 +13,7 @@ from pathlib import Path, PurePosixPath
 
 TEMPLATES = Path(__file__).resolve().parents[1] / "presentation"
 SPEC = TEMPLATES / "edition.json"
-STATIC = ("showcase.css", "deck.css", "deck.js", "present.html", "horizon.svg")
+STATIC = ("showcase.css", "deck.css", "deck.js", "present.html", "horizon.svg", "ai-guide.html")
 
 
 def digest(path: Path) -> str:
@@ -84,6 +84,11 @@ def stage(inputs: Path, output: Path) -> None:
                 unpack_demo(source, kit / "demo")
         for name in STATIC:
             shutil.copyfile(TEMPLATES / name, kit / name)
+        # Use the exact source revision of the approved product, not mutable main.
+        compose = (TEMPLATES.parent / "compose.local-ai.yml").read_text(encoding="utf-8")
+        context = f"https://github.com/Abolfazlrwm/Nasim.git#{spec['buildRevision']}"
+        compose = compose.replace("      context: .\n", f"      context: {context}\n", 1)
+        (kit / "compose.local-ai.yml").write_text(compose, encoding="utf-8", newline="\n")
         shutil.copyfile(snapshot, kit / "preview.png")
         shutil.copyfile(SPEC, kit / "build.json")
         html = (TEMPLATES / "START.html").read_text(encoding="utf-8")

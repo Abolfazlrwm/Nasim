@@ -32,12 +32,12 @@ jobs:
           npm ci --ignore-scripts --prefix scripts/companion-e2e
           node presentation/render.mjs dist/showcase
       - name: Seal and verify the shareable archive
-        run: python scripts/build_showcase.py seal dist/showcase dist/Nasim-Showcase-Preview-01.zip
+        run: python scripts/build_showcase.py seal dist/showcase dist/Nasim-Showcase-Preview-02.zip
       - uses: actions/upload-artifact@v4
         with:
           name: Nasim-Presentation-Kit
           path: |
-            dist/Nasim-Showcase-Preview-01.zip
+            dist/Nasim-Showcase-Preview-02.zip
             dist/showcase/Nasim-Brief.pdf
           compression-level: 0
           if-no-files-found: error

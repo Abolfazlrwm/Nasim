@@ -1,10 +1,10 @@
 {
-  "edition": "Preview 01",
-  "buildRevision": "f59e9fa2a7605411014755f8f87c02fa56fc9f74",
-  "buildRun": "47761490694",
+  "edition": "Preview 02",
+  "buildRevision": "07dec4b21f3de9eb236c14829cf78f87e3c7d5da",
+  "buildRun": "47768172199",
   "screenshot": {
     "file": "Nasim-Web-preview.png",
-    "sha256": "b00163b945a17298b5ac162332117ce87737d3757b57d23b2020360260b63df0"
+    "sha256": "d49d469d9dc4e00f89e78243f0a7e627bfb782f31582734ab90e254fa0a24f4e"
   },
   "packages": [
     {
@@ -13,8 +13,8 @@
       "title": "وب",
       "badge": "بدون نصب",
       "guide": "برای امتحان فوری روی همین رایانه، دمو را باز کنید. برای میزبانی، کل بسته را روی HTTPS استخراج کنید.",
-      "sha256": "f02e1fe8c08e0925da43d83de057e842289cccc574524adbf7a6deffa1e5f888",
-      "githubArtifact": 16034641760
+      "sha256": "1ecc99e8d8d59c0de7d20564c54aeb18a4dab024d537c0f51a2e011baa995540",
+      "githubArtifact": 16037590636
     },
     {
       "file": "Nasim-Android-preview.apk",
@@ -22,8 +22,8 @@
       "title": "اندروید",
       "badge": "نسخهٔ آزمایشی",
       "guide": "Android 8 یا جدیدتر با WebView به‌روز. این نسخه امضای آزمایشی دارد و از Google Play منتشر نشده است.",
-      "sha256": "5a206155213a54874f64bab916eed2c2b44d3474e71db393a330c612b6c0e0ea",
-      "githubArtifact": 16034402674
+      "sha256": "9591d24c82d070ba3cd77284dfefc2483b775575f812a13b24131031e341e291",
+      "githubArtifact": 16037033924
     },
     {
       "file": "Nasim-Windows-x64.zip",
@@ -31,8 +31,8 @@
       "title": "ویندوز",
       "badge": "۶۴ بیتی",
       "guide": "کل بسته را استخراج کنید و برنامهٔ Nasim را اجرا کنید. WebView2 Runtime لازم است. بسته امضای Authenticode ندارد.",
-      "sha256": "5799ef75e89c1e88446a5acb1f0dc037fee5bda282edf8f38d6d1207dfae32f6",
-      "githubArtifact": 16033274401
+      "sha256": "4c3461471f1634ff39e462a42784a032af213853bfc78cec87cee6911e0f0a59",
+      "githubArtifact": 16037401423
     },
     {
       "file": "Nasim-Extension.zip",
@@ -40,8 +40,8 @@
       "title": "افزونهٔ مرورگر",
       "badge": "Chrome و Edge",
       "guide": "فایل را استخراج کنید و پوشه را با Load unpacked انتخاب کنید. افزونه یک کارت سریع آب‌وهواست؛ تمام امکانات برنامهٔ همراه را ندارد.",
-      "sha256": "7247e7873cfd4ea7436ce18b3b6150fd08238193156e66e5fa2b2eeb95f22738",
-      "githubArtifact": 16034557019
+      "sha256": "8c027f879f50be11ab97c6d64c076f7b5e922a148961d3738b8d248b42894ecb",
+      "githubArtifact": 16037122343
     },
     {
       "file": "Nasim-iOS-Simulator.zip",
@@ -49,8 +49,8 @@
       "title": "شبیه‌ساز آیفون",
       "badge": "برای توسعه‌دهنده",
       "guide": "روی Mac دارای Xcode، بسته را استخراج کنید و برنامه را به Simulator منتقل کنید. این فایل برای نصب روی آیفون واقعی نیست.",
-      "sha256": "52d9d47ff07b1485767402e5ac8efd39dec71736dbeeff0fbe6568c6bf152677",
-      "githubArtifact": 16034990223
+      "sha256": "021a1dd69f7ee9d79abf18c29117d5a1e98df3b7c4cd4f9f15358421f9ff3492",
+      "githubArtifact": 16036124665
     },
     {
       "file": "Nasim-iOS-Device-Unsigned.zip",
@@ -58,8 +58,8 @@
       "title": "آیفون واقعی",
       "badge": "نیازمند امضای Apple",
       "guide": "این ساخت مخصوص دستگاه و بدون امضای توزیع است. برای نصب یا TestFlight، امضا و provisioning تیم توسعه‌دهنده لازم است.",
-      "sha256": "98134aa8dad0c12a1bf04292ff6e42847766be282afde3ed6aad1bfcc74e9401",
-      "githubArtifact": 16034990223
+      "sha256": "bb1c77919f62f5473a9cc3c2e22526162fe71acc6411fd6909661d0b716be8c1",
+      "githubArtifact": 16036124665
     }
   ]
 }

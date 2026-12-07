@@ -67,6 +67,16 @@ jobs:
           node scripts/test_prefs_js.mjs
           node scripts/test_extension.mjs
 
+      - name: Packaging and release-note contracts
+        run: python3 -m unittest discover -s scripts/packaging_tests
+
+      - name: Hosted companion chat in a real browser
+        # The API's frame and CORS headers decide whether the chat iframe
+        # renders at all; only a browser enforces them.
+        run: |
+          npm ci --ignore-scripts --prefix scripts/companion-e2e
+          node scripts/companion-e2e/hosted-chat.mjs
+
       - name: Dependency audit
         # Blocking since the repository is public (v0.2.0+): known
         # advisories in runtime or dev dependencies must fail the build.

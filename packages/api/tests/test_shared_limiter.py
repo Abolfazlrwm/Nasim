@@ -8,6 +8,11 @@ and the in-memory default stays the default.
 
 from __future__ import annotations
 
+import asyncio
+import time
+from itertools import pairwise
+
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from nasim_api.config import Settings
@@ -137,3 +142,46 @@ class TestAppWiring:
         # the 6th request from the OTHER app instance is refused:
         statuses = [second.get("/v1/cities?q=تهران").status_code for _ in range(2)]
         assert 429 in statuses
+
+
+class TestEventLoop:
+    @pytest.mark.anyio
+    async def test_shared_store_io_never_blocks_the_event_loop(
+        self, db_path: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # BEGIN IMMEDIATE waits up to busy_timeout (5 s) for other workers;
+        # simulate that wait and check the server keeps serving meanwhile.
+        original_hit = SqliteSlidingWindowRateLimiter.hit
+
+        def contended_hit(
+            self: SqliteSlidingWindowRateLimiter, key: str, now: float | None = None
+        ) -> tuple[bool, float]:
+            time.sleep(0.4)
+            return original_hit(self, key, now)
+
+        monkeypatch.setattr(SqliteSlidingWindowRateLimiter, "hit", contended_hit)
+        app = build_app(Settings(_env_file=None, rate_limit_max=5, shared_state_db=db_path))
+        beats: list[float] = []
+
+        async def heartbeat() -> None:
+            while True:
+                beats.append(time.perf_counter())
+                await asyncio.sleep(0.01)
+
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            beat = asyncio.create_task(heartbeat())
+            await asyncio.sleep(0)  # first beat before the request starts
+            try:
+                response = await client.get("/v1/cities?q=a")
+            finally:
+                beat.cancel()
+        beats.append(time.perf_counter())
+        assert response.status_code == 200
+        longest_stall = max(later - earlier for earlier, later in pairwise(beats))
+        assert longest_stall < 0.2, f"event loop stalled for {longest_stall:.2f} s"
+
+    def test_in_memory_limiter_stays_on_the_loop(self) -> None:
+        # No I/O, no thread hop: the default store answers inline.
+        assert build_limiter(Settings(_env_file=None)).blocks_on_io is False
+        assert SqliteSlidingWindowRateLimiter.blocks_on_io is True

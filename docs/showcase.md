@@ -23,7 +23,7 @@ python scripts/fetch_showcase_inputs.py dist/showcase-inputs
 python scripts/build_showcase.py stage dist/showcase-inputs dist/showcase
 npm ci --ignore-scripts --prefix scripts/companion-e2e
 node presentation/render.mjs dist/showcase
-python scripts/build_showcase.py seal dist/showcase dist/Nasim-Showcase-Preview-02.zip
+python scripts/build_showcase.py seal dist/showcase dist/Nasim-Showcase-v1.11.0.zip
 ```
 
 برای ساخت از پیش‌نمایش‌های حفظ‌شده روی دیسک، مرحلهٔ دانلود را حذف کنید و پوشهٔ
@@ -35,4 +35,4 @@ python scripts/build_showcase.py seal dist/showcase dist/Nasim-Showcase-Preview-
 PDF را به همان اجرای CI پیوست می‌کند. `CHECKSUMS.sha256` برای بررسی تغییر یا
 خرابی فایل‌هاست، نه جایگزین امضای ناشر یا تضمین آماده‌بودن برای فروشگاه.
 
-نسخهٔ ۰۲ شامل تجربهٔ «نیت کن»، فهرست سراسری ۱۴۰۴ و راهنمای چت با مدل محلی است. فایل Compose داخل بسته سورس API را از همان کامیت محصول می‌سازد.
+نسخهٔ v1.11.0 شامل تجربهٔ «نیت کن»، فهرست سراسری ۱۴۰۴ و راهنمای چت با مدل محلی است. فایل Compose داخل بسته سورس API را از همان کامیت انتشار می‌سازد؛ از جمله اصلاح سربرگ‌هایی که در پیش‌نمایش ۰۲ کادر چت را مسدود می‌کردند. نسخهٔ پایدار مجموعه و فایل‌های نصب در [صفحهٔ انتشار v1.11.0](https://github.com/Abolfazlrwm/Nasim/releases/tag/v1.11.0) هم پیوست شده‌اند؛ برخلاف خروجی‌های Actions منقضی نمی‌شوند.

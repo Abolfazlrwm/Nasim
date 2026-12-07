@@ -276,6 +276,70 @@ def _extract_openrouter_text(payload: Any, model: str) -> str:
     return text
 
 
+class OllamaChatProvider:
+    """Opt-in, server-local inference; the browser never chooses the model host."""
+
+    name = "ollama"
+    _url = "http://127.0.0.1:11434/api/chat"
+
+    def __init__(self, model: str, client: httpx.Client | None = None) -> None:
+        self.model = model
+        self._client = client or httpx.Client(timeout=httpx.Timeout(40, connect=3), trust_env=False)
+
+    def _body(
+        self, system_fa: str, turns: list[ChatTurn], stream: bool, max_tokens: int
+    ) -> dict[str, Any]:
+        messages = [{"role": "system", "content": system_fa}]
+        messages.extend({"role": t.role, "content": t.content} for t in turns)
+        return {
+            "model": self.model,
+            "messages": messages,
+            "stream": stream,
+            "options": {"num_predict": max_tokens},
+        }
+
+    def complete(
+        self, system_fa: str, turns: list[ChatTurn], *, max_tokens: int = MAX_REPLY_TOKENS
+    ) -> str:
+        try:
+            response = self._client.post(
+                self._url, json=self._body(system_fa, turns, False, max_tokens)
+            )
+            response.raise_for_status()
+            data = response.json()
+            result = data["message"]["content"]
+            if not isinstance(result, str) or not result.strip():
+                raise ValueError("empty model reply")
+            return result.strip()
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
+            raise ProviderError("Ollama unavailable or returned an invalid reply") from error
+
+    def complete_stream(
+        self, system_fa: str, turns: list[ChatTurn], *, max_tokens: int = MAX_REPLY_TOKENS
+    ) -> Iterator[str]:
+        try:
+            with self._client.stream(
+                "POST", self._url, json=self._body(system_fa, turns, True, max_tokens)
+            ) as response:
+                response.raise_for_status()
+                for line in response.iter_lines():
+                    if not line.strip():
+                        continue
+                    event = json.loads(line)
+                    if not isinstance(event, dict) or event.get("error"):
+                        raise ValueError("invalid model event")
+                    part = event["message"]["content"]
+                    if not isinstance(part, str):
+                        raise ValueError("invalid content")
+                    if part:
+                        yield part
+                    if event.get("done") is True:
+                        return
+            raise ValueError("incomplete model stream")
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
+            raise ProviderError("Ollama stream unavailable or incomplete") from error
+
+
 def build_chat_provider(
     provider: str,
     api_key: str | None,
@@ -283,6 +347,10 @@ def build_chat_provider(
     client: httpx.Client | None = None,
 ) -> ChatProvider:
     """Factory by provider name; ``echo`` works without a key."""
+    if provider == "ollama":
+        if not model or not model.strip():
+            raise ValueError("An installed NASIM_CHAT_MODEL is required for Ollama")
+        return OllamaChatProvider(model.strip(), client)
     if provider == "echo":
         return EchoChatProvider()
     if provider == "gemini":
@@ -293,4 +361,4 @@ def build_chat_provider(
         if not api_key:
             raise ValueError("NASIM_CHAT_API_KEY is required for the openrouter provider")
         return OpenRouterChatProvider(api_key, model or DEFAULT_OPENROUTER_MODEL, client)
-    raise ValueError(f"unknown chat provider: {provider} (gemini | openrouter | echo)")
+    raise ValueError(f"unknown chat provider: {provider} (gemini | openrouter | ollama | echo)")

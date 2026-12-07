@@ -122,7 +122,10 @@ def build_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_methods=["GET", "OPTIONS"],
+        # Cross-origin chat is opt-in; the wildcard default remains read-only.
+        allow_methods=["GET", "OPTIONS"]
+        if "*" in settings.cors_origins
+        else ["GET", "POST", "OPTIONS"],
         allow_headers=["*"],
     )
 

@@ -8,7 +8,8 @@ the real FastAPI application on every commit.
 
 [![CI](https://github.com/Abolfazlrwm/Nasim/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/Nasim/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/docs-API%20guide-0f766e)](https://abolfazlrwm.github.io/Nasim/api/)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab)](https://github.com/Abolfazlrwm/Nasim/blob/main/packages/client/pyproject.toml)
+[![PyPI](https://img.shields.io/pypi/v/nasim-client)](https://pypi.org/project/nasim-client/)
+[![Python versions](https://img.shields.io/pypi/pyversions/nasim-client)](https://pypi.org/project/nasim-client/)
 
 ## Install
 

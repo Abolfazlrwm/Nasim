@@ -4,6 +4,7 @@
 [![CodeQL](https://github.com/Abolfazlrwm/Nasim/actions/workflows/codeql.yml/badge.svg)](https://github.com/Abolfazlrwm/Nasim/actions/workflows/codeql.yml)
 [![Docs](https://github.com/Abolfazlrwm/Nasim/actions/workflows/docs.yml/badge.svg)](https://abolfazlrwm.github.io/Nasim/)
 [![Release](https://img.shields.io/github/v/release/Abolfazlrwm/Nasim)](https://github.com/Abolfazlrwm/Nasim/releases/latest)
+[![PyPI](https://img.shields.io/pypi/v/nasim-core?label=PyPI%20nasim-core)](https://pypi.org/project/nasim-core/)
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-3776ab)](CONTRIBUTING.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0f766e)](LICENSE)
 
@@ -52,15 +53,15 @@ print(city["name_fa"], card["lines"], card["interpretation_fa"])
 
 ## بسته‌های پایتون
 
-| بسته | کاربرد | نصب |
-| --- | --- | --- |
-| [`nasim-core`](packages/core/README.md) | کتابخانهٔ اصلی: شهرها و فهرست سراسری، هوا و کیفیت هوا، تقویم جلالی، حافظ | `pip install nasim-core` |
-| [`nasim-api`](packages/api/README.md) | سرویس FastAPI همراه وب‌اپ، چت و داشبورد اپراتور | `pip install "nasim-api[bot]"` |
-| [`nasim-mcp`](packages/mcp/README.md) | سرور MCP با ۱۸ ابزار برای دستیارهای هوش مصنوعی | `uvx nasim-mcp` |
-| [`nasim-client`](packages/client/README.md) | کلاینت پایتونی تایپ‌شده و بدون وابستگی برای API | `pip install nasim-client` |
-| [`nasim-tgbot`](packages/tgbot/README.md) | بات و مینی‌اپ سازگار با تلگرام که روی API سوار می‌شود | `pip install "nasim-api[bot]"` |
+| بسته | کاربرد | نصب | PyPI |
+| --- | --- | --- | --- |
+| [`nasim-core`](packages/core/README.md) | کتابخانهٔ اصلی: شهرها و فهرست سراسری، هوا و کیفیت هوا، تقویم جلالی، حافظ | `pip install nasim-core` | [![PyPI](https://img.shields.io/pypi/v/nasim-core?label=)](https://pypi.org/project/nasim-core/) |
+| [`nasim-api`](packages/api/README.md) | سرویس FastAPI همراه وب‌اپ، چت و داشبورد اپراتور | `pip install "nasim-api[bot]"` | [![PyPI](https://img.shields.io/pypi/v/nasim-api?label=)](https://pypi.org/project/nasim-api/) |
+| [`nasim-mcp`](packages/mcp/README.md) | سرور MCP با ۱۸ ابزار برای دستیارهای هوش مصنوعی | `uvx nasim-mcp` | [![PyPI](https://img.shields.io/pypi/v/nasim-mcp?label=)](https://pypi.org/project/nasim-mcp/) |
+| [`nasim-client`](packages/client/README.md) | کلاینت پایتونی تایپ‌شده و بدون وابستگی برای API | `pip install nasim-client` | [![PyPI](https://img.shields.io/pypi/v/nasim-client?label=)](https://pypi.org/project/nasim-client/) |
+| [`nasim-tgbot`](packages/tgbot/README.md) | بات و مینی‌اپ سازگار با تلگرام که روی API سوار می‌شود | `pip install "nasim-api[bot]"` | [![PyPI](https://img.shields.io/pypi/v/nasim-tgbot?label=)](https://pypi.org/project/nasim-tgbot/) |
 
-هر انتشار یک بار در CI ساخته می‌شود، پیش از انتشار روی لینوکس و ویندوز در محیطی تمیز نصب و آزموده می‌شود و گواهی منشأ ساخت (SLSA) و فهرست اجزا (SBOM) دارد؛ جزئیات در [راهنمای انتشار](docs/releasing.md).
+هر پنج بسته روی PyPI منتشر شده‌اند. هر انتشار یک بار در CI ساخته می‌شود، پیش از انتشار روی لینوکس و ویندوز در محیطی تمیز نصب و آزموده می‌شود و گواهی منشأ ساخت (SLSA) و فهرست اجزا (SBOM) دارد؛ جزئیات در [راهنمای انتشار](docs/releasing.md).
 
 ## توسعه و استقرار
 

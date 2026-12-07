@@ -58,6 +58,11 @@ then:
 
 ## One-time PyPI setup
 
+> **Status:** completed on 2026-12-07. All five projects have an active
+> trusted publisher, `v1.12.0` is on PyPI, and `ENABLE_PYPI_PUBLISH` is
+> `true`, so new tags publish after the environment approval. The steps
+> below remain the reference for adding a new package.
+
 Publishing uses [trusted publishing](https://docs.pypi.org/trusted-publishers/):
 PyPI trusts this repository's `release.yml` workflow, so no API token is
 stored anywhere. The GitHub side already exists: five environments named

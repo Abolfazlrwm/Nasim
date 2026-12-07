@@ -8,7 +8,8 @@ short, original readings.
 
 [![CI](https://github.com/Abolfazlrwm/Nasim/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/Nasim/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/docs-abolfazlrwm.github.io%2FNasim-0f766e)](https://abolfazlrwm.github.io/Nasim/)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab)](https://github.com/Abolfazlrwm/Nasim/blob/main/packages/core/pyproject.toml)
+[![PyPI](https://img.shields.io/pypi/v/nasim-core)](https://pypi.org/project/nasim-core/)
+[![Python versions](https://img.shields.io/pypi/pyversions/nasim-core)](https://pypi.org/project/nasim-core/)
 
 ## What is inside
 

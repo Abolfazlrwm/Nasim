@@ -8,7 +8,8 @@ for Iran, served by FastAPI with production safeguards built in. Built on
 
 [![CI](https://github.com/Abolfazlrwm/Nasim/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/Nasim/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/badge/docs-API%20guide-0f766e)](https://abolfazlrwm.github.io/Nasim/api/)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab)](https://github.com/Abolfazlrwm/Nasim/blob/main/packages/api/pyproject.toml)
+[![PyPI](https://img.shields.io/pypi/v/nasim-api)](https://pypi.org/project/nasim-api/)
+[![Python versions](https://img.shields.io/pypi/pyversions/nasim-api)](https://pypi.org/project/nasim-api/)
 
 ## Highlights
 

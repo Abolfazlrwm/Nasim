@@ -1,23 +1,31 @@
 # HTTP API (nasim-api)
 
-The FastAPI service that backs the future PWA: **read-only v1** over
-everything NASIM knows — cities, weather, air quality, decisions,
-poetry and the daily brief. Persian-first: Persian descriptions in the
-OpenAPI docs, Persian values, Persian error bodies with `hint_fa`.
+The FastAPI service behind the NASIM PWA and companion apps: a versioned
+`/v1` API over everything NASIM knows — cities and the national
+directory, weather, air quality, alerts, decisions, Hafez readings, the
+daily brief and an optional AI chat. Persian-first: Persian descriptions
+in the OpenAPI docs, Persian values, Persian error bodies with `hint_fa`.
 
 ## Run
+
+From the workspace:
 
 ```bash
 uv sync
 uv run uvicorn nasim_api.app:app --reload   # http://localhost:8000/docs
 ```
 
-Or with the console script (`NASIM_HOST`, `NASIM_PORT`,
-`NASIM_CORS_ORIGINS` configurable):
+From PyPI, with the optional messenger bot:
 
 ```bash
-uv run nasim-api
+pip install "nasim-api[bot]"
+nasim-api
 ```
+
+The `nasim-api` console script reads `NASIM_HOST` and `NASIM_PORT`
+(default `127.0.0.1:8000`). It binds to loopback unless you set
+`NASIM_HOST=0.0.0.0`, as the container image does, so a local install
+never publishes the service to the network by accident.
 
 Interactive OpenAPI docs live at `/docs`; `/healthz` is the liveness
 probe and `/about` returns the service card in Persian (at `/` the PWA
@@ -57,18 +65,22 @@ JSON card at `/`).
   [ADR 0011](decisions/0011-pwa-hardening.md).
 
 
-## The endpoints (17, all GET)
+## Endpoints
 
 | Domain | Endpoints |
 | --- | --- |
-| Cities | `/v1/cities?q=...&limit=` (fuzzy Persian search), `/v1/cities/{name}?province=` |
-| Weather | `/v1/weather/{name}?days=1..16` — current + forecast |
-| Air | `/v1/air-quality/{name}` (US-EPA), `/v1/air-advice/{name}?group=respiratory` |
-| Alerts | `/v1/alerts/{name}?group=&province=` — active alerts with severity colors and the always-on disclaimer; custom warning tiers via `heat_c=30..55`, `wind_kmh=20..120`, `uv_min=5..14`, `rain_mm=5..100`, `aqi_min=50..300` (danger tiers stay fixed; response flags `thresholds_custom`) |
-| Decisions | `/v1/decisions/should-i/{name}?activity=`, `/v1/decisions/what-to-wear/{name}`, `/v1/decisions/compare?a=...&b=...` |
-| Brief | `/v1/daily-brief/{name}?group=&day=YYYY-MM-DD&include_text=true` |
-| Poetry | `/v1/poetry/fal?seed=`, `/v1/poetry/search?q=`, `/v1/poetry/poem-of-the-day?day=`, `/v1/poetry/ghazals/{number}`, `/v1/poetry/weather-poem/{name}` |
-| Meta | `/about`, `/healthz` (`/` serves the PWA) |
+| Cities | `GET /v1/cities?q=...&limit=` (fuzzy Persian search), `GET /v1/cities/{name}?province=` |
+| National directory | `GET /v1/cities/directory?q=&province=&has_coordinates=&offset=&limit=` (1,481 administrative cities, paged), `GET /v1/cities/directory/{admin_id}` |
+| Weather | `GET /v1/weather/{name}?days=1..16` — current + forecast |
+| Air | `GET /v1/air-quality/{name}` (US-EPA), `GET /v1/air-advice/{name}?group=respiratory` |
+| Alerts | `GET /v1/alerts/{name}?group=&province=` — active alerts with severity colors and the always-on disclaimer; custom warning tiers via `heat_c=30..55`, `wind_kmh=20..120`, `uv_min=5..14`, `rain_mm=5..100`, `aqi_min=50..300` (danger tiers stay fixed; response flags `thresholds_custom`) |
+| Decisions | `GET /v1/decisions/should-i/{name}?activity=`, `GET /v1/decisions/what-to-wear/{name}`, `GET /v1/decisions/compare?a=...&b=...` |
+| Brief | `GET /v1/daily-brief/{name}?group=&day=YYYY-MM-DD&include_text=true` |
+| Poetry | `POST /v1/poetry/draw` (random intention draw; send `{"previous": card_id}` to avoid a repeat), `GET /v1/poetry/fal?seed=&day=`, `GET /v1/poetry/search?q=`, `GET /v1/poetry/poem-of-the-day?day=`, `GET /v1/poetry/ghazals/{number}`, `GET /v1/poetry/weather-poem/{name}` |
+| Chat | `POST /v1/chat`, `POST /v1/chat/stream` (SSE), `GET /v1/chat/quota` — see the sections below |
+| Messenger bot | `POST /bot/webhook/{secret}`, `GET /bot/miniapp`, `POST /bot/miniapp/auth` — with `nasim-api[bot]` and a configured token |
+| Operator | `GET /internal/stats`, `GET /internal/dashboard` — only with `NASIM_ADMIN_TOKEN` |
+| Meta | `GET /about`, `GET /healthz` (`/` serves the PWA) |
 
 ## Persian labels on the wire
 
@@ -104,13 +116,14 @@ failure → 502.
 
 ## Tests and container
 
-The API suite (32 tests) runs fully offline — providers are replaced
-with `dependency_overrides` and mapping fakes. `packages/api/Dockerfile`
-builds a two-stage uv image (`uv sync --frozen --no-dev --no-editable`);
-the non-editable install is verified, the image build itself is not
-CI-tested yet (no Docker daemon in CI). See ADR 0010 for the full
-reasoning, including why there is no auth/rate limiting before the
-Supabase-backed v0.7.0.
+The API suite runs fully offline — providers are replaced with
+`dependency_overrides` and mapping fakes, and the documented endpoint
+table above is checked against the live OpenAPI schema.
+`packages/api/Dockerfile` builds a two-stage uv image
+(`uv sync --frozen --no-dev --no-editable`); CI builds that image on
+every pull request and smoke-tests it over HTTP (`/healthz`,
+`/v1/cities`, the packaged fonts) plus the `nasim-client` and
+`nasim-tgbot` imports inside the container.
 
 ## بات پیام‌رسان و مینی‌اپ تلگرام (v1.9.0)
 

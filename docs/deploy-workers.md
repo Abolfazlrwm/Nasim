@@ -1,7 +1,7 @@
 # استقرار چند-worker: چه چیزی ضرب می‌شود و چطور دیده می‌شود
 
 این صفحه درباره‌ی **یک میزبان با چند فرآیند** است — رایج‌ترین استقرار
-واقعی برای یک سرویس شخصی: `uvicorn nasim_api.main:app --workers 4`.
+واقعی برای یک سرویس شخصی: `uvicorn nasim_api.app:app --workers 4`.
 (چند‌میزبانی پشت لود‌بالانسر شمارنده‌ی مشترک Redis می‌خواهد و نسیم
 صادقانه پشتیبانی نمی‌کند — «یک میزبان» مرز صداقت ماست، ADR 0020.)
 
@@ -54,7 +54,7 @@ NASIM_SHARED_STATE_DB=/var/lib/nasim/state.db
 
 ```ini
 [Service]
-ExecStart=/opt/nasim/.venv/bin/uvicorn nasim_api.main:app \
+ExecStart=/opt/nasim/.venv/bin/uvicorn nasim_api.app:app \
   --host 127.0.0.1 --port 8000 --workers 4
 Environment=NASIM_WORKERS=4
 Environment=NASIM_SHARED_STATE_DB=/var/lib/nasim/state.db
@@ -69,8 +69,8 @@ StateDirectory=nasim                      # /var/lib/nasim را می‌سازد
 ```yaml
 services:
   nasim:
-    image: nasim:1.7.0
-    command: uvicorn nasim_api.main:app --host 0.0.0.0 --port 8000 --workers 4
+    image: nasim-api   # docker build -f packages/api/Dockerfile -t nasim-api .
+    command: uvicorn nasim_api.app:app --host 0.0.0.0 --port 8000 --workers 4
     environment:
       NASIM_WORKERS: "4"
       NASIM_SHARED_STATE_DB: /state/state.db

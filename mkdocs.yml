@@ -45,8 +45,11 @@ nav:
       - Daily Brief: guide/brief.md
   - Architecture: architecture.md
   - HTTP API: api.md
+  - Chat: chat.md
   - Alerts (هشدارها): alerts.md
   - PWA (وب‌اپ): pwa.md
+  - نسیم همراه: companion.md
+  - بستهٔ ارائه: showcase.md
   - MCP Server: mcp.md
   - Data & Licensing:
       - Data sources: data-sources.md
@@ -70,6 +73,7 @@ nav:
       - Security: security.md
       - Accounts & cloud sync: supabase-setup.md
       - Real web push: push-setup.md
+      - Weekly email digest: digest-setup.md
       - ADR 0014 — Accounts without a server: decisions/0014-accounts.md
       - ADR 0015 — Push in the user's own project: decisions/0015-push-edge-function.md
       - ADR 0016 — Multi-city digest subscriptions: decisions/0016-multi-city-digest.md

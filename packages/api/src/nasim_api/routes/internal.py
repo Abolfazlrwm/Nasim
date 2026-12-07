@@ -125,7 +125,7 @@ def internal_stats(
     _admin: Annotated[None, Depends(admin_guard)],
 ) -> JSONResponse:
     request.app.state.limiter.touch_worker()
-    return JSONResponse(_stats_payload(request))
+    return JSONResponse(_stats_payload(request), headers={"Cache-Control": "no-store"})
 
 
 _DASHBOARD_HTML = """<!doctype html>
@@ -164,56 +164,68 @@ _DASHBOARD_HTML = """<!doctype html>
   <input id="tok" type="password" placeholder="X-Admin-Token" autocomplete="off">
   <button id="load">نمایش وضعیت</button>
 </div>
-<div id="out"></div>
+<div id="out" aria-live="polite"></div>
 <script>
 const $ = (id) => document.getElementById(id);
+function node(tag, text, className) {
+  const item = document.createElement(tag);
+  if (text != null) item.textContent = String(text);
+  if (className) item.className = className;
+  return item;
+}
+function table(rows) {
+  if (!rows.length) return node("p", "— خالی —", "hint");
+  const element = node("table");
+  const head = element.insertRow();
+  head.append(node("th", "شناسه (ماسک)"), node("th", "تعداد"));
+  for (const row of rows) {
+    element.insertRow().append(node("td", row.identity), node("td", row.count));
+  }
+  return element;
+}
+function card(title, ...contents) {
+  const section = node("section", null, "card");
+  section.append(node("h3", title), ...contents);
+  return section;
+}
 async function load() {
   const token = $("tok").value.trim();
   const out = $("out");
   try {
-    const resp = await fetch("/internal/stats", { headers: { "X-Admin-Token": token } });
-    if (resp.status === 401 || resp.status === 404) {
+    const resp = await fetch("/internal/stats", {
+      headers: { "X-Admin-Token": token }, cache: "no-store",
+    });
+    if (!resp.ok) {
       const body = await resp.json().catch(() => null);
-      out.innerHTML = '<div class="warn">' + (body?.detail?.message_fa || "خطا") + "</div>";
+      out.replaceChildren(node("div", body?.detail?.message_fa || `HTTP ${resp.status}`, "warn"));
       return;
     }
-    if (!resp.ok) { out.innerHTML = '<div class="warn">HTTP ' + resp.status + "</div>"; return; }
     sessionStorage.setItem("nasim_admin_token", token);
     const s = await resp.json();
-    const table = (rows) => rows.length === 0 ? "<p class='hint'>— خالی —</p>" :
-      "<table><tr><th>شناسه (ماسک)</th><th>تعداد</th></tr>" +
-      rows.map((r) => `<tr><td>${r.identity}</td><td>${r.count}</td></tr>`).join("") + "</table>";
-    const hours = Math.floor(s.uptime_s / 3600);
-    const minutes = Math.floor((s.uptime_s % 3600) / 60);
-    const up = s.uptime_s >= 3600 ? hours + " ساعت " + minutes + " دقیقه" : minutes + " دقیقه";
-    out.innerHTML = `
-      <div class="grid">
-        <div class="card"><h3>Rate limiter</h3>
-          <p>پنجره‌ی ${s.limiter.window_s} ثانیه، سقف ${s.limiter.max_requests} درخواست</p>
-          <p>کلیدهای فعال: ${s.limiter.active_keys}</p>
-          <p>ضربه‌ها در پنجره: ${s.limiter.total_hits_in_window}</p>
-          ${table(s.limiter.top)}
-          </div>
-        <div class="card"><h3>فرآیند و workerها</h3>
-          <p>PID پاسخ‌دهنده: ${s.process.pid}</p>
-          <p>شمارنده‌ها: ${s.process.shared_state ? "مشترک (SQLite)" : "درون‌فرآیندی"}</p>
-          <p>worker اعلام‌شده: ${s.process.workers_declared}</p>
-          <p>worker زنده (۶۰ ثانیه‌ی اخیر): ${s.process.workers_live ?? "نامشخص — درون‌فرآیندی"}</p>
-          </div>
-        <div class="card"><h3>چت با نسیم</h3>
-          ${s.chat.enabled
-            ? `<p>فراهم‌کننده: ${s.chat.provider} (${s.chat.model})</p>
-               <p>روز جلالی: ${s.chat.day_fa}</p>
-               <p>مصرف کل: ${s.chat.global_spent} از ${s.chat.global_budget}</p>
-               <p>شناسه‌های فعال: ${s.chat.active_identities}</p>
-               ${table(s.chat.top_identities)}`
-            : "<p class='hint'>چت غیرفعال است.</p>"}</div>
-      </div>
-      ${s.advisory_fa ? '<div class="warn">' + s.advisory_fa + "</div>" : ""}
-      <p class="hint">نسخه ${s.version} · محیط ${s.environment} · آپتایم ${up} ·
-        هر پاسخ از یک worker می‌آید — PID بالا بین رفرش‌ها عوض شود یعنی چند worker.</p>`;
+    const grid = node("div", null, "grid");
+    const p = (text) => node("p", text);
+    grid.append(card("Rate limiter",
+      p(`پنجره‌ی ${s.limiter.window_s} ثانیه، سقف ${s.limiter.max_requests} درخواست`),
+      p(`کلیدهای فعال: ${s.limiter.active_keys}`),
+      p(`ضربه‌ها در پنجره: ${s.limiter.total_hits_in_window}`),
+      table(s.limiter.top)));
+    grid.append(card("فرآیند و workerها", p(`PID پاسخ‌دهنده: ${s.process.pid}`),
+      p(`شمارنده‌ها: ${s.process.shared_state ? "مشترک (SQLite)" : "درون‌فرآیندی"}`),
+      p(`worker اعلام‌شده: ${s.process.workers_declared}`),
+      p(`worker زنده (۶۰ ثانیه‌ی اخیر): ${s.process.workers_live ?? "نامشخص — درون‌فرآیندی"}`)));
+    grid.append(s.chat.enabled ? card("چت با نسیم",
+      p(`فراهم‌کننده: ${s.chat.provider} (${s.chat.model})`), p(`روز جلالی: ${s.chat.day_fa}`),
+      p(`مصرف کل: ${s.chat.global_spent} از ${s.chat.global_budget}`),
+      p(`شناسه‌های فعال: ${s.chat.active_identities}`), table(s.chat.top_identities)) :
+      card("چت با نسیم", node("p", "چت غیرفعال است.", "hint")));
+    out.replaceChildren(grid);
+    if (s.advisory_fa) out.append(node("div", s.advisory_fa, "warn"));
+    const minutes = Math.floor(s.uptime_s / 60);
+    const up = minutes >= 60
+      ? `${Math.floor(minutes / 60)} ساعت ${minutes % 60} دقیقه` : `${minutes} دقیقه`;
+    out.append(node("p", `نسخه ${s.version} · محیط ${s.environment} · آپتایم ${up}`, "hint"));
   } catch (error) {
-    out.innerHTML = '<div class="warn">دریافت نشد: ' + error.message + "</div>";
+    out.replaceChildren(node("div", `دریافت نشد: ${error.message}`, "warn"));
   }
 }
 $("load").addEventListener("click", load);
@@ -234,4 +246,4 @@ def internal_dashboard(
     request: Request,
     _admin: Annotated[None, Depends(admin_guard)],
 ) -> HTMLResponse:
-    return HTMLResponse(_DASHBOARD_HTML)
+    return HTMLResponse(_DASHBOARD_HTML, headers={"Cache-Control": "no-store"})

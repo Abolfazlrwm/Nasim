@@ -66,3 +66,19 @@ async def test_transport_failure_is_wrapped() -> None:
     )
     with pytest.raises(BotApiError):
         await adapter.get_me()
+
+
+@pytest.mark.anyio
+async def test_request_logs_and_http_errors_omit_bot_credential(caplog) -> None:
+    import logging
+
+    credential = "fixture-bot-credential"
+    caplog.set_level(logging.INFO, logger="httpx")
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda _: httpx.Response(503))
+    ) as client:
+        adapter = BotApiAdapter("https://example.test", credential, client=client)
+        with pytest.raises(BotApiError, match="503") as error:
+            await adapter.get_me()
+    assert credential not in str(error.value)
+    assert credential not in caplog.text

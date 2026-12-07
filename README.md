@@ -1,5 +1,7 @@
 # NASIM (نسیم)
 
+[Cross-platform companion: features, installation and build](docs/companion.md)
+
 **Persian weather, air quality & Hafez — for people and AI.**
 
 NASIM is a Persian-first daily companion for people in Iran: weather, air

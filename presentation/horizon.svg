@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 380" role="img" aria-labelledby="t">
+<title id="t">تصویرسازی باد در دامنهٔ کوه</title>
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#153a43"/><stop offset="1" stop-color="#286052"/></linearGradient></defs>
+<rect x="1" y="1" width="518" height="378" rx="26" fill="url(#sky)" stroke="#618578"/>
+<circle cx="147" cy="122" r="55" fill="#edb471"/>
+<path fill="#376e62" d="M2 251 78 208 107 225 178 167 202 189 262 152 335 199 382 160 518 238V365q0 13-15 13H17q-15 0-15-14Z"/>
+<path fill="#25564f" d="M2 291q71-27 112-38 69-20 126-8 65 14 109-18 102-74 169-35v170q0 16-15 16H17q-15 0-15-14Z"/>
+<path fill="#17423f" d="M2 326q88-33 163-13 84 26 182-44 69-51 171-37v130q0 16-15 16H17q-15 0-15-14Z"/>
+<g stroke="#b4e4c8" fill="none" stroke-linecap="round"><path stroke-width="3" d="M247 92h103q32 0 31-17-1-14-16-11"/><path stroke-width="2" d="M213 106h128"/><path stroke-width="3" d="M264 121h103q25 0 25 13 0 12-13 12"/></g>
+<g stroke="#7ca598" opacity=".64" stroke-width="1.4" fill="none"><path d="M18 341q68-24 153-7 57 12 123-16 79-33 117-52 52-24 98-16"/><path d="M20 351q68-24 153-7 57 12 123-16 79-33 117-52 52-24 98-16"/><path d="M24 361q68-24 153-7 57 12 123-16 79-33 117-52 52-24 98-16"/></g>
+</svg>

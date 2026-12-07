@@ -1,0 +1,65 @@
+{
+  "edition": "Preview 01",
+  "buildRevision": "f59e9fa2a7605411014755f8f87c02fa56fc9f74",
+  "buildRun": "47761490694",
+  "screenshot": {
+    "file": "Nasim-Web-preview.png",
+    "sha256": "b00163b945a17298b5ac162332117ce87737d3757b57d23b2020360260b63df0"
+  },
+  "packages": [
+    {
+      "file": "Nasim-Web.zip",
+      "key": "web",
+      "title": "وب",
+      "badge": "بدون نصب",
+      "guide": "برای امتحان فوری روی همین رایانه، دمو را باز کنید. برای میزبانی، کل بسته را روی HTTPS استخراج کنید.",
+      "sha256": "f02e1fe8c08e0925da43d83de057e842289cccc574524adbf7a6deffa1e5f888",
+      "githubArtifact": 16034641760
+    },
+    {
+      "file": "Nasim-Android-preview.apk",
+      "key": "android",
+      "title": "اندروید",
+      "badge": "نسخهٔ آزمایشی",
+      "guide": "Android 8 یا جدیدتر با WebView به‌روز. این نسخه امضای آزمایشی دارد و از Google Play منتشر نشده است.",
+      "sha256": "5a206155213a54874f64bab916eed2c2b44d3474e71db393a330c612b6c0e0ea",
+      "githubArtifact": 16034402674
+    },
+    {
+      "file": "Nasim-Windows-x64.zip",
+      "key": "windows",
+      "title": "ویندوز",
+      "badge": "۶۴ بیتی",
+      "guide": "کل بسته را استخراج کنید و برنامهٔ Nasim را اجرا کنید. WebView2 Runtime لازم است. بسته امضای Authenticode ندارد.",
+      "sha256": "5799ef75e89c1e88446a5acb1f0dc037fee5bda282edf8f38d6d1207dfae32f6",
+      "githubArtifact": 16033274401
+    },
+    {
+      "file": "Nasim-Extension.zip",
+      "key": "extension",
+      "title": "افزونهٔ مرورگر",
+      "badge": "Chrome و Edge",
+      "guide": "فایل را استخراج کنید و پوشه را با Load unpacked انتخاب کنید. افزونه یک کارت سریع آب‌وهواست؛ تمام امکانات برنامهٔ همراه را ندارد.",
+      "sha256": "7247e7873cfd4ea7436ce18b3b6150fd08238193156e66e5fa2b2eeb95f22738",
+      "githubArtifact": 16034557019
+    },
+    {
+      "file": "Nasim-iOS-Simulator.zip",
+      "key": "simulator",
+      "title": "شبیه‌ساز آیفون",
+      "badge": "برای توسعه‌دهنده",
+      "guide": "روی Mac دارای Xcode، بسته را استخراج کنید و برنامه را به Simulator منتقل کنید. این فایل برای نصب روی آیفون واقعی نیست.",
+      "sha256": "52d9d47ff07b1485767402e5ac8efd39dec71736dbeeff0fbe6568c6bf152677",
+      "githubArtifact": 16034990223
+    },
+    {
+      "file": "Nasim-iOS-Device-Unsigned.zip",
+      "key": "iphone",
+      "title": "آیفون واقعی",
+      "badge": "نیازمند امضای Apple",
+      "guide": "این ساخت مخصوص دستگاه و بدون امضای توزیع است. برای نصب یا TestFlight، امضا و provisioning تیم توسعه‌دهنده لازم است.",
+      "sha256": "98134aa8dad0c12a1bf04292ff6e42847766be282afde3ed6aad1bfcc74e9401",
+      "githubArtifact": 16034990223
+    }
+  ]
+}

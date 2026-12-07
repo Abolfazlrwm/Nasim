@@ -151,3 +151,11 @@ def test_dashboard_page(admin_client: TestClient) -> None:
     assert "داشبورد اپراتور نسیم" in response.text
     # the page never bakes the token in — the operator types it
     assert TOKEN not in response.text
+
+
+def test_operator_data_is_not_cached_or_interpreted_as_markup(admin_client: TestClient) -> None:
+    dashboard = admin_client.get("/internal/dashboard", headers=HEADERS)
+    stats = admin_client.get("/internal/stats", headers=HEADERS)
+    assert dashboard.headers["cache-control"] == stats.headers["cache-control"] == "no-store"
+    assert "innerHTML" not in dashboard.text
+    assert ".textContent" in dashboard.text

@@ -331,6 +331,24 @@ def _rate_limited_response(request_id: str, retry_after: float) -> Response:
     )
 
 
+def log_path(path: str) -> str:
+    """Do not persist credentials carried by Telegram webhook paths."""
+    return "/bot/webhook/[redacted]" if path.startswith("/bot/webhook/") else path
+
+
+class WebhookAccessFilter(logging.Filter):
+    """Uvicorn logs the raw request target independently of our middleware."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) == 5 and isinstance(args[2], str):
+            record.args = (*args[:2], log_path(args[2]), *args[3:])
+        return True
+
+
+WEBHOOK_ACCESS_FILTER = WebhookAccessFilter()
+
+
 def _log_request(request: Request, request_id: str, status: int, seconds: float) -> None:
     if request.app.state.environment == _PROD:
         _logger.info(
@@ -338,7 +356,7 @@ def _log_request(request: Request, request_id: str, status: int, seconds: float)
                 {
                     "event": "request",
                     "method": request.method,
-                    "path": request.url.path,
+                    "path": log_path(request.url.path),
                     "status": status,
                     "duration_ms": round(seconds * 1000, 1),
                     "request_id": request_id,
@@ -350,7 +368,7 @@ def _log_request(request: Request, request_id: str, status: int, seconds: float)
         _logger.info(
             "%s %s -> %s (%.1f ms) [%s]",
             request.method,
-            request.url.path,
+            log_path(request.url.path),
             status,
             seconds * 1000,
             request_id,

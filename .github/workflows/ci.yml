@@ -23,7 +23,7 @@ jobs:
           enable-cache: true
 
       - name: Sync workspace
-        run: uv sync
+        run: uv sync --locked
 
       - name: Ruff lint
         run: uv run ruff check .
@@ -56,13 +56,14 @@ jobs:
         # push sender cross-validates against the reference web-push
         # package in both directions (ADR 0015).
         run: |
-          npm install --no-audit --no-fund --prefix scripts/push-e2e
+          npm ci --no-audit --no-fund --ignore-scripts --prefix scripts/push-e2e
           node scripts/test_sync_client.mjs
           node scripts/test_voice.mjs
           node scripts/test_digest_ui.mjs
           node scripts/test_client_js.mjs
           node scripts/test_push_decision.mjs
           node scripts/test_push_sender.mjs
+          node scripts/test_service_worker.mjs
           node scripts/test_prefs_js.mjs
           node scripts/test_extension.mjs
 
@@ -73,5 +74,26 @@ jobs:
         # else happens to live in the ambient interpreter (the
         # --skip-editable env audit mixes in unrelated site-packages)
         run: |
-          uv export --format requirements-txt --no-dev --no-hashes -o /tmp/nasim-reqs.txt
-          uv run pip-audit -r /tmp/nasim-reqs.txt
+          uv export --locked --format requirements-txt --no-dev --no-emit-workspace -o /tmp/nasim-reqs.txt
+          uv run --no-sync pip-audit --require-hashes -r /tmp/nasim-reqs.txt
+
+  container:
+    name: Build and smoke-test the production image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the locked workspace image
+        run: docker build -f packages/api/Dockerfile -t nasim-ci .
+      - name: Verify the API, packaged data and PWA over HTTP
+        shell: bash
+        run: |
+          set -euo pipefail
+          id=$(docker run -d -p 127.0.0.1::8000 nasim-ci)
+          trap 'docker logs "$id"; docker rm -f "$id" >/dev/null' EXIT
+          port=$(docker port "$id" 8000/tcp | cut -d: -f2)
+          base="http://127.0.0.1:$port"
+          curl --retry 15 --retry-delay 1 --retry-all-errors -fsS "$base/healthz" -o "$RUNNER_TEMP/health.json"
+          jq -e '.status == "ok"' "$RUNNER_TEMP/health.json"
+          curl -fsS "$base/v1/cities?q=Tehran" | jq -e 'length > 0'
+          curl -fsS "$base/assets/fonts/OFL.txt" > /dev/null
+          docker exec "$id" python -c 'import nasim_client, nasim_tgbot'

@@ -295,4 +295,32 @@ await test("deleteSubscription sends DELETE with encoded endpoint", async () => 
   assert.ok(inits[0].url.includes(encodeURIComponent("https://fcm.googleapis.com/fcm/send/xyz?tok=a b")));
 });
 
+await test("refresh upserts all desired rows before pruning, scoped to the device and user", async () => {
+  const storage = fakeStorage();
+  storage.setItem(NasimSync.SESSION_KEY, JSON.stringify({
+    access_token: "session", user_id: "owner", expires_at: NOW + 3600_000,
+  }));
+  const endpoint = "https://fcm.googleapis.com/device";
+  const rows = ["تهران", "قم"].map((city_id) => ({ endpoint, city_id }));
+  const calls = [];
+  let fail = true;
+  const client = NasimSync.createSyncClient({
+    url: "https://demo.supabase.co", apikey: "public", storage, now: () => NOW,
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init });
+      return fail ? json(503, {}) : json(204, undefined);
+    },
+  });
+  await assert.rejects(client.replaceSubscriptionCities(endpoint, rows));
+  assert.deepEqual(calls.map((call) => call.init.method), ["POST"]);
+  fail = false;
+  await client.replaceSubscriptionCities(endpoint, rows);
+  assert.deepEqual(calls.map((call) => call.init.method), ["POST", "POST", "DELETE"]);
+  assert.deepEqual(JSON.parse(calls[1].init.body), rows.map((row) => ({ ...row, user_id: "owner" })));
+  const filter = new URL(calls[2].url).searchParams;
+  assert.equal(filter.get("endpoint"), "eq." + endpoint);
+  assert.equal(filter.get("user_id"), "eq.owner");
+  assert.equal(filter.get("city_id"), 'not.in.("تهران","قم")');
+});
+
 console.log("\nAll sync-client tests passed.");

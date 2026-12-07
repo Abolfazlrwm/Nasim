@@ -20,7 +20,10 @@ import https from "node:https";
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const sender = await import("../supabase/functions/nasim-push/send.mjs");
 const { sendPush, encryptPayload, buildVapidAuthorization } = sender;
@@ -97,17 +100,18 @@ function decryptAes128gcm(body, receiverEcdh, authSecret) {
 /* ---- local stand-in for a real push service ---- */
 
 function selfSigned() {
-  // one throwaway cert in /tmp — the reference `web-push` module speaks
-  // HTTPS unconditionally, so cross-validation needs a TLS endpoint
-  const dir = "/tmp/nasim-push-test";
-  execFileSync("mkdir", ["-p", dir]);
-  execFileSync("openssl", ["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256",
-    "-keyout", `${dir}/key.pem`, "-out", `${dir}/cert.pem`, "-days", "1",
-    "-nodes", "-subj", "/CN=127.0.0.1"], { stdio: "ignore" });
-  return {
-    key: readFileSync(`${dir}/key.pem`),
-    cert: readFileSync(`${dir}/cert.pem`),
-  };
+  const dir = mkdtempSync(join(tmpdir(), "nasim-push-"));
+  try {
+    // Do not rely on a machine-wide openssl.cnf (often absent on Windows).
+    const config = join(dir, "openssl.cnf");
+    writeFileSync(config, "[req]\ndistinguished_name=dn\n[dn]\n");
+    execFileSync("openssl", ["req", "-config", config, "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256",
+      "-keyout", join(dir, "key.pem"), "-out", join(dir, "cert.pem"), "-days", "1",
+      "-nodes", "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1"], { stdio: "ignore" });
+    return { key: readFileSync(join(dir, "key.pem")), cert: readFileSync(join(dir, "cert.pem")) };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 function startEndpointServer(useTls) {
@@ -122,11 +126,13 @@ function startEndpointServer(useTls) {
       res.end(statusForNext === 200 ? "" : "gone");
     });
   };
-  const server = useTls ? https.createServer(selfSigned(), handler) : http.createServer(handler);
+  const tls = useTls ? selfSigned() : null;
+  const server = tls ? https.createServer(tls, handler) : http.createServer(handler);
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => {
     resolve({
       captures,
       port: server.address().port,
+      agent: tls ? new https.Agent({ ca: tls.cert }) : undefined,
       protocol: useTls ? "https" : "http",
       setStatus(status) { statusForNext = status; },
       close: () => new Promise((done) => server.close(done)),
@@ -146,7 +152,7 @@ function freshReceiver() {
 
 function generatedVapidKeys() {
   // keys from OUR generator — validates its format against the reference
-  const lines = execFileSync("node", [new URL("./generate_vapid_keys.mjs", import.meta.url).pathname])
+  const lines = execFileSync(process.execPath, [fileURLToPath(new URL("./generate_vapid_keys.mjs", import.meta.url))])
     .toString().trim().split("\n");
   const get = (name) => lines.find((l) => l.startsWith(name)).split("=")[1];
   return {
@@ -244,10 +250,6 @@ await test("410 from the endpoint is surfaced (function deletes the row)", async
 
 /* ---- 5. cross-validation against the reference implementation ---- */
 if (HAS_REFERENCE) {
-  // web-push uses the https module for every endpoint; accepting the
-  // throwaway self-signed cert is scoped to these cross-checks only
-  process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-
   await test("reference web-push accepts OUR generated keys and our decryptor opens ITS body", async () => {
     const endpoint = await startEndpointServer(true);
     const receiver = freshReceiver();
@@ -258,7 +260,7 @@ if (HAS_REFERENCE) {
         keys: { p256dh: receiver.p256dh, auth: receiver.auth },
       },
       FA_BRIEF,
-      { vapidDetails: { subject: vapid.subject, publicKey: vapid.publicKey, privateKey: vapid.privateKey } },
+      { agent: endpoint.agent, vapidDetails: { subject: vapid.subject, publicKey: vapid.publicKey, privateKey: vapid.privateKey } },
     );
     assert.equal(result.statusCode, 200);
     assert.equal(endpoint.captures.length, 1);
@@ -280,9 +282,18 @@ if (HAS_REFERENCE) {
       keys: { p256dh: receiver.p256dh, auth: receiver.auth },
     };
     await webPush.sendNotification(subscription, FA_BRIEF, {
+      agent: endpoint.agent,
       vapidDetails: { subject: vapid.subject, publicKey: vapid.publicKey, privateKey: vapid.privateKey },
     });
-    await sendPush(subscription, FA_BRIEF, vapid);
+    // Trust only this fixture's certificate, not every certificate in the process.
+    await sendPush(subscription, FA_BRIEF, vapid, (url, init) => new Promise((resolve, reject) => {
+      const request = https.request(url, { ...init, agent: endpoint.agent }, (response) => {
+        response.resume();
+        resolve(new Response(null, { status: response.statusCode }));
+      });
+      request.on("error", reject);
+      request.end(init.body);
+    }));
     assert.equal(endpoint.captures.length, 2);
     for (const cap of endpoint.captures) {
       const decrypted = decryptAes128gcm(cap.body, receiver.ecdh, Buffer.from(receiver.auth, "base64url"));

@@ -4,7 +4,7 @@
 // routing fetch, a fake Supabase client with fixed rows, a pinned
 // clock. No network, no secrets.
 
-import assert from "assert";
+import assert from "node:assert/strict";
 import {
   buildDigestEmail,
   digestRow,
@@ -22,19 +22,26 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 const TEHRAN_NOON_FRIDAY = new Date("2026-12-04T08:30:00Z"); // 12:00 تهران، جمعه
 const TEHRAN_NOON_SATURDAY = new Date("2026-12-05T08:30:00Z"); // 12:00 تهران، شنبه
 
-function fakeSupabase(rows: unknown[], userEmail: string | null = null) {
+function fakeSupabase(rows: Record<string, unknown>[], userEmail: string | null = null) {
+  const user = { id: "owner", email: userEmail, email_confirmed_at: "2026-01-01" };
   const client = {
     from(_table: string) {
       return {
         select(_columns: string) {
-          return Promise.resolve({ data: rows, error: null });
+          return Object.assign(Promise.resolve({ data: rows, error: null }), {
+            eq: (column: string, value: string) =>
+              Promise.resolve({ data: rows.filter((row) => row[column] === value), error: null }),
+          });
         },
       };
     },
     auth: {
+      admin: { getUserById: async (id: string) => ({
+        data: { user: id === user.id ? user : null }, error: null,
+      }) },
       async getUser(token: string) {
         if (!token) return { data: { user: null }, error: { message: "no token" } };
-        return { data: { user: { email: userEmail } }, error: null };
+        return { data: { user }, error: null };
       },
     },
   };
@@ -94,14 +101,15 @@ const ISFAHAN = { label: "اصفهان", latitude: 32.65, longitude: 51.67 };
 
 function subWith(overrides: Record<string, unknown> = {}) {
   return {
-    email: "user@example.com",
+    user_id: "owner",
+    email: "unused@example.org",
     digest_weekday: 6, // جمعه
     cities: [TEHRAN, ISFAHAN],
     ...overrides,
   };
 }
 
-function digestDeps(rows: unknown[], overrides: Record<string, unknown> = {}) {
+function digestDeps(rows: Record<string, unknown>[]) {
   const openmeteo = routingFetch(OPEN_METEO_ROUTES());
   const resend = routingFetch([RESEND_ROUTE]);
   const fetchImpl = (input: RequestInfo | URL, init?: RequestInit) => {
@@ -328,7 +336,7 @@ Deno.test("cron flow: wrong secret is an honest 401", async () => {
 Deno.test("test mode: signed-in user gets only their own digest, weekday ignored", async () => {
   const { deps, resend } = digestDeps([
     subWith(),
-    subWith({ email: "someoneelse@example.com", digest_weekday: 0 }),
+    subWith({ user_id: "someone-else", email: "user@example.com", digest_weekday: 0 }),
   ], );
   const request = new Request("https://fn/digest", {
     method: "POST",
@@ -395,4 +403,22 @@ Deno.test("no Resend key: the summary reports the failure without crashing", asy
   assert.equal(summary.due, 1);
   assert.equal(summary.failed, 1);
   assert.equal(summary.results[0].error, "no_api_key");
+});
+
+Deno.test("digest HTML treats a city label as text; plain text preserves it", () => {
+  const email = buildDigestEmail([{
+    cityLabel: "A & B <C>", tempMax: 12, tempMin: 1, precipProb: 0, wmoCode: 0, usAqi: 40,
+  }]);
+  assert.ok(email.html.includes("A &amp; B &lt;C&gt;"));
+  assert.ok(email.text.includes("A & B <C>"));
+});
+
+Deno.test("an unavailable subscription store is not an empty successful job", async () => {
+  const { deps, resend } = digestDeps([]);
+  deps.supabaseFactory = () => ({ from: () => ({ select: () => ({ error: {} }) }) }) as unknown as SupabaseClient;
+  const result = await handleRequest(new Request("https://fn/digest", {
+    method: "POST", headers: { "x-nasim-cron": "cron-secret" },
+  }), deps);
+  assert.equal(result.status, 503);
+  assert.equal(resend.length, 0);
 });

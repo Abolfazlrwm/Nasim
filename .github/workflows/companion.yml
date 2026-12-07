@@ -1,0 +1,86 @@
+name: Companion packages
+on:
+  pull_request:
+    paths:
+      - 'platforms/**'
+      - 'packages/api/src/nasim_api/frontend/**'
+      - 'packages/core/src/nasim/data/**'
+      - 'scripts/companion-e2e/**'
+      - 'scripts/package_companion.py'
+      - 'scripts/test_companion.mjs'
+      - '.github/workflows/companion.yml'
+      - 'extension/**'
+  workflow_dispatch:
+concurrency:
+  group: companion-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/package_companion.py --check && node scripts/test_companion.mjs && node scripts/test_extension.mjs
+      - run: python3 scripts/package_companion.py --stage dist/web
+      - run: npm ci --ignore-scripts --prefix scripts/companion-e2e
+      - run: node scripts/companion-e2e/companion.mjs dist/web
+      - uses: actions/upload-artifact@v4
+        with: {name: nasim-web, path: dist/web, if-no-files-found: error}
+      - uses: actions/upload-artifact@v4
+        with: {name: nasim-extension, path: extension, if-no-files-found: error}
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - run: python3 scripts/package_companion.py --stage platforms/android/app/src/main/assets
+      - run: gradle --no-daemon -p platforms/android :app:assembleDebug :app:lintDebug
+      - uses: actions/upload-artifact@v4
+        with: {name: nasim-android-preview, path: platforms/android/app/build/outputs/apk/debug/*.apk, if-no-files-found: error}
+      - name: Enable KVM for the Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: gradle --no-daemon -p platforms/android :app:connectedDebugAndroidTest
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: '8.0.x'}
+      - run: python scripts/package_companion.py --stage platforms/windows/Web
+      - run: dotnet publish platforms/windows/Nasim.csproj -c Release -r win-x64 --self-contained true -o dist/windows
+      - uses: actions/upload-artifact@v4
+        with: {name: nasim-windows-x64, path: dist/windows, if-no-files-found: error}
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/package_companion.py --stage platforms/ios/Web
+      - run: command -v xcodegen || brew install xcodegen
+      - working-directory: platforms/ios
+        run: |
+          xcodegen generate
+          xcodebuild -project NasimCompanion.xcodeproj -scheme NasimCompanion -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/sim" CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -project NasimCompanion.xcodeproj -scheme NasimCompanion -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/device" CODE_SIGNING_ALLOWED=NO build
+          mkdir -p ../../dist/ios
+          ditto -ck --keepParent "$RUNNER_TEMP/sim/Build/Products/Release-iphonesimulator/NasimCompanion.app" ../../dist/ios/Nasim-iOS-Simulator.zip
+          ditto -ck --keepParent "$RUNNER_TEMP/device/Build/Products/Release-iphoneos/NasimCompanion.app" ../../dist/ios/Nasim-iOS-Device-Unsigned.zip
+      - uses: actions/upload-artifact@v4
+        with: {name: nasim-ios, path: dist/ios/*.zip, if-no-files-found: error}
+      - name: Run the offline catalog inside an iPhone simulator
+        working-directory: platforms/ios
+        run: |
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for rt, ds in json.load(sys.stdin)["devices"].items() if ".iOS-" in rt for d in ds if d["name"].startswith("iPhone")))')
+          xcodebuild -project NasimCompanion.xcodeproj -scheme NasimCompanion -destination "id=$device" -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/sim-ui" test

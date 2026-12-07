@@ -150,6 +150,8 @@ export async function sendPush(subscription, payloadText, vapid, fetchImpl) {
   const body = await encryptPayload(encoder.encode(payloadText), subscription.keys);
   const response = await (fetchImpl ?? fetch)(subscription.endpoint, {
     method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
     headers: {
       Authorization: authorization,
       "Content-Encoding": "aes128gcm",

@@ -16,8 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: {python-version: '3.12'}
       - name: Verify packaging contracts
         run: python -m unittest discover -s scripts/packaging_tests
@@ -33,7 +33,7 @@ jobs:
           node presentation/render.mjs dist/showcase
       - name: Seal and verify the shareable archive
         run: python scripts/build_showcase.py seal dist/showcase dist/Nasim-Showcase-v1.11.0.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Nasim-Presentation-Kit
           path: |

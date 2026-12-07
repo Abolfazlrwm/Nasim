@@ -20,26 +20,26 @@ jobs:
   web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: python3 scripts/package_companion.py --check && node scripts/test_companion.mjs && node scripts/test_extension.mjs
       - run: python3 scripts/package_companion.py --stage dist/web
       - run: npm ci --ignore-scripts --prefix scripts/companion-e2e
       - run: node scripts/companion-e2e/companion.mjs dist/web
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: {name: nasim-web, path: dist/web, if-no-files-found: error}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: {name: nasim-extension, path: extension, if-no-files-found: error}
   android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with: {distribution: temurin, java-version: '17'}
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with: {gradle-version: '8.9'}
       - run: python3 scripts/package_companion.py --stage platforms/android/app/src/main/assets
       - run: gradle --no-daemon -p platforms/android :app:assembleDebug :app:lintDebug
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: {name: nasim-android-preview, path: platforms/android/app/build/outputs/apk/debug/*.apk, if-no-files-found: error}
       - name: Enable KVM for the Android emulator
         run: |
@@ -56,17 +56,17 @@ jobs:
   windows:
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with: {dotnet-version: '8.0.x'}
       - run: python scripts/package_companion.py --stage platforms/windows/Web
       - run: dotnet publish platforms/windows/Nasim.csproj -c Release -r win-x64 --self-contained true -o dist/windows
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: {name: nasim-windows-x64, path: dist/windows, if-no-files-found: error}
   ios:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: python3 scripts/package_companion.py --stage platforms/ios/Web
       - run: command -v xcodegen || brew install xcodegen
       - working-directory: platforms/ios
@@ -77,7 +77,7 @@ jobs:
           mkdir -p ../../dist/ios
           ditto -ck --keepParent "$RUNNER_TEMP/sim/Build/Products/Release-iphonesimulator/NasimCompanion.app" ../../dist/ios/Nasim-iOS-Simulator.zip
           ditto -ck --keepParent "$RUNNER_TEMP/device/Build/Products/Release-iphoneos/NasimCompanion.app" ../../dist/ios/Nasim-iOS-Device-Unsigned.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: {name: nasim-ios, path: dist/ios/*.zip, if-no-files-found: error}
       - name: Run the offline catalog inside an iPhone simulator
         working-directory: platforms/ios

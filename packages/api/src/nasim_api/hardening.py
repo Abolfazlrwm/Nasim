@@ -14,8 +14,10 @@ Three independent pieces, all dependency-free:
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import logging
+import re
 import time
 import uuid
 from collections import defaultdict, deque
@@ -27,6 +29,9 @@ from starlette.responses import Response
 
 if TYPE_CHECKING:
     import sqlite3
+
+    from fastapi import FastAPI
+    from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 _logger = logging.getLogger("nasim_api")
 
@@ -253,13 +258,55 @@ def mask_identity(key: str) -> str:
     return key[:6] + "…" if len(key) > 6 else key
 
 
-def client_ip(request: Request, *, trust_proxy: bool) -> str:
-    """The rate-limit key: the client IP, or the first proxy hop if trusted."""
-    if trust_proxy:
-        forwarded = request.headers.get("X-Forwarded-For")
-        if forwarded:
-            return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+def _parse_ip(value: str) -> str | None:
+    """Normalize one forwarded hop; ports and IPv6 brackets are not identity."""
+    candidate = value.strip()
+    if candidate.startswith("[") and "]" in candidate:
+        candidate = candidate[1 : candidate.index("]")]
+    elif candidate.count(":") == 1 and "." in candidate:
+        candidate = candidate.split(":", 1)[0]
+    try:
+        return str(ipaddress.ip_address(candidate))
+    except ValueError:
+        return None
+
+
+def client_ip(request: Request, *, trust_proxy: bool, proxy_hops: int = 1) -> str:
+    """The rate-limit and quota key.
+
+    The left side of ``X-Forwarded-For`` is supplied by the client. Each
+    trusted reverse proxy appends the address it received a request from,
+    so with ``proxy_hops`` trusted proxies, the client is the entry at that
+    position from the right. An absent, short or malformed chain falls back
+    to the socket peer instead of trusting a forged address.
+    """
+    peer = request.client.host if request.client else "unknown"
+    if not trust_proxy:
+        return peer
+    chain = request.headers.get("X-Forwarded-For", "").split(",")
+    if proxy_hops < 1 or len(chain) < proxy_hops:
+        return peer
+    return _parse_ip(chain[-proxy_hops]) or peer
+
+
+def request_identity(request: Request) -> str:
+    """The configured client identity of a request."""
+    settings = request.app.state.settings
+    return client_ip(
+        request,
+        trust_proxy=settings.trust_proxy,
+        proxy_hops=getattr(settings, "trusted_proxy_hops", 1),
+    )
+
+
+_REQUEST_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,63}")
+
+
+def safe_request_id(value: str | None) -> str:
+    """Reuse a short opaque correlation id; otherwise generate a fresh one."""
+    if value and _REQUEST_ID.fullmatch(value):
+        return value
+    return uuid.uuid4().hex[:12]
 
 
 def is_exempt(path: str) -> bool:
@@ -277,7 +324,7 @@ def is_limiter_exempt(path: str) -> bool:
 
 
 def request_context(
-    app: Any,
+    app: FastAPI,
     settings: Any,
     limiter: SlidingWindowRateLimiter,
 ) -> None:
@@ -288,12 +335,12 @@ def request_context(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         path = request.url.path
-        request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
+        request_id = safe_request_id(request.headers.get("X-Request-ID"))
         request.state.request_id = request_id
         started = time.perf_counter()
 
         if not is_limiter_exempt(path) and limiter.max_requests > 0:
-            allowed, retry_after = limiter.hit(client_ip(request, trust_proxy=settings.trust_proxy))
+            allowed, retry_after = limiter.hit(request_identity(request))
             if not allowed:
                 _log_request(request, request_id, 429, time.perf_counter() - started)
                 return _rate_limited_response(request_id, retry_after)
@@ -375,7 +422,16 @@ def _log_request(request: Request, request_id: str, status: int, seconds: float)
         )
 
 
-def install_security_headers(app: Any) -> None:
+# Pages intentionally rendered inside a frame. Everything else stays DENY.
+# The companion chat is an iframe of the companion itself; Telegram Web
+# renders a Mini App in an iframe on web.telegram.org.
+_FRAME_ANCESTORS = {
+    "/companion/chat.html": "'self'",
+    "/bot/miniapp": "'self' https://web.telegram.org",
+}
+
+
+def install_security_headers(app: FastAPI) -> None:
     """Static defensive headers on every response."""
 
     @app.middleware("http")
@@ -384,6 +440,89 @@ def install_security_headers(app: Any) -> None:
     ) -> Response:
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("X-Frame-Options", "DENY")
+        ancestors = _FRAME_ANCESTORS.get(request.url.path)
+        if ancestors is None:
+            response.headers.setdefault("X-Frame-Options", "DENY")
+        else:
+            # frame-ancestors is the modern control; X-Frame-Options cannot
+            # list a second origin, so it is only kept for same-origin frames.
+            response.headers.setdefault("Content-Security-Policy", f"frame-ancestors {ancestors}")
+            if ancestors == "'self'":
+                response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         return response
+
+
+class BodySizeLimitMiddleware:
+    """Reject oversized request bodies before route parsing.
+
+    Pure ASGI, so it works before FastAPI buffers or decodes JSON. Bodies
+    are read at most once up to the limit and replayed to the application;
+    later ``receive`` calls (disconnect detection for streams) pass through.
+    """
+
+    def __init__(self, app: ASGIApp, *, max_bytes: int) -> None:
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or self.max_bytes <= 0:
+            await self.app(scope, receive, send)
+            return
+        declared = dict(scope.get("headers") or []).get(b"content-length")
+        if declared is not None:
+            try:
+                too_large = int(declared) > self.max_bytes
+            except ValueError:
+                too_large = True
+            if too_large:
+                await _payload_too_large(send)
+                return
+        chunks: list[bytes] = []
+        size = 0
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            body = message.get("body", b"")
+            size += len(body)
+            if size > self.max_bytes:
+                await _payload_too_large(send)
+                return
+            chunks.append(body)
+            if not message.get("more_body", False):
+                break
+        replayed = False
+
+        async def replay() -> Message:
+            nonlocal replayed
+            if not replayed:
+                replayed = True
+                return {"type": "http.request", "body": b"".join(chunks), "more_body": False}
+            return await receive()
+
+        await self.app(scope, replay, send)
+
+
+async def _payload_too_large(send: Send) -> None:
+    body = json.dumps(
+        {
+            "detail": {
+                "code": "payload_too_large",
+                "message_fa": "حجم درخواست بیش از حد مجاز است.",
+            }
+        },
+        ensure_ascii=False,
+    ).encode()
+    await send(
+        {
+            "type": "http.response.start",
+            "status": 413,
+            "headers": [
+                (b"content-type", b"application/json"),
+                (b"content-length", str(len(body)).encode()),
+                (b"connection", b"close"),
+            ],
+        }
+    )
+    await send({"type": "http.response.body", "body": body})

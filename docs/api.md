@@ -28,11 +28,23 @@ JSON card at `/`).
 
 - **Rate limiting**: per-client sliding window (default 120 req/min,
   `NASIM_RATE_LIMIT_MAX` / `NASIM_RATE_LIMIT_WINDOW_S`; `0` disables). 429 responses are Persian with
-  `retry_after_s` and a `Retry-After` header. Set
-  `NASIM_TRUST_PROXY=true` behind a proxy that sets
-  `X-Forwarded-For`. `/healthz`, docs and static assets are exempt.
+  `retry_after_s` and a `Retry-After` header. Behind reverse proxies, set
+  `NASIM_TRUST_PROXY=true` and `NASIM_TRUSTED_PROXY_HOPS` to the number of
+  proxies that append to `X-Forwarded-For` (default `1`). The client is read
+  from that position counted from the **right**, because the left side is
+  client-supplied. Short or malformed chains fall back to the socket address.
+  Enable this only when the application is reachable exclusively through those
+  proxies. `/healthz`, docs and static assets are exempt.
+- **Request size**: bodies above `NASIM_MAX_REQUEST_BODY_BYTES` (default
+  262,144 bytes; `0` disables) receive a Persian `413 payload_too_large` before
+  JSON parsing.
+- **Framing**: pages answer `X-Frame-Options: DENY`, except the companion chat
+  frame (`frame-ancestors 'self'`) and the Telegram Mini App (`'self'` and
+  `https://web.telegram.org`, where Telegram Web renders Mini Apps).
 - **Request correlation**: every response carries `X-Request-ID`
-  (echoed from the client if provided); every error body includes
+  (a client-supplied value is reused only if it is 1–64 characters of
+  `A–Z a–z 0–9 . _ : -` and starts with a letter or digit; otherwise a new id
+  is generated); every error body includes
   `request_id`, and one structured log line is emitted per request
   (JSON when `NASIM_ENVIRONMENT=prod`).
 - **Defensive headers + GZip**: `nosniff`, `DENY`, strict referrer

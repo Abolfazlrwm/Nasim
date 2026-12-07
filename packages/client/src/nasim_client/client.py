@@ -187,6 +187,28 @@ class NasimClient:
     def search_cities(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
         return cast("list[dict[str, Any]]", self._get("/v1/cities", {"q": query, "limit": limit}))
 
+    def search_directory(
+        self,
+        query: str = "",
+        *,
+        province: str | None = None,
+        has_coordinates: bool | None = None,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> dict[str, Any]:
+        """One page of administrative cities; next_offset is null at the end."""
+        params = {
+            "q": query,
+            "province": province,
+            "has_coordinates": has_coordinates,
+            "offset": offset,
+            "limit": limit,
+        }
+        return cast("dict[str, Any]", self._get("/v1/cities/directory", params))
+
+    def directory_city(self, admin_id: int) -> dict[str, Any]:
+        return cast("dict[str, Any]", self._get(f"/v1/cities/directory/{admin_id}"))
+
     def city(self, name: str) -> dict[str, Any]:
         return cast("dict[str, Any]", self._get(f"/v1/cities/{self._city(name)}"))
 
@@ -226,6 +248,10 @@ class NasimClient:
 
     # ---- Hafez ----
 
+    def draw_verse(self, previous: int | None = None) -> dict[str, Any]:
+        """Draw a couplet with its reading; exclude the previous card if provided."""
+        return cast("dict[str, Any]", self._post("/v1/poetry/draw", {"previous": previous}))
+
     def fal(self, seed: str | None = None, day: str | None = None) -> dict[str, Any]:
         return cast("dict[str, Any]", self._get("/v1/poetry/fal", {"seed": seed, "day": day}))
 
@@ -254,6 +280,8 @@ class NasimClient:
         message: str,
         city: str | None = None,
         history: list[tuple[str, str]] | None = None,
+        *,
+        directory_id: int | None = None,
     ) -> Iterator[dict[str, Any]]:
         """Stream «چت با نسیم» over SSE (v1.4.0) — yields event dicts.
 
@@ -267,6 +295,8 @@ class NasimClient:
         payload: dict[str, Any] = {"message": message}
         if city:
             payload["city"] = city
+        if directory_id is not None:
+            payload["directory_id"] = directory_id
         if history:
             payload["history"] = [{"role": role, "content": content} for role, content in history]
         status, lines = self._stream_lines("POST", "/v1/chat/stream", payload)
@@ -291,6 +321,8 @@ class NasimClient:
         message: str,
         city: str | None = None,
         history: list[tuple[str, str]] | None = None,
+        *,
+        directory_id: int | None = None,
     ) -> dict[str, Any]:
         """One «چت با نسیم» exchange (server-side 10/day quota).
 
@@ -302,6 +334,8 @@ class NasimClient:
         payload: dict[str, Any] = {"message": message}
         if city:
             payload["city"] = city
+        if directory_id is not None:
+            payload["directory_id"] = directory_id
         if history:
             payload["history"] = [{"role": role, "content": content} for role, content in history]
         return cast("dict[str, Any]", self._post("/v1/chat", payload))

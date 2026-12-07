@@ -62,9 +62,17 @@ export class NasimClient {
     return this.#request("POST", path, body);
   }
 
-  #city(name, province = null) {
-    const suffix = province ? `?province=${encodeURIComponent(province)}` : "";
-    return encodeURIComponent(name) + suffix;
+  #query(fields) {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(fields)) {
+      if (value !== null && value !== undefined) params.set(key, String(value));
+    }
+    const encoded = params.toString();
+    return encoded ? `?${encoded}` : "";
+  }
+
+  #city(name, province = null, fields = {}) {
+    return encodeURIComponent(name) + this.#query({ province, ...fields });
   }
 
   // ---- meta ----
@@ -89,12 +97,22 @@ export class NasimClient {
     return this.#get(`/v1/cities?${params}`);
   }
 
+  searchDirectory(query = "", { province = null, hasCoordinates = null, offset = 0, limit = 50 } = {}) {
+    return this.#get("/v1/cities/directory" + this.#query({
+      q: query, province, has_coordinates: hasCoordinates, offset, limit,
+    }));
+  }
+
+  getDirectoryCity(adminId) {
+    return this.#get(`/v1/cities/directory/${encodeURIComponent(adminId)}`);
+  }
+
   getCity(name, province = null) {
     return this.#get(`/v1/cities/${this.#city(name, province)}`);
   }
 
   async getWeather(name, days = 3, province = null) {
-    return this.#get(`/v1/weather/${this.#city(name, province)}?days=${days}`);
+    return this.#get(`/v1/weather/${this.#city(name, province, { days })}`);
   }
 
   async getAirQuality(name, province = null) {
@@ -102,21 +120,25 @@ export class NasimClient {
   }
 
   async getAirAdvice(name, group = "none", province = null) {
-    return this.#get(`/v1/air-advice/${this.#city(name, province)}?group=${group}`);
+    return this.#get(`/v1/air-advice/${this.#city(name, province, { group })}`);
   }
 
   async alerts(name, province = null) {
     return this.#get(`/v1/alerts/${this.#city(name, province)}`);
   }
 
-  async dailyBrief(name, hour = null, province = null) {
-    const suffix = hour !== null ? `?hour=${hour}` : "";
-    return this.#get(`/v1/daily-brief/${this.#city(name, province)}${suffix}`);
+  async dailyBrief(name, options = {}, legacyProvince = null) {
+    // Older clients accepted a numeric hour, which the API never used.
+    // Preserve that call shape but send only parameters the route supports.
+    const settings = options !== null && typeof options === "object" ? options : {};
+    const { day = null, group = null, includeText = null, province = legacyProvince } = settings;
+    return this.#get(`/v1/daily-brief/${this.#city(name, province, {
+      day, group, include_text: includeText,
+    })}`);
   }
 
   async shouldI(name, activity, province = null) {
-    const params = new URLSearchParams({ activity });
-    return this.#get(`/v1/decisions/should-i/${this.#city(name, province)}?${params}`);
+    return this.#get(`/v1/decisions/should-i/${this.#city(name, province, { activity })}`);
   }
 
   async whatToWear(name, province = null) {
@@ -129,6 +151,10 @@ export class NasimClient {
   }
 
   // ---- poetry ----
+
+  drawVerse(previous = null) {
+    return this.#post("/v1/poetry/draw", { previous });
+  }
 
   async falHafez() {
     return this.#get("/v1/poetry/fal");
@@ -155,9 +181,10 @@ export class NasimClient {
   // ---- chat (v1.3.0/v1.4.0) ----
 
   /** One chat exchange; the server spends the daily quota. */
-  async chat(message, { city = null, history = null } = {}) {
+  async chat(message, { city = null, directoryId = null, history = null } = {}) {
     const payload = { message };
     if (city) payload.city = city;
+    if (directoryId !== null) payload.directory_id = directoryId;
     if (history) payload.history = history;
     return this.#post("/v1/chat", payload);
   }
@@ -176,9 +203,10 @@ export class NasimClient {
    * HTTP-level failures (429 quota, 503 disabled, 422 validation)
    * throw NasimApiError before any event.
    */
-  async *chatStream(message, { city = null, history = null } = {}) {
+  async *chatStream(message, { city = null, directoryId = null, history = null } = {}) {
     const payload = { message };
     if (city) payload.city = city;
+    if (directoryId !== null) payload.directory_id = directoryId;
     if (history) payload.history = history;
     const resp = await fetch(this.base + "/v1/chat/stream", {
       method: "POST",
@@ -197,38 +225,41 @@ export class NasimClient {
       );
     }
     if (!resp.body) {
-      // no streaming support → plain POST fallback, one delta
-      const reply = await this.chat(message, { city, history });
-      yield { type: "meta", provider: reply.provider, model: reply.model, remaining_today: reply.remaining_today };
-      yield { type: "delta", text: reply.reply_fa };
-      yield { type: "done" };
-      return;
+      // The server may have spent quota already. Retrying as a second POST
+      // would bill the same user action twice.
+      throw new NasimApiError(resp.status, "stream_unavailable", "جریان پاسخ در دسترس نیست؛ پیام دوباره ارسال نشد.");
     }
     const reader = resp.body.getReader();
     const decoder = new TextDecoder("utf-8");
     let buffer = "";
     let eventType = "";
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      let index;
-      while ((index = buffer.indexOf("\n")) >= 0) {
-        const line = buffer.slice(0, index).trim();
-        buffer = buffer.slice(index + 1);
-        if (line.startsWith("event:")) {
-          eventType = line.slice(6).trim();
-        } else if (line.startsWith("data:")) {
-          let data = {};
-          try {
-            data = JSON.parse(line.slice(5).trim());
-          } catch {
-            data = {};
+    let finished = false;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) { finished = true; break; }
+        buffer += decoder.decode(value, { stream: true });
+        let index;
+        while ((index = buffer.indexOf("\n")) >= 0) {
+          const line = buffer.slice(0, index).trim();
+          buffer = buffer.slice(index + 1);
+          if (line.startsWith("event:")) {
+            eventType = line.slice(6).trim();
+          } else if (line.startsWith("data:")) {
+            let data = {};
+            try {
+              data = JSON.parse(line.slice(5).trim());
+            } catch {
+              throw new NasimApiError(resp.status, "invalid_stream", "قالب پاسخ جریانی نامعتبر است.");
+            }
+            yield { type: eventType || "message", ...data };
+            eventType = "";
           }
-          yield { type: eventType || "message", ...data };
-          eventType = "";
         }
       }
+    } finally {
+      if (!finished) await reader.cancel().catch(() => {});
+      reader.releaseLock();
     }
   }
 }

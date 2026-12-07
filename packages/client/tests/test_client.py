@@ -274,3 +274,12 @@ def test_chat_stream_disabled_is_a_persian_503(monkeypatch: pytest.MonkeyPatch) 
         assert "NASIM_CHAT_API_KEY" in exc_info.value.message_fa
     finally:
         server.should_exit = True
+
+
+def test_national_directory_and_random_draw(client: NasimClient) -> None:
+    page = client.search_directory(has_coordinates=False, limit=2)
+    assert page["total"] == 473 and page["next_offset"] == 2
+    entry = page["cities"][0]
+    assert entry["lat"] is None and client.directory_city(entry["admin_id"]) == entry
+    first = client.draw_verse()
+    assert client.draw_verse(first["card_id"])["card_id"] != first["card_id"]

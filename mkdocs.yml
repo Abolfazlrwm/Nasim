@@ -46,6 +46,7 @@ nav:
   - Architecture: architecture.md
   - HTTP API: api.md
   - Chat: chat.md
+  - دموی مدل محلی: local-ai.md
   - Alerts (هشدارها): alerts.md
   - PWA (وب‌اپ): pwa.md
   - نسیم همراه: companion.md

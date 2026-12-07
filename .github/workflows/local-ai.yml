@@ -1,0 +1,25 @@
+name: Local AI demonstration
+on:
+  pull_request:
+    paths:
+      - 'compose.local-ai.yml'
+      - 'scripts/smoke_local_ai.py'
+      - '.github/workflows/local-ai.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the API and prepare the local model
+        run: docker compose -f compose.local-ai.yml up -d --build
+      - name: Verify the service and real model responses
+        run: |
+          curl --retry 20 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:8000/healthz
+          python3 scripts/smoke_local_ai.py
+      - name: Stop the isolated demo
+        if: always()
+        run: docker compose -f compose.local-ai.yml down

@@ -1,0 +1,36 @@
+# Local demonstration only. Model weights are downloaded on the first opt-in run.
+name: nasim-local-ai
+services:
+  model:
+    image: ollama/ollama:0.40.21
+    volumes:
+      - weights:/root/.ollama
+    ports:
+      - "127.0.0.1:${NASIM_DEMO_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  prepare:
+    image: ollama/ollama:0.40.21
+    depends_on:
+      model: {condition: service_healthy}
+    environment:
+      OLLAMA_HOST: http://model:11434
+    command: ["pull", "${NASIM_DEMO_MODEL:-qwen2.5:1.5b}"]
+  api:
+    build:
+      context: .
+      dockerfile: packages/api/Dockerfile
+    # Share loopback with Ollama, without publishing its administrative port.
+    network_mode: service:model
+    depends_on:
+      model: {condition: service_healthy}
+      prepare: {condition: service_completed_successfully}
+    environment:
+      NASIM_CHAT_PROVIDER: ollama
+      NASIM_CHAT_MODEL: "${NASIM_DEMO_MODEL:-qwen2.5:1.5b}"
+      NASIM_ENVIRONMENT: demo
+volumes:
+  weights:

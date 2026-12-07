@@ -16,7 +16,7 @@ from __future__ import annotations
 import os
 import secrets
 import time
-from typing import Annotated
+from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -96,6 +96,7 @@ def _stats_payload(request: Request) -> dict[str, object]:
     engine = resolve_chat_engine()  # cached singleton; provider None ⇒ disabled
     if engine.provider is not None:
         quota_view = engine.quota.snapshot()
+        spent = cast("dict[str, int]", quota_view["spent_by_identity"])
         chat = {
             "enabled": True,
             "provider": engine.provider.name,
@@ -103,8 +104,8 @@ def _stats_payload(request: Request) -> dict[str, object]:
             "day_fa": quota_view["day_fa"],
             "global_spent": quota_view["global_spent"],
             "global_budget": quota_view["global_budget"],
-            "active_identities": len(quota_view["spent_by_identity"]),
-            "top_identities": _top_masked(quota_view["spent_by_identity"]),
+            "active_identities": len(spent),
+            "top_identities": _top_masked(spent),
         }
     payload["chat"] = chat
     return payload

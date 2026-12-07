@@ -1,5 +1,6 @@
 """Operator CLI for the bot — set the webhook from the shell.
 
+    nasim-tgbot set-webhook https://host/bot/webhook/SECRET
     python -m nasim_tgbot.cli set-webhook https://host/bot/webhook/SECRET
 
 Reads ``NASIM_TG_BOT_TOKEN``, ``NASIM_TG_WEBHOOK_SECRET`` and
@@ -19,7 +20,7 @@ from nasim_tgbot.adapters import BotApiAdapter
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="nasim_tgbot.cli",
+        prog="nasim-tgbot",
         description="ابزار اپراتور بات نسیم — تنظیم وب‌هوک",
     )
     sub = parser.add_subparsers(dest="command", required=True)

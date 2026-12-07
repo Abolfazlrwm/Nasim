@@ -40,6 +40,9 @@ dependencies = [
     "httpx>=0.28",
 ]
 
+[project.scripts]
+nasim-tgbot = "nasim_tgbot.cli:main"
+
 [project.urls]
 Homepage = "https://abolfazlrwm.github.io/Nasim/"
 Documentation = "https://abolfazlrwm.github.io/Nasim/everywhere/"

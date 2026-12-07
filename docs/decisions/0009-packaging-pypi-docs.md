@@ -1,6 +1,7 @@
 # ADR 0009 — Packaging, PyPI publishing and the docs site
 
-- Status: accepted
+- Status: accepted; the publishing steps are superseded by
+  [ADR 0022](0022-distribution-and-trusted-publishing.md)
 - Date: 2026-12-04
 - Scope: repository-wide (Phase 1 finale, v0.5.0)
 

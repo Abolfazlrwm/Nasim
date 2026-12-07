@@ -1,5 +1,12 @@
 # NASIM · نسیم
 
+[![CI](https://github.com/Abolfazlrwm/Nasim/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/Nasim/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Abolfazlrwm/Nasim/actions/workflows/codeql.yml/badge.svg)](https://github.com/Abolfazlrwm/Nasim/actions/workflows/codeql.yml)
+[![Docs](https://github.com/Abolfazlrwm/Nasim/actions/workflows/docs.yml/badge.svg)](https://abolfazlrwm.github.io/Nasim/)
+[![Release](https://img.shields.io/github/v/release/Abolfazlrwm/Nasim)](https://github.com/Abolfazlrwm/Nasim/releases/latest)
+[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-3776ab)](CONTRIBUTING.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0f766e)](LICENSE)
+
 [فارسی](README.fa.md) · [Documentation](https://abolfazlrwm.github.io/Nasim/) · [Preview kit](docs/showcase.md) · [Changelog](CHANGELOG.md)
 
 **A Persian daily companion for Iranian cities.** Find your city, check the weather and air quality, or draw a Hafez couplet after setting an intention. The national directory and poetry work offline in the companion. Fresh forecasts and AI responses need a configured service; a missing reading is never replaced with a neighboring city's value.
@@ -42,6 +49,40 @@ city = nasim.directory_city(page["cities"][0]["admin_id"])
 card = nasim.draw_verse()
 print(city["name_fa"], card["lines"], card["interpretation_fa"])
 ```
+
+## Python packages
+
+| Package | What it is | Install |
+| --- | --- | --- |
+| [`nasim-core`](packages/core/README.md) | The library: cities and the national directory, weather and AQI providers, Jalali calendar, Hafez | `pip install nasim-core` |
+| [`nasim-api`](packages/api/README.md) | FastAPI service with the web app, chat and operator dashboard | `pip install "nasim-api[bot]"` |
+| [`nasim-mcp`](packages/mcp/README.md) | Model Context Protocol server with 18 tools for AI assistants | `uvx nasim-mcp` |
+| [`nasim-client`](packages/client/README.md) | Typed, dependency-free Python client for the API | `pip install nasim-client` |
+| [`nasim-tgbot`](packages/tgbot/README.md) | Telegram-compatible bot and Mini App, mounted by the API | `pip install "nasim-api[bot]"` |
+
+Every release is built once in CI, installed into a clean environment on Linux and Windows before publishing, and ships with SLSA build provenance and an SBOM; see [Releasing](docs/releasing.md).
+
+## Engineering
+
+```mermaid
+flowchart LR
+    core["nasim-core<br/>domain + bundled data"]
+    api["nasim-api<br/>FastAPI + web app"]
+    mcp["nasim-mcp<br/>MCP over stdio"]
+    bot["nasim-tgbot<br/>bot + Mini App"]
+    clients["nasim-client · client-js<br/>companion apps · extension"]
+    meteo[("Open-Meteo")]
+    llm[("Gemini · OpenRouter · Ollama")]
+    core --> api & mcp & bot
+    bot -. "[bot] extra" .-> api
+    clients -- "HTTP /v1" --> api
+    core -- "weather, AQI" --> meteo
+    core -- "optional chat" --> llm
+```
+
+- **One domain, many surfaces:** the core has no web or MCP dependency; the API, MCP server and bot are thin adapters, and the Python client is contract-tested against the live OpenAPI schema.
+- **Quality gates on every pull request:** Ruff, strict mypy, pytest with a coverage floor of 85% (currently above 90%) on Python 3.11 to 3.14 and Windows, Deno and JavaScript contract tests, a real-browser chat test, the production container, CodeQL and a hash-pinned dependency audit.
+- **Honest by design:** model estimates are labelled, unlocated cities never borrow a neighbor's weather, and disabled features answer with structured Persian errors instead of pretending. Decisions are recorded as [ADRs](docs/decisions/).
 
 ## Contribute and operate
 

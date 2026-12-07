@@ -1,5 +1,12 @@
 # نسیم · NASIM
 
+[![CI](https://github.com/Abolfazlrwm/Nasim/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/Nasim/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Abolfazlrwm/Nasim/actions/workflows/codeql.yml/badge.svg)](https://github.com/Abolfazlrwm/Nasim/actions/workflows/codeql.yml)
+[![Docs](https://github.com/Abolfazlrwm/Nasim/actions/workflows/docs.yml/badge.svg)](https://abolfazlrwm.github.io/Nasim/)
+[![Release](https://img.shields.io/github/v/release/Abolfazlrwm/Nasim)](https://github.com/Abolfazlrwm/Nasim/releases/latest)
+[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-3776ab)](CONTRIBUTING.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0f766e)](LICENSE)
+
 [English](README.md) · [مستندات](https://abolfazlrwm.github.io/Nasim/) · [بستهٔ ارائه](docs/showcase.md) · [تاریخچهٔ تغییرات](CHANGELOG.md)
 
 **همراه فارسی برای شناخت شهر، تصمیم روزانه و خواندن حافظ.** شهرت را پیدا کن، هوا و کیفیت هوا را کنار هم ببین یا نیت کن و یک بیت حافظ با برداشت کوتاه بخوان. فهرست شهرها و شعرها در نسخهٔ همراه آفلاین هستند. هوای تازه و پاسخ هوش مصنوعی به سرویس فعال نیاز دارند؛ نسیم عدد شهر همسایه را به جای دادهٔ گمشده نشان نمی‌دهد.
@@ -43,6 +50,18 @@ card = nasim.draw_verse()
 print(city["name_fa"], card["lines"], card["interpretation_fa"])
 ```
 
+## بسته‌های پایتون
+
+| بسته | کاربرد | نصب |
+| --- | --- | --- |
+| [`nasim-core`](packages/core/README.md) | کتابخانهٔ اصلی: شهرها و فهرست سراسری، هوا و کیفیت هوا، تقویم جلالی، حافظ | `pip install nasim-core` |
+| [`nasim-api`](packages/api/README.md) | سرویس FastAPI همراه وب‌اپ، چت و داشبورد اپراتور | `pip install "nasim-api[bot]"` |
+| [`nasim-mcp`](packages/mcp/README.md) | سرور MCP با ۱۸ ابزار برای دستیارهای هوش مصنوعی | `uvx nasim-mcp` |
+| [`nasim-client`](packages/client/README.md) | کلاینت پایتونی تایپ‌شده و بدون وابستگی برای API | `pip install nasim-client` |
+| [`nasim-tgbot`](packages/tgbot/README.md) | بات و مینی‌اپ سازگار با تلگرام که روی API سوار می‌شود | `pip install "nasim-api[bot]"` |
+
+هر انتشار یک بار در CI ساخته می‌شود، پیش از انتشار روی لینوکس و ویندوز در محیطی تمیز نصب و آزموده می‌شود و گواهی منشأ ساخت (SLSA) و فهرست اجزا (SBOM) دارد؛ جزئیات در [راهنمای انتشار](docs/releasing.md).
+
 ## توسعه و استقرار
 
 [معماری](docs/architecture.md) · [راهنمای مشارکت](CONTRIBUTING.md) · [استقرار چندپردازه](docs/deploy-workers.md) · [حریم خصوصی](PRIVACY.md) · [گزارش امنیتی](SECURITY.md)
@@ -54,7 +73,7 @@ uv run mypy
 uv run pytest
 ```
 
-آزمون‌های زندهٔ Open-Meteo از اجرای عادی pytest جدا هستند. CI قراردادهای جاوااسکریپت و Deno را نیز بررسی می‌کند و تصویر نهایی کانتینر را اجرا می‌کند. برای ساخت برنامه‌ها و آزمون مرورگر به [راهنمای همراه](docs/companion.md) مراجعه کنید.
+آزمون‌های زندهٔ Open-Meteo از اجرای عادی pytest جدا هستند. CI همهٔ آزمون‌ها را روی Python 3.11 تا 3.14 و ویندوز اجرا می‌کند، قراردادهای جاوااسکریپت و Deno را بررسی می‌کند، تصویر نهایی کانتینر را اجرا می‌کند و بسته‌های ساخته‌شده را در محیطی تمیز نصب و آزمایش می‌کند. برای ساخت برنامه‌ها و آزمون مرورگر به [راهنمای همراه](docs/companion.md) مراجعه کنید.
 
 **مجوز:** کد [MIT](LICENSE) است. داده‌ها و قلم‌ها مجوزهای خودشان را دارند، از جمله GPL-3.0 برای فهرست تقسیمات و CC BY 4.0 برای نقاط GeoNames. جزئیات در [اطلاعیه‌های انتساب](NOTICE.md) آمده است. تاریخچهٔ انتشارها در [تغییرات](CHANGELOG.md) است؛ شاخهٔ `main` می‌تواند از آخرین نسخهٔ منتشرشده جلوتر باشد.
 

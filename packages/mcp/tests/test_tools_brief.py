@@ -81,3 +81,22 @@ class TestCompareCities:
     def test_unknown_city_rejected(self) -> None:
         with pytest.raises(ValueError, match="جست‌وجوی فازی"):
             _compare_cities("ناشناخته‌آباد", "شیراز")
+
+
+class _Down:
+    name = "fixture"
+
+    def get_air_quality(self, lat: float, lon: float):
+        from nasim.errors import ProviderError
+
+        raise ProviderError("fixture outage")
+
+
+def test_brief_and_comparison_tools_mark_unavailable_air_quality_as_null() -> None:
+    use_air_quality_provider(_Down())
+    brief = _get_daily_brief("تهران", "heart", _DAY)
+    assert brief["توصیه"] is None
+    assert brief["کیفیت_هوا"] == {"شاخص_AQI_آمریکا": None, "دسته": None, "برآورد_مدل": None}
+    comparison = _compare_cities("تهران", "شیراز")
+    assert comparison["اختلاف_AQI"] is None
+    assert all(side["شاخص_AQI_آمریکا"] is None for side in comparison["جزئیات"])

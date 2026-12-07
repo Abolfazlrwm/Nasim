@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from nasim.aqi import AirQuality, AirQualityProvider, AQIAdvice, SensitiveGroup, get_advice
 from nasim.cities.repository import CityRepository
@@ -18,7 +18,10 @@ class AirAdviceResponse(BaseModel):
     """The reading plus the group-aware advice, side by side."""
 
     air_quality: AirQuality
-    advice: AQIAdvice
+    advice: AQIAdvice | None = Field(
+        default=None, description="null when the reading has no AQI category"
+    )
+    note_fa: str | None = Field(default=None, description="Why advice is unavailable")
 
 
 @router.get("/air-quality/{name}", operation_id="v1_get_air_quality")
@@ -49,4 +52,9 @@ def get_air_advice(
     """Reading + advice for a sensitive group, with the medical disclaimer."""
     city = city_repo.get_by_name(name, province)
     quality = air.get_air_quality(city.lat, city.lon)
+    if quality.category is None:
+        return AirAdviceResponse(
+            air_quality=quality,
+            note_fa="شاخص کیفیت هوا اکنون در دسترس نیست؛ توصیه‌ای بدون داده ارائه نمی‌شود.",
+        )
     return AirAdviceResponse(air_quality=quality, advice=get_advice(quality.category, group))

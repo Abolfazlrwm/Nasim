@@ -9,12 +9,12 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
-from nasim.aqi import AirQuality, AirQualityProvider, category_for_aqi
+from nasim.aqi import AirQuality, AirQualityProvider
 from nasim.cities.models import City
 from nasim.cities.repository import CityRepository
 from nasim.decision.engine import should_i
 from nasim.decision.models import Activity, Recommendation, Verdict
-from nasim.errors import CityNotFoundError
+from nasim.errors import CityNotFoundError, ProviderError
 from nasim.weather.base import WeatherProvider
 from nasim.weather.models import CurrentWeather
 
@@ -26,7 +26,7 @@ class CitySide(BaseModel):
 
     city: City
     current: CurrentWeather
-    air_quality: AirQuality
+    air_quality: AirQuality | None = None  # None: the AQI source did not answer
     recommendation: Recommendation
 
 
@@ -37,7 +37,7 @@ class CityComparison(BaseModel):
     city_b: CitySide
     activity: Activity
     temperature_delta_c: float  # a - b (positive: a is warmer)
-    aqi_delta: int  # a - b (positive: a is more polluted)
+    aqi_delta: int | None  # a - b (positive: a is more polluted); None if either is unknown
     better_city_fa: str  # winner name, or the tie/no-winner verdict in Persian
 
 
@@ -57,9 +57,10 @@ def _side(
         ) from error
 
     forecast = weather.get_forecast(city.lat, city.lon, 1)
-    air_quality = air.get_air_quality(city.lat, city.lon)
-    if air_quality.category is None:
-        raise ValueError("داده‌ی کیفیت هوا برای این شهر در دسترس نیست")
+    try:
+        air_quality: AirQuality | None = air.get_air_quality(city.lat, city.lon)
+    except ProviderError:
+        air_quality = None
     return CitySide(
         city=city,
         current=forecast.current,
@@ -102,9 +103,18 @@ def compare_cities(
         city_b=side_b,
         activity=activity,
         temperature_delta_c=round(side_a.current.temperature_c - side_b.current.temperature_c, 1),
-        aqi_delta=(side_a.air_quality.aqi_us or 0) - (side_b.air_quality.aqi_us or 0),
+        aqi_delta=_aqi_delta(side_a, side_b),
         better_city_fa=better,
     )
+
+
+def _aqi_value(side: CitySide) -> int | None:
+    return side.air_quality.aqi_us if side.air_quality is not None else None
+
+
+def _aqi_delta(side_a: CitySide, side_b: CitySide) -> int | None:
+    a, b = _aqi_value(side_a), _aqi_value(side_b)
+    return a - b if a is not None and b is not None else None
 
 
 def _num_fa(value: float) -> str:
@@ -115,15 +125,17 @@ def _num_fa(value: float) -> str:
 
 def _side_line(side: CitySide) -> str:
     aqi = side.air_quality
-    category = aqi.category or category_for_aqi(aqi.aqi_us or 0)
+    if aqi is not None and aqi.aqi_us is not None and aqi.category is not None:
+        air_text = f"شاخص {_num_fa(aqi.aqi_us)} — {aqi.category.label_fa} (برآورد مدل)"
+    else:
+        air_text = "شاخص هوا در دسترس نیست"
     reasons = "؛ ".join(side.recommendation.reasons_fa)
     verdict = side.recommendation.verdict.label_fa
     if reasons:
         verdict += f" ({reasons})"
     return (
         f"{side.city.name_fa}: {side.current.condition.label_fa}، "
-        f"{_num_fa(side.current.temperature_c)} درجه · شاخص "
-        f"{_num_fa(aqi.aqi_us or 0)} — {category.label_fa} (برآورد مدل) · "
+        f"{_num_fa(side.current.temperature_c)} درجه · {air_text} · "
         f"{side.recommendation.activity.label_fa}: {verdict}"
     )
 
@@ -148,7 +160,9 @@ def format_comparison_fa(comparison: CityComparison) -> str:
         lines.append(f"دما: {warmer} {_num_fa(abs(delta_t))} درجه گرم‌تر از {colder}")
 
     delta_aqi = comparison.aqi_delta
-    if delta_aqi == 0:
+    if delta_aqi is None:
+        lines.append("کیفیت هوا: داده‌ی دست‌کم یکی از دو شهر در دسترس نیست؛ مقایسه نشد")
+    elif delta_aqi == 0:
         lines.append("کیفیت هوا: شاخص هر دو برابر است (برآورد مدل)")
     else:
         cleaner, dirtier = (

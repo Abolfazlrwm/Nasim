@@ -15,7 +15,7 @@ on:
         required: true
         type: string
       publish_to_pypi:
-        description: Upload the distributions to PyPI (needs the pypi environment approval)
+        description: Upload the distributions to PyPI (each package's environment must approve)
         required: true
         type: boolean
         default: false
@@ -119,22 +119,38 @@ jobs:
           fi
 
   publish-pypi:
-    name: Publish to PyPI
+    # One job and one environment per distribution: each trusted publisher
+    # can upload only its own project, and PyPI's pending publishers (one
+    # per owner/repo/workflow/environment) can be registered side by side.
+    name: Publish ${{ matrix.package }} to PyPI
     needs: build
     if: >-
       (github.event_name == 'push' && vars.ENABLE_PYPI_PUBLISH == 'true') ||
       (github.event_name == 'workflow_dispatch' && inputs.publish_to_pypi)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [nasim-core, nasim-api, nasim-mcp, nasim-client, nasim-tgbot]
     environment:
-      name: pypi
-      url: https://pypi.org/project/nasim-core/
+      name: pypi-${{ matrix.package }}
+      url: https://pypi.org/project/${{ matrix.package }}/
     permissions:
       id-token: write  # trusted publishing: PyPI trusts this workflow, no API token
     steps:
       - uses: actions/download-artifact@v8
         with:
           name: distributions
-          path: dist
+          path: built
+
+      - name: Select this package's sdist and wheel
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          stem="${PACKAGE//-/_}"
+          mkdir dist
+          mv "built/${stem}"-*.tar.gz "built/${stem}"-*-py3-none-any.whl dist/
+          ls -l dist
 
       - name: Publish with trusted publishing and digital attestations
         uses: pypa/gh-action-pypi-publish@release/v1

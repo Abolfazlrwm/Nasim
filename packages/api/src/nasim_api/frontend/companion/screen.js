@@ -1,0 +1,128 @@
+"use strict";
+(() => {
+  const { cities, poems } = window.NasimCatalog;
+  const M = window.NasimCompanion;
+  const $ = (id) => document.getElementById(id);
+  const number = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 1 });
+  const n = (value) => M.numeric(value) ? number.format(value) : "—";
+  const day = new Intl.DateTimeFormat("fa-IR", { timeZone:"Asia/Tehran", weekday:"long", month:"short", day:"numeric" });
+  const stamp = new Intl.DateTimeFormat("fa-IR", { timeZone:"Asia/Tehran", month:"short", day:"numeric", hour:"2-digit", minute:"2-digit" });
+  const prefix = "nasim.companion.1.";
+  function read(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(prefix + key)) ?? fallback; } catch { return fallback; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(prefix + key, JSON.stringify(value)); } catch { /* still usable in memory */ }
+  }
+  const catalogById = new Map(cities.map((c) => [c.id, c]));
+  let city = catalogById.get(read("city", null)) || cities[0];
+  const storedStars = read("favorites", []);
+  let favorites = Array.isArray(storedStars) ? [...new Set(storedStars.filter((id) => catalogById.has(id)))] : [];
+  let controller;
+  let generation = 0;
+  function node(tag, label) {
+    const el = document.createElement(tag);
+    if (label != null) el.textContent = label;
+    return el;
+  }
+  function listCities() {
+    const matches = M.search(cities, $("search").value);
+    const options = matches.map((c) => new Option(`${c.name_fa} · ${c.province_fa}`, String(c.id)));
+    options.unshift(new Option(matches.length ? "یک شهر انتخاب کنید" : "شهری پیدا نشد", ""));
+    $("cities").replaceChildren(...options);
+    $("cities").value = matches.some((c) => c.id === city.id) ? String(city.id) : "";
+  }
+  function stars() {
+    const active = favorites.includes(city.id);
+    $("star").setAttribute("aria-pressed", String(active));
+    $("star").textContent = active ? "★ حذف نشان شهر" : "☆ نشان کردن شهر";
+    $("favorites").replaceChildren(...favorites.map((id) => {
+      const c = catalogById.get(id);
+      const button = node("button", c.name_fa);
+      button.title = c.province_fa;
+      button.addEventListener("click", () => select(id));
+      return button;
+    }));
+  }
+  function select(id) {
+    if (!catalogById.has(id)) return;
+    city = catalogById.get(id);
+    save("city", id);
+    $("search").value = "";
+    listCities();
+    refresh(false);
+  }
+  function paint(kind, value) {
+    if (kind === "air") {
+      $("aqi").textContent = n(value?.aqi);
+      $("category").textContent = value ? M.category(value.aqi) : "";
+      return;
+    }
+    $("temp").textContent = value ? `${n(value.temp)}°` : "—";
+    $("conditions").textContent = value ? `رطوبت ${n(value.humidity)}٪ · باد ${n(value.wind)} کیلومتر/ساعت` : "";
+    const cards = (value?.days ?? []).map((row) => {
+      const card = node("article");
+      card.append(node("strong", day.format(new Date(row.date + "T12:00:00Z"))),
+        node("p", `کمینه ${n(row.min)}° · بیشینه ${n(row.max)}°`), node("p", `احتمال بارش ${n(row.rain)}٪`));
+      return card;
+    });
+    $("forecast").replaceChildren(...(cards.length ? cards : [node("p", "پیش‌بینی در دسترس نیست.")]));
+  }
+  async function load(kind, current, token, force, signal) {
+    const key = `${kind}.${current.id}`;
+    const cached = M.cacheEntry(read(key, null));
+    const status = $(kind === "air" ? "airStatus" : "weatherStatus");
+    paint(kind, cached?.value);
+    if (!force && cached && Date.now() - cached.at < 10 * 60000) {
+      status.textContent = `از حافظهٔ دستگاه · دریافت ${stamp.format(cached.at)}`;
+      return;
+    }
+    status.textContent = cached ? "نمایش آخرین داده؛ در حال تازه‌سازی…" : "در حال دریافت…";
+    try {
+      const response = await fetch(M.endpoint(kind, current), { signal, credentials:"omit", redirect:"error" });
+      if (!response.ok) throw new Error("upstream unavailable");
+      const value = M.parse(kind, await response.json());
+      if (token !== generation) return;
+      const at = Date.now();
+      save(key, { at, value });
+      paint(kind, value);
+      status.textContent = `به‌روز شد · دریافت ${stamp.format(at)}`;
+    } catch {
+      if (token !== generation) return;
+      status.textContent = cached ? `دریافت نشد؛ دادهٔ ذخیره‌شده از ${stamp.format(cached.at)}` : "داده‌ای دریافت نشد. اتصال را بررسی و دوباره تلاش کنید.";
+    }
+  }
+  async function refresh(force) {
+    controller?.abort();
+    const request = new AbortController();
+    controller = request;
+    const token = ++generation;
+    const current = city;
+    $("cityName").textContent = `${current.name_fa} · ${current.province_fa}`;
+    $("refresh").disabled = true;
+    stars();
+    const timeout = setTimeout(() => request.abort(), 12000);
+    try { await Promise.all(["weather", "air"].map((k) => load(k, current, token, force, request.signal))); }
+    finally { clearTimeout(timeout); if (generation === token) $("refresh").disabled = false; }
+  }
+  function showPoem(poem) {
+    if (!poem) { $("poemTitle").textContent = `شمارهٔ غزل باید از ۱ تا ${n(poems.length)} باشد.`; return; }
+    $("poemNumber").value = poem.id;
+    $("poemTitle").textContent = `غزل ${n(poem.id)} حافظ`;
+    $("verses").replaceChildren(...poem.couplets.map((pair) => {
+      const line = node("p");
+      line.append(...pair.map((part) => node("span", part)));
+      return line;
+    }));
+  }
+  $("search").addEventListener("input", listCities);
+  $("cities").addEventListener("change", () => select(Number($("cities").value)));
+  $("star").addEventListener("click", () => {
+    favorites = favorites.includes(city.id) ? favorites.filter((id) => id !== city.id) : [...favorites, city.id];
+    save("favorites", favorites); stars();
+  });
+  $("refresh").addEventListener("click", () => refresh(true));
+  $("readPoem").addEventListener("click", () => showPoem(poems.find((p) => p.id === Number($("poemNumber").value))));
+  $("today").addEventListener("click", () => showPoem(poems[M.todayPoem(poems.length)]));
+  listCities(); showPoem(poems[M.todayPoem(poems.length)]); refresh(false);
+})();

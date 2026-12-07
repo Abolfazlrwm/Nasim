@@ -128,3 +128,43 @@ class TestMiniApp:
         stale = _signed_init_data(age_s=90_000)  # >24h old
         response = client.post("/bot/miniapp/auth", json={"init_data": stale})
         assert response.status_code == 401
+
+
+class TestWebhookResilience:
+    def test_malformed_updates_are_rejected_before_the_bot(self, client: TestClient) -> None:
+        path = f"/bot/webhook/{SECRET}"
+        headers = {**H, "Content-Type": "application/json"}
+        assert client.post(path, content=b"{", headers=headers).status_code == 400
+        assert client.post(path, json=["not", "an", "update"], headers=H).status_code == 400
+
+    def test_handler_failure_is_acknowledged_without_leaking_content(
+        self, client: TestClient, recorder: _Recording, monkeypatch, caplog
+    ) -> None:
+        import logging
+
+        async def broken(*_args, **_kwargs):
+            raise RuntimeError("fixture-private-message-text")
+
+        monkeypatch.setattr(recorder, "send_message", broken)
+        update = {"update_id": 42, "message": {"chat": {"id": 7}, "text": "/about"}}
+        with caplog.at_level(logging.WARNING, logger="nasim_tgbot"):
+            response = client.post(f"/bot/webhook/{SECRET}", json=update, headers=H)
+        assert response.status_code == 200 and response.json() == {"ok": True}
+        assert "42" in caplog.text and "RuntimeError" in caplog.text
+        assert "fixture-private-message-text" not in caplog.text
+
+
+class TestMiniAppInput:
+    @pytest.mark.parametrize(
+        "body", [["list"], {"init_data": 5}, {"init_data": ""}, {"init_data": "x" * 9000}]
+    )
+    def test_malformed_auth_is_a_422_not_a_crash(self, client: TestClient, body) -> None:
+        response = client.post("/bot/miniapp/auth", json=body)
+        assert response.status_code == 422
+        assert response.json()["valid"] is False
+
+    def test_frameable_only_by_telegram_web(self, client: TestClient) -> None:
+        response = client.get("/bot/miniapp")
+        csp = response.headers["content-security-policy"]
+        assert csp == "frame-ancestors 'self' https://web.telegram.org"
+        assert "x-frame-options" not in response.headers

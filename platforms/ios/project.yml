@@ -23,3 +23,21 @@ targets:
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: '1,2'
+  CompanionUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: NasimCompanion
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: org.nasim.companion.uitests
+        TEST_TARGET_NAME: NasimCompanion
+schemes:
+  NasimCompanion:
+    build:
+      targets:
+        NasimCompanion: all
+    test:
+      targets: [CompanionUITests]

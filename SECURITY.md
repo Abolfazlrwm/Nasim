@@ -11,7 +11,7 @@ privately:
 
 - Email: **abolfazlranjbaran.dev@gmail.com** (subject: `[nasim-security]`)
 - Telegram: **[@Abolfazl_rwm](https://t.me/Abolfazl_rwm)**
-- Preferred once enabled: GitHub **Private vulnerability reporting**
+- Preferred: GitHub **[private vulnerability reporting](https://github.com/Abolfazlrwm/Nasim/security/advisories/new)**
   (Security → Report a vulnerability).
 
 Include what the vulnerability is, how to reproduce it, the affected
@@ -25,9 +25,13 @@ anonymous.
 
 | Version | Supported |
 | --- | --- |
-| 0.7.x | ✅ security fixes (current) |
-| 0.2 – 0.6 | ❌ upgrade first |
-| < 0.2 | ❌ no |
+| 1.11.x | ✅ security fixes (current) |
+| 1.10.x | ⚠️ critical fixes only until 2027-03-31 — upgrade |
+| < 1.10 | ❌ upgrade first |
+
+Native companion builds (APK, Windows, iOS) are unsigned evaluation previews;
+install them only from this repository's releases and verify the published
+SHA-256 checksums.
 
 ## Security engineering rules (enforced in CI and review)
 

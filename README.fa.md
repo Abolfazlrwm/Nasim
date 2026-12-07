@@ -22,7 +22,7 @@
 
 ## اجرای محلی
 
-برای کل مخزن به Python **3.12 یا جدیدتر** و [uv](https://docs.astral.sh/uv/) نیاز دارید:
+برای کل مخزن به Python **3.11 یا جدیدتر** و [uv](https://docs.astral.sh/uv/) نیاز دارید:
 
 ```sh
 git clone https://github.com/Abolfazlrwm/Nasim.git

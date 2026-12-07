@@ -1,38 +1,70 @@
 [project]
 name = "nasim-core"
 version = "0.10.0"
-description = "NASIM core library: Iranian cities, Persian text/calendar helpers, Hafez poetry, weather and air-quality providers."
+description = "Persian-first Python library for Iran: national city directory, weather and air-quality providers, an exact Jalali calendar and the complete Hafez divan."
 readme = "README.md"
 requires-python = ">=3.11"
+# Code is MIT. The wheel also bundles GeoNames coordinates (CC BY 4.0) and
+# the national city directory (GPL-3.0); see NOTICE.md in the repository.
+license = "MIT AND CC-BY-4.0 AND GPL-3.0-only"
+license-files = [
+    "LICENSE",
+    "src/nasim/data/ATTRIBUTION.md",
+    "src/nasim/data/city-directory-license.txt",
+]
+authors = [{ name = "Abolfazl Ranjbaran", email = "abolfazlranjbaran.dev@gmail.com" }]
+maintainers = [{ name = "Abolfazl Ranjbaran", email = "abolfazlranjbaran.dev@gmail.com" }]
+keywords = [
+    "persian",
+    "farsi",
+    "iran",
+    "weather",
+    "air-quality",
+    "aqi",
+    "jalali",
+    "calendar",
+    "hafez",
+    "poetry",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Framework :: Pydantic :: 2",
+    "Intended Audience :: Developers",
+    "Natural Language :: English",
+    "Natural Language :: Persian",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Atmospheric Science",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Text Processing :: Linguistic",
+    "Typing :: Typed",
+]
 dependencies = [
     "httpx>=0.27",
     "pydantic>=2.9",
     # zoneinfo needs an IANA database; Windows and minimal images have none.
     "tzdata>=2024.1",
 ]
-license = { text = "MIT" }
-authors = [{ name = "Abolfazl Ranjbaran" }]
-keywords = ["persian", "farsi", "weather", "air-quality", "iran", "jalali"]
-classifiers = [
-    "Development Status :: 4 - Beta",
-    "Intended Audience :: Developers",
-    "Natural Language :: Persian",
-    "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Topic :: Scientific/Engineering :: Atmospheric Science",
-    "Typing :: Typed",
-]
 
 [project.urls]
-Homepage = "https://github.com/Abolfazlrwm/Nasim"
+Homepage = "https://abolfazlrwm.github.io/Nasim/"
+Documentation = "https://abolfazlrwm.github.io/Nasim/guide/cities/"
 Repository = "https://github.com/Abolfazlrwm/Nasim"
+Issues = "https://github.com/Abolfazlrwm/Nasim/issues"
 Changelog = "https://github.com/Abolfazlrwm/Nasim/blob/main/CHANGELOG.md"
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/nasim"]
+
+[tool.hatch.build.targets.sdist]
+# pyproject.toml, the README and every license file are always added.
+only-include = ["src", "tests"]

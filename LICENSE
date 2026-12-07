@@ -19,10 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Third-party data bundled or fetched by this software keeps its own license
-and attribution requirements; see NOTICE.md and
-packages/core/src/nasim/data/ATTRIBUTION.md (e.g. GeoNames city data under
-CC BY 4.0, Open-Meteo data under CC BY 4.0).

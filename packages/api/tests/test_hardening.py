@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import time
 
+import pytest
 from fastapi.testclient import TestClient
 from nasim_api import build_app
 from nasim_api.config import Settings
@@ -290,14 +291,20 @@ class TestBodySizeLimit:
 
 
 class TestRateLimitScope:
-    def test_static_files_and_authenticated_webhooks_do_not_spend_the_api_budget(self) -> None:
+    def test_static_files_do_not_spend_the_api_budget(self) -> None:
+        client = TestClient(build_app(Settings(_env_file=None, rate_limit_max=2)))
+        for path in ["/", "/sw.js", "/companion/index.html", "/companion/catalog.js", "/about"]:
+            for _ in range(3):
+                assert client.get(path).status_code == 200, path
+        assert [client.get("/v1/cities?q=a").status_code for _ in range(3)] == [200, 200, 429]
+
+    def test_authenticated_webhooks_do_not_spend_the_api_budget(self) -> None:
+        # The bot is the optional ``nasim-api[bot]`` extra.
+        pytest.importorskip("nasim_tgbot")
         settings = Settings(
             _env_file=None, rate_limit_max=2, tg_bot_token="1:fixture", tg_webhook_secret="hook"
         )
         client = TestClient(build_app(settings))
-        for path in ["/", "/sw.js", "/companion/index.html", "/companion/catalog.js", "/about"]:
-            for _ in range(3):
-                assert client.get(path).status_code == 200, path
         hook = {"X-Telegram-Bot-Api-Secret-Token": "hook"}
         for _ in range(3):
             assert (
@@ -307,6 +314,7 @@ class TestRateLimitScope:
         assert [client.get("/v1/cities?q=a").status_code for _ in range(3)] == [200, 200, 429]
 
     def test_mini_app_sign_in_is_limited(self) -> None:
+        pytest.importorskip("nasim_tgbot")
         client = TestClient(
             build_app(Settings(_env_file=None, rate_limit_max=1, tg_bot_token="1:x"))
         )

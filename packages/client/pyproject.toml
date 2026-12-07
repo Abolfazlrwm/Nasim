@@ -1,22 +1,53 @@
 [project]
 name = "nasim-client"
 version = "0.4.0"
-description = "Dependency-free Python client for the public NASIM (نسیم) HTTP API"
+description = "Typed, dependency-free Python client for the NASIM (نسیم) HTTP API."
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.11"
 license = "MIT"
-authors = [
-    { name = "Abolfazl Ranjbaran", email = "abolfazlranjbaran.dev@gmail.com" },
+license-files = ["LICENSE"]
+authors = [{ name = "Abolfazl Ranjbaran", email = "abolfazlranjbaran.dev@gmail.com" }]
+maintainers = [{ name = "Abolfazl Ranjbaran", email = "abolfazlranjbaran.dev@gmail.com" }]
+keywords = [
+    "nasim",
+    "api-client",
+    "persian",
+    "farsi",
+    "iran",
+    "weather",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Natural Language :: English",
+    "Natural Language :: Persian",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
 ]
 dependencies = []
 
 [project.urls]
 Homepage = "https://abolfazlrwm.github.io/Nasim/"
+Documentation = "https://abolfazlrwm.github.io/Nasim/api/"
 Repository = "https://github.com/Abolfazlrwm/Nasim"
+Issues = "https://github.com/Abolfazlrwm/Nasim/issues"
+Changelog = "https://github.com/Abolfazlrwm/Nasim/blob/main/CHANGELOG.md"
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/nasim_client"]
+
+[tool.hatch.build.targets.sdist]
+# pyproject.toml, the README and every license file are always added.
+only-include = ["src", "tests"]

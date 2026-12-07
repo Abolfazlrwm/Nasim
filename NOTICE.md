@@ -5,6 +5,18 @@ third-party data and libraries NASIM bundles or fetches, with their own
 licenses and credits; MIT covers our code only. It must be kept complete
 whenever a dependency or data source changes.
 
+## Distribution licenses
+
+Each Python distribution declares an SPDX license expression (PEP 639)
+that covers everything inside its wheel, and ships the matching license
+files in `*.dist-info/licenses/`:
+
+| Distribution | License expression | Why |
+| --- | --- | --- |
+| `nasim-core` | `MIT AND CC-BY-4.0 AND GPL-3.0-only` | GeoNames coordinates (CC BY 4.0) and the national city directory (GPL-3.0) ship in the wheel |
+| `nasim-api` | `MIT AND OFL-1.1 AND CC-BY-4.0 AND GPL-3.0-only` | adds the Vazirmatn fonts (OFL-1.1) and the offline companion catalog |
+| `nasim-mcp`, `nasim-client`, `nasim-tgbot` | `MIT` | code only |
+
 ## Bundled data
 
 | Data | Source | License | Notes |
@@ -31,6 +43,12 @@ whenever a dependency or data source changes.
 | httpx | BSD-3-Clause |
 | pydantic | MIT |
 | pydantic-core | MIT |
+| tzdata (IANA time-zone data) | Apache-2.0 |
+| fastapi | MIT |
+| starlette | BSD-3-Clause |
+| uvicorn | BSD-3-Clause |
+| pydantic-settings | MIT |
+| mcp (Model Context Protocol SDK) | MIT |
 | hatchling (build) | MIT |
 | uv (dev tool) | MIT OR Apache-2.0 |
 | pytest, pytest-cov (dev) | MIT |

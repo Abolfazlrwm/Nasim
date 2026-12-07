@@ -22,7 +22,7 @@
 
 ## Run from source
 
-Use Python **3.12+** for the whole workspace and [uv](https://docs.astral.sh/uv/):
+Use Python **3.11+** for the whole workspace and [uv](https://docs.astral.sh/uv/):
 
 ```sh
 git clone https://github.com/Abolfazlrwm/Nasim.git

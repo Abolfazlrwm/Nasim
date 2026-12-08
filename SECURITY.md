@@ -25,9 +25,12 @@ anonymous.
 
 | Version | Supported |
 | --- | --- |
-| 1.11.x | ✅ security fixes (current) |
-| 1.10.x | ⚠️ critical fixes only until 2027-03-31 — upgrade |
-| < 1.10 | ❌ upgrade first |
+| 1.12.x | ✅ security fixes (current) |
+| 1.11.x | ⚠️ critical fixes only until 2027-06-30 — upgrade |
+| < 1.11 | ❌ upgrade first |
+
+Python packages on PyPI follow the release they ship in (for example
+`nasim-api` 0.18.x belongs to 1.12.x).
 
 Native companion builds (APK, Windows, iOS) are unsigned evaluation previews;
 install them only from this repository's releases and verify the published
@@ -39,7 +42,12 @@ SHA-256 checksums.
   git-ignored; CI/CD uses GitHub-scoped secrets only.
 - Least-privilege tokens: the GitHub token used for automation needs
   only `repo` scope on this one repository.
-- Dependency audit (`pip-audit`) runs in CI and is **blocking**.
+- Dependency audit (`pip-audit` against the hash-pinned lock) runs in CI
+  and is **blocking**; CodeQL and OpenSSF Scorecard scan every change.
+- Supply chain: GitHub Actions are pinned to commit SHAs, container base
+  images to digests, and every release ships SLSA build provenance
+  (`gh attestation verify <file> --repo Abolfazlrwm/Nasim`) plus PyPI
+  attestations from trusted publishing.
 - All external inputs are validated (Pydantic models, typed providers);
   provider failures raise typed errors instead of leaking stack traces.
 - The HTTP service ships with production hardening since v0.7.0:

@@ -14,10 +14,17 @@ project is fully open source (MIT) since v0.2.0.
 - Dependabot now also proposes grouped monthly updates for the locked Python workspace (`uv.lock`, lockfile-only so published lower bounds stay put), the npm test tooling and the container base images.
 - The API container's base images are pinned by digest.
 - Releases carry their signed SLSA provenance bundle (`nasim-vX.Y.Z.intoto.jsonl`) next to the distributions.
+- The project is registered with the OpenSSF Best Practices programme (project 17733); `.bestpractices.json` records the evidence for each passing-level criterion and both READMEs carry the badge.
+- `SECURITY.md` now lists the supported release lines (1.12.x current, 1.11.x critical fixes until 2027-06-30) and how releases are verified.
 
 ### Developer experience
 
 - Optional pre-commit hooks (`.pre-commit-config.yaml`): Ruff lint and format, YAML/TOML/JSON syntax, merge-conflict markers, private keys and large files.
+
+### Tests
+
+- CI's coverage gate now measures branch coverage (`--cov-branch`) as well as lines.
+- The rate-limiter and Telegram-bot stall tests use a wider timing margin so they no longer flake under coverage tracing.
 
 ## [1.12.1] - 2026-12-07
 

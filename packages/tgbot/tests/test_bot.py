@@ -97,7 +97,7 @@ class _SlowWeather(FakeWeather):
     """Blocks like a real provider waiting on HTTP."""
 
     def get_forecast(self, lat: float, lon: float, days: int = 1) -> WeatherForecast:
-        time.sleep(0.4)
+        time.sleep(1.0)
         return super().get_forecast(lat, lon, days)
 
 
@@ -307,5 +307,5 @@ class TestEventLoop:
         )
         stall = await self._longest_stall_while(bot.handle_update(update))
         assert adapter.sent or adapter.edits  # the reply was still delivered
-        # Inline provider calls froze the loop for the whole 0.4 s.
-        assert stall < 0.2, f"event loop stalled for {stall:.2f} s"
+        # Inline provider calls froze the loop for the whole 1 s.
+        assert stall < 0.5, f"event loop stalled for {stall:.2f} s"

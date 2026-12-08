@@ -167,15 +167,85 @@
     try { await Promise.all(["weather", "air"].map((k) => load(k, current, token, force, request.signal))); }
     finally { clearTimeout(timeout); if (generation === token) $("refresh").disabled = false; }
   }
-  function showPoem(poem) {
-    if (!poem) { $("poemTitle").textContent = `شمارهٔ غزل باید از ۱ تا ${n(poems.length)} باشد.`; return; }
+  function showPoem(poem, selectedVerse = null) {
+    if (!poem) {
+      $("verses").replaceChildren();
+      $("poemTitle").textContent = `شمارهٔ غزل باید از ۱ تا ${n(poems.length)} باشد.`;
+      return;
+    }
     $("poemNumber").value = poem.id;
     $("poemTitle").textContent = `غزل ${n(poem.id)} حافظ`;
-    $("verses").replaceChildren(...poem.couplets.map((pair) => {
+    $("verses").replaceChildren(...poem.couplets.map((pair, index) => {
       const line = node("p");
+      if (index + 1 === selectedVerse) {
+        line.className = "selected-verse";
+        line.tabIndex = -1;
+        line.append(node("small", `بیت ${n(selectedVerse)}`));
+      }
       line.append(...pair.map((part) => node("span", part)));
       return line;
     }));
+  }
+  function openVerse(poemId, verse) {
+    const poem = poems.find((entry) => entry.id === poemId);
+    if (!poem || !Number.isInteger(verse) || verse < 1 || verse > poem.couplets.length) return;
+    showPoem(poem, verse);
+    $("verses").querySelector(".selected-verse").focus();
+  }
+  document.addEventListener("nasim:read-verse", ({ detail }) => {
+    if (detail) openVerse(detail.poemId, detail.verse);
+  });
+
+  const hitsPerPage = 6;
+  let findVerses;
+  let hits = [];
+  let firstHit = 0;
+  function paintHits() {
+    const page = hits.slice(firstHit, firstHit + hitsPerPage);
+    $("verseHits").replaceChildren(...page.map(({ poemId, verse, line }) => {
+      const button = node("button");
+      button.type = "button";
+      button.append(node("small", `غزل ${n(poemId)} · بیت ${n(verse)}`), node("span", line));
+      button.addEventListener("click", () => openVerse(poemId, verse));
+      const item = node("li");
+      item.append(button);
+      return item;
+    }));
+    $("verseStatus").textContent = hits.length
+      ? `نتیجهٔ ${n(firstHit + 1)} تا ${n(firstHit + page.length)} از ${n(hits.length)} بیت`
+      : "بیتی پیدا نشد. بخش کوتاه‌تری از همان مصرع را امتحان کنید.";
+    $("versePages").hidden = hits.length <= hitsPerPage;
+    $("prevVerses").disabled = firstHit === 0;
+    $("nextVerses").disabled = firstHit + page.length >= hits.length;
+  }
+  function resetVerseSearch() {
+    hits = [];
+    firstHit = 0;
+    $("verseHits").replaceChildren();
+    $("versePages").hidden = true;
+    $("verseStatus").textContent = "";
+  }
+  $("verseQuery").addEventListener("input", resetVerseSearch);
+  $("verseSearch").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const query = $("verseQuery").value.trim();
+    if (!query) {
+      resetVerseSearch();
+      $("verseStatus").textContent = "واژه یا بخشی از یک مصرع را بنویسید.";
+      $("verseQuery").focus();
+      return;
+    }
+    findVerses ??= M.createVerseFinder(poems);
+    hits = findVerses(query);
+    firstHit = 0;
+    paintHits();
+  });
+  for (const [id, direction] of [["prevVerses", -1], ["nextVerses", 1]]) {
+    $(id).addEventListener("click", () => {
+      firstHit += direction * hitsPerPage;
+      paintHits();
+      $("verseHits").querySelector("button")?.focus();
+    });
   }
   $("savedBoard").addEventListener("toggle", renderSavedBoard);
   document.addEventListener("visibilitychange", renderSavedBoard);

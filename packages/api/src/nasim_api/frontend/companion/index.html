@@ -25,10 +25,25 @@
 <section class="fortune" aria-labelledby="falHeading"><span class="kicker">فال حافظ · یک بیت برای تأمل</span><h2 id="falHeading">نیت کن</h2>
 <p id="falPrompt">چند لحظه مکث کن و نیتت را در دل نگه دار. نیازی به نوشتن نام یا نیت نیست.</p>
 <div id="falResult" aria-live="polite"></div><button id="drawFal" type="button">نیت کردم؛ فال بگیر</button>
+<button id="openFalPoem" type="button" hidden>این بیت در غزل کامل</button>
 <small>برداشت ادبی کوتاه است، نه پیش‌بینی آینده.</small></section>
 <section><span class="kicker">دستیار فارسی · اتصال اختیاری</span><h2>گفت‌وگو با هوش مصنوعی</h2>
 <iframe id="chatFrame" loading="lazy" src="chat.html" title="چت با هوش مصنوعی نسیم" referrerpolicy="no-referrer"></iframe></section>
-<section class="poetry"><span class="kicker">همیشه در دسترس · بدون اینترنت</span><h2>دیوان حافظ</h2><div class="controls"><label>شمارهٔ غزل<input id="poemNumber" type="number" min="1" max="495" inputmode="numeric"></label><div class="actions"><button id="readPoem" type="button">خواندن</button><button id="today" type="button">غزل امروز</button></div></div><p id="poemTitle" role="status"></p><div id="verses"></div></section>
+<section class="poetry"><span class="kicker">همیشه در دسترس · بدون اینترنت</span><h2>دیوان حافظ</h2>
+<form id="verseSearch" role="search" aria-label="جست‌وجو در دیوان حافظ">
+  <label for="verseQuery">کدام مصرع یادت مانده؟</label>
+  <div class="verse-fields">
+    <input id="verseQuery" type="search" maxlength="120" placeholder="مثلاً: دل می‌رود ز دستم" autocomplete="off" enterkeyhint="search">
+    <button type="submit">پیدا کردن بیت</button>
+  </div>
+</form>
+<p id="verseStatus" class="status" role="status"></p>
+<ol id="verseHits"></ol>
+<div id="versePages" hidden>
+  <button type="button" id="prevVerses">نتایج قبلی</button>
+  <button type="button" id="nextVerses">نتایج بعدی</button>
+</div>
+<div class="controls"><label>شمارهٔ غزل<input id="poemNumber" type="number" min="1" max="495" inputmode="numeric"></label><div class="actions"><button id="readPoem" type="button">خواندن</button><button id="today" type="button">غزل امروز</button></div></div><p id="poemTitle" role="status"></p><div id="verses"></div></section>
 <footer><p>هوا و کیفیت هوا: Open-Meteo؛ برآورد مدل، نه اندازه‌گیری محلی. برای دریافت داده فقط مختصات مستند شهر انتخابی ارسال می‌شود. نشان‌ها و آخرین داده‌ها روی همین دستگاه می‌مانند.</p><p>فهرست ۱٬۴۸۱ شهر: تقسیمات ۱۴۰۴ · مختصات: GeoNames (CC BY 4.0) · دیوان حافظ: متن در مالکیت عمومی · قلم: وزیرمتن (OFL)</p></footer></main>
 <script src="catalog.js" defer></script><script src="fal.js" defer></script><script src="model.js" defer></script><script src="screen.js" defer></script>
 </body></html>

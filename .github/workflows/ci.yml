@@ -146,6 +146,21 @@ jobs:
       - name: Inspect the archives and install them into a clean environment
         run: uv run --no-project --python ${{ matrix.python }} --with trove-classifiers python scripts/verify_distributions.py dist
 
+      - name: Builds are reproducible
+        # A second build must give byte-identical files; the release gate
+        # below and anyone rebuilding a tag rely on it.
+        shell: bash
+        run: |
+          uv build --all-packages --out-dir dist-again
+          for file in dist/*.whl dist/*.tar.gz; do
+            cmp "$file" "dist-again/$(basename "$file")"
+          done
+
+      - name: Heads-up for packages that need a version bump
+        # Non-blocking here; the release workflow refuses the same conflict.
+        if: runner.os == 'Linux'
+        run: python3 scripts/check_published.py --warn-only dist
+
   container:
     name: Build and smoke-test the production image
     runs-on: ubuntu-latest

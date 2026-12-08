@@ -59,6 +59,11 @@ jobs:
       - name: Check metadata rendering
         run: uvx twine check --strict dist/*
 
+      - name: Refuse changed packages under a version PyPI already has
+        # The publish step skips files PyPI already has; this makes sure each
+        # skipped file is the same one, so GitHub and PyPI never disagree.
+        run: python3 scripts/check_published.py dist
+
       - name: Inspect the archives and install them into a clean environment
         run: uv run --no-project --python 3.12 --with trove-classifiers python scripts/verify_distributions.py dist
 
@@ -167,5 +172,6 @@ jobs:
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           # Packages that did not change keep their version across releases;
-          # files PyPI already has are skipped instead of failing the upload.
+          # files PyPI already has are skipped instead of failing the upload
+          # (the build job has checked they are byte-for-byte the same).
           skip-existing: true

@@ -7,6 +7,10 @@ project is fully open source (MIT) since v0.2.0.
 
 ## Unreleased
 
+### Fixed
+
+- Release integrity: v1.12.1 re-used the versions of four unchanged-looking packages whose READMEs had changed, so PyPI kept the files built from v1.12.0 while the GitHub release carried different files under the same names. The release workflow now runs `scripts/check_published.py`, which refuses to release any file whose version PyPI already has with different contents (`skip-existing` can no longer hide a forgotten version bump); CI shows the same check as a warning on every pull request.
+
 ### Security
 
 - Every GitHub Action is pinned to a full commit SHA (with its version as a comment), so a moved or hijacked tag cannot change what CI or the release pipeline runs.
@@ -25,6 +29,7 @@ project is fully open source (MIT) since v0.2.0.
 
 - CI's coverage gate now measures branch coverage (`--cov-branch`) as well as lines.
 - The rate-limiter and Telegram-bot stall tests use a wider timing margin so they no longer flake under coverage tracing.
+- CI builds every distribution twice and requires byte-identical results, so releases stay reproducible; `docs/releasing.md` explains how to rebuild a tag and match it against PyPI.
 
 ## [1.12.1] - 2026-12-07
 

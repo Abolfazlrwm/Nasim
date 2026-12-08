@@ -18,8 +18,7 @@ function el(tag, attrs = {}, ...children) {
     if (key === "class") node.className = value;
     else if (key.startsWith("on") && typeof value === "function") {
       node.addEventListener(key.slice(2), value);
-    } else if (key === "html") node.innerHTML = value;
-    else node.setAttribute(key, value);
+    } else node.setAttribute(key, value);
   }
   for (const child of children) {
     if (child == null) continue;

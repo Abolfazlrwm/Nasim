@@ -10,7 +10,7 @@
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-3776ab)](CONTRIBUTING.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0f766e)](LICENSE)
 
-[فارسی](README.fa.md) · [Documentation](https://abolfazlrwm.github.io/Nasim/) · [Preview kit](docs/showcase.md) · [Changelog](CHANGELOG.md)
+[Try Nasim in your browser](https://abolfazlrwm.github.io/Nasim/demo/companion/index.html) · [فارسی](README.fa.md) · [Documentation](https://abolfazlrwm.github.io/Nasim/) · [Preview kit](docs/showcase.md) · [Changelog](CHANGELOG.md)
 
 **A Persian daily companion for Iranian cities.** Find your city, check the weather and air quality, or draw a Hafez couplet after setting an intention. The national directory and poetry work offline in the companion. Fresh forecasts and AI responses need a configured service; a missing reading is never replaced with a neighboring city's value.
 

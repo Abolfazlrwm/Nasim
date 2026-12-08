@@ -53,6 +53,10 @@ nav:
   - بستهٔ ارائه: showcase.md
   - MCP Server: mcp.md
   - Releasing: releasing.md
+  - Project:
+      - Governance: governance.md
+      - Roadmap: roadmap.md
+      - Code of Conduct: code-of-conduct.md
   - Data & Licensing:
       - Data sources: data-sources.md
       - Hafez dataset: poetry-dataset.md
@@ -74,6 +78,7 @@ nav:
   - Privacy & Security:
       - Privacy: privacy.md
       - Security: security.md
+      - Security assurance case: security-assurance.md
       - Accounts & cloud sync: supabase-setup.md
       - Real web push: push-setup.md
       - Weekly email digest: digest-setup.md

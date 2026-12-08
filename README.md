@@ -89,7 +89,7 @@ flowchart LR
 
 ## Contribute and operate
 
-[Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Worker deployment](docs/deploy-workers.md) · [Privacy](PRIVACY.md) · [Security reporting](SECURITY.md)
+[Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Governance](GOVERNANCE.md) · [Roadmap](ROADMAP.md) · [Worker deployment](docs/deploy-workers.md) · [Privacy](PRIVACY.md) · [Security reporting](SECURITY.md) · [Security assurance case](docs/security-assurance.md)
 
 ```sh
 uv run ruff check .

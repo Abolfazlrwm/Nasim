@@ -5,6 +5,10 @@ browser extension. The Python core also powers the HTTP API and MCP tools.
 City listings and Hafez work offline in the companion; live conditions and AI
 chat have separate service requirements.
 
+<a href="./demo/companion/index.html" lang="fa" dir="rtl" class="md-button md-button--primary">نسیم را در مرورگر امتحان کن</a>
+
+No install or sign-in. Try a verse search or bookmark two cities. After the first successful load, the city directory and divan work offline. Weather needs Open-Meteo; this static demo does not host an AI backend. To use chat, enter the HTTPS origin of a trusted Nasim API instead of the Pages address.
+
 - **Evaluate the product:** [Presentation kit](showcase.md) and [installation guide](companion.md).
 - **Try real model chat:** [Local AI quickstart](local-ai.md).
 - **Integrate:** [HTTP API](api.md), [MCP](mcp.md), and [architecture](architecture.md).

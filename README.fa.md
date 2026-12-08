@@ -10,7 +10,7 @@
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-3776ab)](CONTRIBUTING.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0f766e)](LICENSE)
 
-[English](README.md) · [مستندات](https://abolfazlrwm.github.io/Nasim/) · [بستهٔ ارائه](docs/showcase.md) · [تاریخچهٔ تغییرات](CHANGELOG.md)
+[اجرای نسیم در مرورگر](https://abolfazlrwm.github.io/Nasim/demo/companion/index.html) · [English](README.md) · [مستندات](https://abolfazlrwm.github.io/Nasim/) · [بستهٔ ارائه](docs/showcase.md) · [تاریخچهٔ تغییرات](CHANGELOG.md)
 
 **همراه فارسی برای شناخت شهر، تصمیم روزانه و خواندن حافظ.** شهرت را پیدا کن، هوا و کیفیت هوا را کنار هم ببین یا نیت کن و یک بیت حافظ با برداشت کوتاه بخوان. فهرست شهرها و شعرها در نسخهٔ همراه آفلاین هستند. هوای تازه و پاسخ هوش مصنوعی به سرویس فعال نیاز دارند؛ نسیم عدد شهر همسایه را به جای دادهٔ گمشده نشان نمی‌دهد.
 

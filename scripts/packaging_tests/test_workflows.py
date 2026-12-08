@@ -31,6 +31,20 @@ class WorkflowPinningTest(unittest.TestCase):
             with self.subTest(image=image):
                 self.assertRegex(image, r"^[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}$")
 
+    def test_container_stages_share_one_python_minor(self) -> None:
+        # The build stage's virtualenv is copied into the runtime stage; a
+        # different interpreter there cannot import the installed packages.
+        dockerfile = WORKFLOWS[0].parents[2] / "packages" / "api" / "Dockerfile"
+        images = re.findall(r"(?m)^FROM\s+(\S+)", dockerfile.read_text(encoding="utf-8"))
+        minors = set()
+        for image in images:
+            match = re.search(r"python[-:]?(\d+\.\d+)", image)
+            self.assertIsNotNone(match, image)
+            assert match is not None
+            minors.add(match.group(1))
+        self.assertEqual(len(images), 2)
+        self.assertEqual(len(minors), 1, f"build and runtime stages differ: {images}")
+
     def test_every_workflow_declares_token_permissions(self) -> None:
         for workflow in WORKFLOWS:
             with self.subTest(workflow=workflow.name):

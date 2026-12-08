@@ -23,6 +23,14 @@ class WorkflowPinningTest(unittest.TestCase):
                     # Dependabot keeps the SHA and this comment in step.
                     self.assertRegex(rest, r"^\s*#\s*v\d+(\.\d+){0,2}\s*$")
 
+    def test_container_base_images_are_pinned_by_digest(self) -> None:
+        dockerfile = WORKFLOWS[0].parents[2] / "packages" / "api" / "Dockerfile"
+        images = re.findall(r"(?m)^FROM\s+(\S+)", dockerfile.read_text(encoding="utf-8"))
+        self.assertTrue(images)
+        for image in images:
+            with self.subTest(image=image):
+                self.assertRegex(image, r"^[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}$")
+
     def test_every_workflow_declares_token_permissions(self) -> None:
         for workflow in WORKFLOWS:
             with self.subTest(workflow=workflow.name):

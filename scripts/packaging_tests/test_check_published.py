@@ -4,13 +4,22 @@ from __future__ import annotations
 
 import hashlib
 import io
+import os
 import tempfile
 import unittest
 import zipfile
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
-from scripts.check_published import FetchJson, check, main, parse_filename, wheel_entries
+from scripts.check_published import (
+    FetchJson,
+    _annotate,
+    check,
+    main,
+    parse_filename,
+    wheel_entries,
+)
 
 
 def make_wheel(contents: bytes, create_system: int = 3) -> bytes:
@@ -119,7 +128,13 @@ class MainTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as empty, redirect_stdout(io.StringIO()) as out:
             self.assertEqual(main([empty]), 1)
             self.assertEqual(main(["--warn-only", empty]), 0)
-        self.assertIn("error: no sdists or wheels", out.getvalue())
+        self.assertIn("no sdists or wheels", out.getvalue())
+
+    def test_conflicts_become_github_annotations_on_actions(self) -> None:
+        with mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "true"}):
+            self.assertEqual(_annotate("error", "bump it"), "::error::bump it")
+        with mock.patch.dict(os.environ, {"GITHUB_ACTIONS": ""}):
+            self.assertEqual(_annotate("warning", "bump it"), "warning: bump it")
 
 
 if __name__ == "__main__":

@@ -16,10 +16,11 @@ test("fixed upstream hosts receive city coordinates, never a device position", (
   assert.equal(u.searchParams.get("forecast_days"), "3");
 });
 test("missing values never masquerade as a valid zero", () => {
-  assert.throws(() => M.parse("air", { current: { time: "a", us_aqi: null } }));
-  assert.equal(M.parse("air", { current: { time: "a", us_aqi: 0 } }).aqi, 0);
-  assert.throws(() => M.parse("weather", { current: { time: "a", temperature_2m: null } }));
-  const w = M.parse("weather", { current: { time: "a", temperature_2m: -3 }, daily: {
+  const time = "2026-01-01T07:00";
+  assert.throws(() => M.parse("air", { current: { time, us_aqi: null } }));
+  assert.equal(M.parse("air", { current: { time, us_aqi: 0 } }).aqi, 0);
+  assert.throws(() => M.parse("weather", { current: { time, temperature_2m: null } }));
+  const w = M.parse("weather", { current: { time, temperature_2m: -3 }, daily: {
     time: ["2026-01-02", "2026-01-03"], temperature_2m_min: [-5, null], temperature_2m_max: [1, 3],
   } });
   assert.equal(w.days.length, 1);
@@ -28,10 +29,26 @@ test("missing values never masquerade as a valid zero", () => {
 test("AQI boundaries and cached data validity", () => {
   assert.equal(M.category(50), "پاک");
   assert.equal(M.category(151), "ناسالم");
-  const entry = { at: 1000, value: { time: "2026-01-01" } };
-  assert.equal(M.cacheEntry(entry, 2000), entry);
-  assert.equal(M.cacheEntry(entry, 0), null);
-  assert.equal(M.cacheEntry(entry, 8 * 86400000), null);
+  const entry = { at: 1000, value: { time: "2026-01-01T07:00", aqi: 0 } };
+  assert.equal(M.cacheEntry("air", entry, 2000), entry);
+  assert.equal(M.cacheEntry("air", entry, 0), null);
+  assert.equal(M.cacheEntry("air", entry, entry.at + 7 * 86400000), null);
+  assert.equal(M.cacheEntry("weather", entry, 2000), null);
+});
+
+test("malformed saved forecasts are ignored, not passed to the renderer", () => {
+  const forecast = { time: "2026-01-01T07:00", temp: 0, days: [], walk: null };
+  const cached = (value) => M.cacheEntry("weather", { at: 1000, value }, 1000);
+  assert.equal(cached(forecast).value.temp, 0);
+  for (const bad of [
+    { temp: null }, { days: {} }, { days: [null] },
+    { days: [{ date: "2026-02-30", min: 0, max: 5 }] }, { walk: { time: 17 } },
+  ]) assert.equal(cached({ ...forecast, ...bad }), null);
+  const parsed = M.parse("weather", {
+    current: { time: forecast.time, temperature_2m: 0 },
+    daily: { time: ["2026-99-01"], temperature_2m_min: [0], temperature_2m_max: [4] },
+  });
+  assert.deepEqual(parsed.days, []);
 });
 test("daily poem changes at Tehran midnight, not at UTC midnight", () => {
   const id = (iso) => M.todayPoem(495, new Date(iso));

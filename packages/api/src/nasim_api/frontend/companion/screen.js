@@ -74,7 +74,7 @@
   }
   async function load(kind, current, token, force, signal) {
     const key = `${kind}.${current.id}`;
-    const cached = M.cacheEntry(read(key, null));
+    const cached = M.cacheEntry(kind, read(key, null));
     const status = $(kind === "air" ? "airStatus" : "weatherStatus");
     paint(kind, cached?.value);
     if (!force && cached && Date.now() - cached.at < 10 * 60000) {

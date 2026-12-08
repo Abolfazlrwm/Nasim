@@ -3,6 +3,19 @@
   const numeric = (x) => typeof x === "number" && Number.isFinite(x);
   const norm = (x) => String(x ?? "").normalize("NFKC").toLowerCase()
     .replace(/[يى]/g, "ی").replace(/ك/g, "ک").replace(/[\s\u200c-]+/g, "");
+  const CACHE_LIFETIME = 7 * 86400000;
+  function validDate(value) {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(value + "T00:00:00Z");
+    return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value + "T");
+  }
+  function validMinute(value) {
+    return typeof value === "string" && /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)
+      && validDate(value.slice(0, 10));
+  }
+  function validDay(row) {
+    return validDate(row?.date) && numeric(row.min) && numeric(row.max);
+  }
   function search(cities, query) {
     const term = norm(query);
     return cities.filter((c) => [c.name_fa, c.name_en, c.province_fa, c.province_en, c.alias, c.county_fa]
@@ -27,7 +40,7 @@
   // Compare the provider's Tehran wall-clock hours on a neutral timeline.
   // No device timezone or external AQI estimate enters this weather-only rule.
   function walkWindow(hourly, observedAt) {
-    const wallTime = (iso) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(iso) ? Date.parse(iso + "Z") : NaN;
+    const wallTime = (iso) => validMinute(iso) ? Date.parse(iso + "Z") : NaN;
     if (!Array.isArray(hourly?.time)) return null;
     const start = wallTime(observedAt);
     for (let i = 0; i < hourly.time.length; i++) {
@@ -45,7 +58,7 @@
   }
   function parse(kind, raw) {
     const c = raw?.current;
-    if (!c || typeof c.time !== "string") throw new Error("missing observation");
+    if (!validMinute(c?.time)) throw new Error("missing observation");
     if (kind === "air") {
       if (!numeric(c.us_aqi) || c.us_aqi < 0) throw new Error("missing AQI");
       return { time: c.time, aqi: Math.round(c.us_aqi) };
@@ -55,7 +68,7 @@
     const days = (Array.isArray(daily.time) ? daily.time : []).slice(0, 3).map((date, i) => ({
       date, min: daily.temperature_2m_min?.[i], max: daily.temperature_2m_max?.[i],
       rain: daily.precipitation_probability_max?.[i],
-    })).filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day.date) && numeric(day.min) && numeric(day.max));
+    })).filter(validDay);
     return { time: c.time, temp: c.temperature_2m, wind: c.wind_speed_10m, humidity: c.relative_humidity_2m, days, walk: walkWindow(raw.hourly, c.time) };
   }
   function category(aqi) {
@@ -69,9 +82,17 @@
     const get = (type) => Number(parts.find((p) => p.type === type).value);
     return Math.floor(Date.UTC(get("year"), get("month") - 1, get("day")) / 86400000) % count;
   }
-  function cacheEntry(record, now = Date.now()) {
-    return record && numeric(record.at) && now >= record.at && now - record.at < 7 * 86400000
-      && record.value && typeof record.value.time === "string" ? record : null;
+  function cacheEntry(kind, record, now = Date.now()) {
+    if (!numeric(record?.at) || now < record.at || now - record.at >= CACHE_LIFETIME) return null;
+    const value = record.value;
+    if (!validMinute(value?.time)) return null;
+    if (kind === "air") return numeric(value.aqi) && value.aqi >= 0 ? record : null;
+    if (kind !== "weather" || !numeric(value.temp) || !Array.isArray(value.days)
+        || value.days.length > 3 || !value.days.every(validDay)) return null;
+    const walk = value.walk;
+    if (walk != null && !(validMinute(walk.time) && numeric(walk.temperature)
+        && numeric(walk.wind) && numeric(walk.rain))) return null;
+    return record;
   }
-  globalThis.NasimCompanion = { search, endpoint, parse, category, todayPoem, cacheEntry, numeric, walkWindow };
+  globalThis.NasimCompanion = { CACHE_LIFETIME, search, endpoint, parse, category, todayPoem, cacheEntry, numeric, walkWindow };
 })();

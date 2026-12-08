@@ -21,11 +21,21 @@
   const button = document.getElementById("drawFal");
   const result = document.getElementById("falResult");
   const prompt = document.getElementById("falPrompt");
+  const openPoem = document.getElementById("openFalPoem");
+  let current = null;
+  openPoem.addEventListener("click", () => {
+    if (current) document.dispatchEvent(new CustomEvent("nasim:read-verse", {
+      detail: { poemId: current.poemId, verse: current.verse },
+    }));
+  });
   let last = null;
   let revealed = false;
   button.addEventListener("click", () => {
     if (revealed) {
       revealed = false;
+      current = null;
+      openPoem.hidden = true;
+      delete result.dataset.card;
       result.replaceChildren();
       prompt.hidden = false;
       button.textContent = "نیت کردم؛ فال بگیر";
@@ -33,6 +43,8 @@
     }
     const card = draw(window.NasimCatalog, last);
     last = card.id;
+    current = card;
+    openPoem.hidden = false;
     const text = (tag, value) => Object.assign(document.createElement(tag), { textContent:value });
     const fa = (n) => n.toLocaleString("fa-IR");
     const verse = document.createElement("blockquote");

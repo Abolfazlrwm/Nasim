@@ -122,9 +122,44 @@ try {
   assert.match(await page.locator("#cityName").innerText(), /شیراز/);
   assert.equal(await page.locator("#star").getAttribute("aria-pressed"), "true");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+  // Search the installed corpus, not the API. Exercise keyboard submission while offline.
+  const networkRequests = [];
+  const recordRequest = (request) => {
+    if (["fetch", "xhr"].includes(request.resourceType())) networkRequests.push(request.url());
+  };
+  page.on("request", recordRequest);
+  const query = page.locator("#verseQuery");
+  const hit = page.locator("#verseHits button");
+  await query.fill("دل");
+  await query.press("Enter");
+  assert.equal(await hit.count(), 6);
+  const firstPage = await hit.allTextContents();
+  await page.locator("#nextVerses").click();
+  assert.notDeepEqual(await hit.allTextContents(), firstPage);
+  await page.locator("#prevVerses").click();
+  assert.deepEqual(await hit.allTextContents(), firstPage);
+  await query.fill("الا يا ايها الساقي");
+  assert.equal(await hit.count(), 0);
+  await query.press("Enter");
+  await hit.first().click();
+  assert.equal(await page.locator("#poemNumber").inputValue(), "1");
+  assert.match(await page.locator("#verses .selected-verse:focus").innerText(), /الا یا ایها الساقی/);
+  await query.fill("بدون‌نتیجه‌غیرواقعی");
+  await query.press("Enter");
+  assert.equal(await hit.count(), 0);
+  assert.match(await page.locator("#verseStatus").innerText(), /پیدا نشد/);
+  await page.locator("#poemNumber").fill("0");
+  await page.locator("#readPoem").click();
+  assert.equal(await page.locator("#verses").innerText(), "");
+  assert.equal(await page.locator("#openFalPoem").isHidden(), true);
   assert.equal(await page.locator("#falResult").innerText(), "");
   await page.locator("#drawFal").click();
   assert.match(await page.locator("#falResult").innerText(), /برداشت نسیم/);
+  const falLines = await page.locator("#falResult blockquote p").allTextContents();
+  await page.locator("#openFalPoem").click();
+  assert.deepEqual(await page.locator("#verses .selected-verse:focus span").allTextContents(), falLines);
+  assert.deepEqual(networkRequests, []);
+  page.off("request", recordRequest);
   const first = await page.locator("#falResult").getAttribute("data-card");
   await page.locator("#drawFal").click();
   assert.equal(await page.locator("#falResult").innerText(), "");
@@ -150,7 +185,7 @@ try {
   assert.match(await page.locator("#weatherStatus").innerText(), /مختصات مستند/);
   assert.equal(await page.locator("#temp").innerText(), "—");
   assert.deepEqual(errors, []);
-  console.log("Companion browser E2E passed: search, paged saved-city snapshots, invalid and expired offline data, hourly plan, partial upstream failure, installed offline reload, Hafez and RTL mobile layout.");
+  console.log("Companion browser E2E passed: search, paged saved-city snapshots, invalid and expired offline data, hourly plan, partial upstream failure, installed offline reload, offline verse finder, fal-to-ghazal navigation and RTL mobile layout.");
 } finally {
   if (browser) await browser.close();
   await new Promise((done) => server.close(done));

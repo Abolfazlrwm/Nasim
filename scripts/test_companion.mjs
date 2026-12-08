@@ -67,3 +67,17 @@ test("walk planner skips past, dark, missing and rainy hours; accepts the first 
   assert.equal(M.walkWindow(hourly, "2026-11-28T10:15"), null);
   assert.equal(M.walkWindow({}, "invalid"), null);
 });
+
+test("verse finder ranks complete lines first, retains source spelling and deduplicates a couplet", () => {
+  const poems = [
+    { id: 1, couplets: [["بر دلِ من", "دلم"], ["دل می‌رود", "یاد تو"]] },
+    { id: 2, couplets: [["دِل", "دل"], ["بر دلم", "از دل"]] },
+  ];
+  const find = M.createVerseFinder(poems);
+  assert.deepEqual(find(" دل ").map(({ poemId, verse, line }) => [poemId, verse, line]), [
+    [2, 1, "دِل"], [1, 1, "دلم"], [1, 2, "دل می‌رود"], [2, 2, "بر دلم"],
+  ]);
+  assert.equal(find("مـي رود")[0].verse, 2);
+  assert.deepEqual(find(" ِ ـ  "), []);
+  assert.deepEqual(find("دل یاد"), []); // Do not join unrelated hemistichs.
+});

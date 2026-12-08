@@ -3,6 +3,7 @@
 [![CI](https://github.com/Abolfazlrwm/Nasim/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/Nasim/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/Abolfazlrwm/Nasim/actions/workflows/codeql.yml/badge.svg)](https://github.com/Abolfazlrwm/Nasim/actions/workflows/codeql.yml)
 [![Docs](https://github.com/Abolfazlrwm/Nasim/actions/workflows/docs.yml/badge.svg)](https://abolfazlrwm.github.io/Nasim/)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Abolfazlrwm/Nasim/badge)](https://scorecard.dev/viewer/?uri=github.com/Abolfazlrwm/Nasim)
 [![Release](https://img.shields.io/github/v/release/Abolfazlrwm/Nasim)](https://github.com/Abolfazlrwm/Nasim/releases/latest)
 [![PyPI](https://img.shields.io/pypi/v/nasim-core?label=PyPI%20nasim-core)](https://pypi.org/project/nasim-core/)
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-3776ab)](CONTRIBUTING.md)
@@ -82,7 +83,7 @@ flowchart LR
 ```
 
 - **One domain, many surfaces:** the core has no web or MCP dependency; the API, MCP server and bot are thin adapters, and the Python client is contract-tested against the live OpenAPI schema.
-- **Quality gates on every pull request:** Ruff, strict mypy, pytest with a coverage floor of 85% (currently above 90%) on Python 3.11 to 3.14 and Windows, Deno and JavaScript contract tests, a real-browser chat test, the production container, CodeQL and a hash-pinned dependency audit.
+- **Quality gates on every pull request:** Ruff, strict mypy, pytest with a coverage floor of 85% (currently above 90%) on Python 3.11 to 3.14 and Windows, Deno and JavaScript contract tests, a real-browser chat test, the production container, CodeQL and a hash-pinned dependency audit. Every GitHub Action is pinned to a commit SHA, Dependabot keeps actions, Python and npm tooling current, and OpenSSF Scorecard grades the supply chain weekly.
 - **Honest by design:** model estimates are labelled, unlocated cities never borrow a neighbor's weather, and disabled features answer with structured Persian errors instead of pretending. Decisions are recorded as [ADRs](docs/decisions/).
 
 ## Contribute and operate

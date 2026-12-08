@@ -1,0 +1,22 @@
+# Optional local hooks that mirror the CI lint gates:
+#   uvx pre-commit install        # once per clone
+#   uvx pre-commit run --all-files
+# Only non-rewriting checks run on data files; Ruff owns Python formatting.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6  # keep in step with ruff in uv.lock
+    hooks:
+      - id: ruff-check
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: [--maxkb=2048]

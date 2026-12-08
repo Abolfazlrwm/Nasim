@@ -46,6 +46,17 @@ uv run --no-project --with trove-classifiers python scripts/verify_distributions
 README examples are tests: if you change a package README, run that
 package's tests.
 
+Optional local hooks mirror the lint gates before each commit:
+
+```bash
+uvx pre-commit install          # once per clone
+uvx pre-commit run --all-files  # Ruff, YAML/TOML/JSON, secrets, large files
+```
+
+GitHub Actions are pinned to full commit SHAs with the version in a
+comment (`uses: owner/action@<sha> # v1.2.3`). Keep that form when you
+add an action; Dependabot updates both together.
+
 ## Ground rules
 
 1. **Persian-first**: user-facing strings (labels, messages, hints,

@@ -7,6 +7,16 @@ project is fully open source (MIT) since v0.2.0.
 
 ## Unreleased
 
+### Security
+
+- Every GitHub Action is pinned to a full commit SHA (with its version as a comment), so a moved or hijacked tag cannot change what CI or the release pipeline runs.
+- OpenSSF Scorecard runs weekly and on `main`, uploads its findings to code scanning and publishes the score behind the new README badge.
+- Dependabot now also proposes grouped monthly updates for the locked Python workspace (`uv.lock`) and the npm test tooling.
+
+### Developer experience
+
+- Optional pre-commit hooks (`.pre-commit-config.yaml`): Ruff lint and format, YAML/TOML/JSON syntax, merge-conflict markers, private keys and large files.
+
 ## [1.12.1] - 2026-12-07
 
 Security fixes from the first CodeQL review of the whole code base. Package versions: `nasim-api` 0.18.1, `nasim-client-js` 0.2.1; the other Python packages are unchanged. **The `nasim-push` Supabase function must be redeployed** to receive its fix.

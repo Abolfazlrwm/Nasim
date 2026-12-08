@@ -29,12 +29,22 @@ updates:
     commit-message:
       prefix: build
 
-  # Digest-pinned base images of the API container.
+  # Digest-pinned base images of the API container. The build stage (uv
+  # image) and the runtime stage must run the same Python minor, because the
+  # virtualenv is copied between them; Dependabot can only bump the runtime
+  # tag, so interpreter upgrades are done by hand in both stages and only
+  # digest/patch refreshes arrive here, grouped into one pull request.
   - package-ecosystem: docker
     directory: /packages/api
     schedule:
       interval: monthly
     open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    groups:
+      container-base-images:
+        patterns: ["*"]
     commit-message:
       prefix: build
 

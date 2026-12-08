@@ -12,7 +12,7 @@ project is fully open source (MIT) since v0.2.0.
 - Every GitHub Action is pinned to a full commit SHA (with its version as a comment), so a moved or hijacked tag cannot change what CI or the release pipeline runs.
 - OpenSSF Scorecard runs weekly and on `main`, uploads its findings to code scanning and publishes the score behind the new README badge.
 - Dependabot now also proposes grouped monthly updates for the locked Python workspace (`uv.lock`, lockfile-only so published lower bounds stay put), the npm test tooling and the container base images.
-- The API container's base images are pinned by digest.
+- The API container's base images are pinned by digest. Dependabot only refreshes their digests and patch releases; Python minor upgrades are made by hand in both stages together, and a packaging test fails if the build and runtime stages ever run different Python versions (the copied virtualenv would not import).
 - Releases carry their signed SLSA provenance bundle (`nasim-vX.Y.Z.intoto.jsonl`) next to the distributions.
 - The project is registered with the OpenSSF Best Practices programme (project 17733); `.bestpractices.json` records the evidence for each passing-level criterion and both READMEs carry the badge.
 - `SECURITY.md` now lists the supported release lines (1.12.x current, 1.11.x critical fixes until 2027-06-30) and how releases are verified.

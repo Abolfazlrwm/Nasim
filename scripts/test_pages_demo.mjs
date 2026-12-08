@@ -28,7 +28,22 @@ try {
   await page.locator("#verseHits button").first().click();
   assert.equal(await page.locator("#poemNumber").inputValue(), "5");
   assert.match(await page.locator(".selected-verse").innerText(), /صاحب دلان خدا را/);
-  console.log("Pages demo passed: docs link, project path, isolated worker, offline verse lookup.");
+  const copied = new URL(await page.locator("#passageUrl").inputValue());
+  assert.equal(copied.hash, "#ghazal=5&verse=1");
+  // Exercise a recipient's new tab; substitute the deployment under test, not an external service.
+  const recipient = await context.newPage();
+  await recipient.goto(app.href + copied.hash);
+  assert.match(await recipient.locator(".selected-verse:focus").innerText(), /صاحب دلان خدا را/);
+  await recipient.goto(app.href + "#ghazal=5&verse=2");
+  assert.equal(await recipient.locator(".selected-verse small").innerText(), "بیت ۲");
+  await recipient.goto(app.href + "#ghazal=5&verse=999");
+  assert.match(await recipient.locator("#poemTitle").innerText(), /این پیوند/);
+  assert.equal(await recipient.locator("#verses").innerText(), "");
+  assert.equal(await recipient.locator("#passageShare").isHidden(), true);
+  await recipient.goto(app.href + "#ghazal=5");
+  assert.equal(await recipient.locator("#poemNumber").inputValue(), "5");
+  assert.equal(await recipient.locator(".selected-verse").count(), 0);
+  console.log("Pages demo passed: docs link, worker scope, offline search and recipient passage links.");
 } finally {
   await browser.close();
 }

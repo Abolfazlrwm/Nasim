@@ -167,12 +167,51 @@
     try { await Promise.all(["weather", "air"].map((k) => load(k, current, token, force, request.signal))); }
     finally { clearTimeout(timeout); if (generation === token) $("refresh").disabled = false; }
   }
+  let displayedPoem = null;
+  function updatePassageLink() {
+    const verse = Number($("shareVerse").value) || null;
+    $("passageUrl").value = displayedPoem ? M.passageLink(displayedPoem, verse) : "";
+    $("passageFeedback").textContent = "";
+  }
+  function selectLink() {
+    $("passageUrl").focus();
+    $("passageUrl").select();
+    $("passageFeedback").textContent = "پیوند انتخاب شد؛ آن را دستی کپی کنید.";
+  }
+  $("shareVerse").addEventListener("change", updatePassageLink);
+  $("copyPassage").addEventListener("click", async () => {
+    const link = $("passageUrl").value;
+    try {
+      await navigator.clipboard.writeText(link);
+      if ($("passageUrl").value === link) $("passageFeedback").textContent = "پیوند کپی شد.";
+    } catch {
+      if ($("passageUrl").value === link) selectLink();
+    }
+  });
+  $("sendPassage").hidden = typeof navigator.share !== "function";
+  $("sendPassage").addEventListener("click", async () => {
+    const url = $("passageUrl").value;
+    try {
+      await navigator.share({ title: "دیوان حافظ · نسیم", url });
+    } catch (error) {
+      if (error.name !== "AbortError" && $("passageUrl").value === url) selectLink();
+    }
+  });
   function showPoem(poem, selectedVerse = null) {
+    displayedPoem = poem;
+    $("passageShare").open = false;
+    $("passageShare").hidden = !poem;
     if (!poem) {
+      $("shareVerse").replaceChildren();
+      updatePassageLink();
       $("verses").replaceChildren();
       $("poemTitle").textContent = `شمارهٔ غزل باید از ۱ تا ${n(poems.length)} باشد.`;
       return;
     }
+    $("shareVerse").replaceChildren(new Option("غزل کامل", ""), ...poem.couplets.map((pair, i) =>
+      new Option(`بیت ${n(i + 1)} · ${pair[0]}`, String(i + 1))));
+    $("shareVerse").value = selectedVerse === null ? "" : String(selectedVerse);
+    updatePassageLink();
     $("poemNumber").value = poem.id;
     $("poemTitle").textContent = `غزل ${n(poem.id)} حافظ`;
     $("verses").replaceChildren(...poem.couplets.map((pair, index) => {
@@ -271,5 +310,20 @@
     navigator.serviceWorker.register("./worker.js").catch(() => {});
   }
   $("search").value = (new URLSearchParams(location.hash.slice(1)).get("q") || "").slice(0,80);
-  listCities(); showPoem(poems[M.todayPoem(poems.length)]); refresh(false);
+  function followPassage() {
+    const target = M.readPassage(location.hash, poems);
+    if (target.kind === "absent") {
+      showPoem(poems[M.todayPoem(poems.length)]);
+    } else if (target.kind === "invalid") {
+      showPoem(null);
+      $("poemNumber").value = "";
+      $("poemTitle").textContent = "این پیوند به غزل یا بیت موجودی نمی‌رسد. یک شمارهٔ غزل انتخاب کنید.";
+      $("poemTitle").focus();
+    } else {
+      showPoem(target.poem, target.verse);
+      ($("verses").querySelector(".selected-verse") || $("poemTitle")).focus();
+    }
+  }
+  window.addEventListener("hashchange", followPassage);
+  listCities(); followPassage(); refresh(false);
 })();

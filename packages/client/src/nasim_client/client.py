@@ -61,6 +61,22 @@ non-200 status the iterator yields the JSON error body as one line.
 """
 
 
+def _read_and_close(error: urllib.error.HTTPError) -> bytes:
+    """An HTTP error response is still an open connection: read it, then close it."""
+    try:
+        return error.read()
+    finally:
+        error.close()
+
+
+def _lines(response: Any) -> Iterator[str]:
+    """Decode an SSE body line by line; the connection closes when the
+    caller finishes, stops early or drops the iterator."""
+    with response:
+        for line in response:
+            yield line.decode("utf-8", errors="replace")
+
+
 def urllib_stream_transport(timeout: float = 15.0) -> StreamTransport:
     """SSE transport: same stdlib urllib, but lines stay unbuffered."""
 
@@ -74,11 +90,7 @@ def urllib_stream_transport(timeout: float = 15.0) -> StreamTransport:
             all_headers["Content-Type"] = "application/json"
         request = urllib.request.Request(url, method=method, headers=all_headers, data=data)
         response = urllib.request.urlopen(request, timeout=timeout)
-        return (
-            response.status,
-            dict(response.headers.items()),
-            (line.decode("utf-8", errors="replace") for line in response),
-        )
+        return response.status, dict(response.headers.items()), _lines(response)
 
     def failing(
         method: str, url: str, headers: Mapping[str, str], json_body: Any = None
@@ -86,7 +98,8 @@ def urllib_stream_transport(timeout: float = 15.0) -> StreamTransport:
         try:
             return stream(method, url, headers, json_body)
         except urllib.error.HTTPError as error:
-            return error.code, dict(error.headers.items()), iter([error.read().decode("utf-8")])
+            body = _read_and_close(error)
+            return error.code, dict(error.headers.items()), iter([body.decode("utf-8")])
 
     return failing
 
@@ -112,7 +125,7 @@ def urllib_transport(timeout: float = 15.0) -> Transport:
         try:
             return transport(method, url, headers, json_body)
         except urllib.error.HTTPError as error:
-            return error.code, dict(error.headers.items()), error.read()
+            return error.code, dict(error.headers.items()), _read_and_close(error)
 
     return failing
 

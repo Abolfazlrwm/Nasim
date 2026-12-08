@@ -68,6 +68,9 @@ disallow_untyped_decorators = false
 testpaths = ["packages/core/tests", "packages/mcp/tests", "packages/api/tests", "packages/client/tests", "packages/tgbot/tests"]
 # Live-service checks are opt-in: run with `pytest -m integration`.
 addopts = "-m 'not integration'"
+# Any warning (deprecations included) fails the suite, so API drift in
+# Python or a dependency is fixed when it appears, not when it breaks.
+filterwarnings = ["error"]
 markers = [
     "integration: tests that call live external services (opt-in, never run in CI)",
 ]

@@ -9,10 +9,13 @@ project is fully open source (MIT) since v0.2.0.
 
 ### Fixed
 
+- `nasim-client` closed neither HTTP error responses nor streams that the caller stopped reading, leaking a connection per failed or abandoned request (Python 3.14 reports it as a `ResourceWarning`). Error bodies are now read and closed, and the chat stream closes its connection when it is exhausted, closed or dropped. Found by running the suite with warnings as errors.
 - Release integrity: v1.12.1 re-used the versions of four unchanged-looking packages whose READMEs had changed, so PyPI kept the files built from v1.12.0 while the GitHub release carried different files under the same names. The release workflow now runs `scripts/check_published.py`, which refuses to release any file whose version PyPI already has with different contents (`skip-existing` can no longer hide a forgotten version bump); CI shows the same check as a warning on every pull request.
 
 ### Security
 
+- The web app's element helper no longer has an unused `innerHTML` path, and a contract test rejects HTML and code sinks (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `new Function`) in all shipped browser code.
+- Dependabot security updates are enabled in addition to alerts.
 - Every GitHub Action is pinned to a full commit SHA (with its version as a comment), so a moved or hijacked tag cannot change what CI or the release pipeline runs.
 - OpenSSF Scorecard runs weekly and on `main`, uploads its findings to code scanning and publishes the score behind the new README badge.
 - Dependabot now also proposes grouped monthly updates for the locked Python workspace (`uv.lock`, lockfile-only so published lower bounds stay put), the npm test tooling and the container base images.
@@ -23,6 +26,8 @@ project is fully open source (MIT) since v0.2.0.
 
 ### Developer experience
 
+- Project governance is documented: `GOVERNANCE.md` (roles, decisions, access continuity), `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `ROADMAP.md`, and a security assurance case (`docs/security-assurance.md`: requirements, trust boundaries, design principles, CWE mapping, residual risks). `CONTRIBUTING.md` gains coding standards and a test policy; the PR checklist lists the current CI gates.
+- Issue templates are GitHub issue forms with required fields and a platform picker; blank issues are off and security reports are routed to private vulnerability reporting.
 - Optional pre-commit hooks (`.pre-commit-config.yaml`): Ruff lint and format, YAML/TOML/JSON syntax, merge-conflict markers, private keys and large files.
 
 ### Tests
@@ -30,6 +35,7 @@ project is fully open source (MIT) since v0.2.0.
 - CI's coverage gate now measures branch coverage (`--cov-branch`) as well as lines.
 - The rate-limiter and Telegram-bot stall tests use a wider timing margin so they no longer flake under coverage tracing.
 - CI builds every distribution twice and requires byte-identical results, so releases stay reproducible; `docs/releasing.md` explains how to rebuild a tag and match it against PyPI.
+- Pytest treats every warning as an error (`filterwarnings = error`), so deprecations in Python or dependencies fail CI as soon as they appear.
 
 ## [1.12.1] - 2026-12-07
 

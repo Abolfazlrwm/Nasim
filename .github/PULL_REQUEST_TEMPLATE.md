@@ -20,14 +20,15 @@
 - [ ] حریم خصوصی: هیچ داده‌ی کاربری جدید جمع نمی‌شود (PRIVACY.md)
 - [ ] تغییرهای API در ADR مستند شده‌اند (docs/decisions/)
 
-## دروازه‌های کیفیت (همه باید سبز باشند)
+## دروازه‌های کیفیت (همه باید سبز باشند — CI همین‌ها را اجرا می‌کند)
 
-- [ ] `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov-fail-under=85`
+- [ ] `uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api --cov=nasim_client --cov=nasim_tgbot --cov-branch --cov-fail-under=85`
 - [ ] `uv run mypy` (strict)
 - [ ] `uv run ruff check . && uv run ruff format --check .`
-- [ ] `uv run pip-audit --skip-editable`
-- [ ] `uv run mkdocs build --strict`
-- [ ] تست تازه برای هر رفتار تازه؛ تست‌های آفلاین (بدون شبکه)
+- [ ] `python -m unittest discover -s scripts/packaging_tests`
+- [ ] `uv run --group docs mkdocs build --strict`
+- [ ] تست تازه برای هر رفتار تازه و تست بازگشت (regression) برای هر رفع اشکال؛ تست‌ها آفلاین‌اند
+- [ ] اگر محتوای یک بسته‌ی پایتون تغییر کرده، نسخه‌اش پیش از انتشار بالا می‌رود (`scripts/check_published.py`)
 
 ## ارتباط
 

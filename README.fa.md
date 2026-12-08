@@ -67,7 +67,7 @@ print(city["name_fa"], card["lines"], card["interpretation_fa"])
 
 ## توسعه و استقرار
 
-[معماری](docs/architecture.md) · [راهنمای مشارکت](CONTRIBUTING.md) · [استقرار چندپردازه](docs/deploy-workers.md) · [حریم خصوصی](PRIVACY.md) · [گزارش امنیتی](SECURITY.md)
+[معماری](docs/architecture.md) · [راهنمای مشارکت](CONTRIBUTING.md) · [آیین‌نامه‌ی رفتاری](CODE_OF_CONDUCT.md) · [حاکمیت پروژه](GOVERNANCE.md) · [نقشه‌ی راه](ROADMAP.md) · [استقرار چندپردازه](docs/deploy-workers.md) · [حریم خصوصی](PRIVACY.md) · [گزارش امنیتی](SECURITY.md) · [پرونده‌ی تضمین امنیت](docs/security-assurance.md)
 
 ```sh
 uv run ruff check .

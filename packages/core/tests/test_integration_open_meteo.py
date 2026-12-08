@@ -24,8 +24,9 @@ TEHRAN = (35.6892, 51.389)
 
 @pytest.mark.integration
 def test_live_weather_forecast() -> None:
-    provider = OpenMeteoWeatherProvider(httpx.Client(timeout=DEFAULT_TIMEOUT_SECONDS))
-    forecast = provider.get_forecast(*TEHRAN, days=2)
+    with httpx.Client(timeout=DEFAULT_TIMEOUT_SECONDS) as client:
+        provider = OpenMeteoWeatherProvider(client)
+        forecast = provider.get_forecast(*TEHRAN, days=2)
     assert forecast.provider == "open-meteo"
     assert forecast.daily
     assert forecast.timezone == "Asia/Tehran"
@@ -33,7 +34,8 @@ def test_live_weather_forecast() -> None:
 
 @pytest.mark.integration
 def test_live_air_quality() -> None:
-    provider = OpenMeteoAirQualityProvider(httpx.Client(timeout=DEFAULT_TIMEOUT_SECONDS))
-    air = provider.get_air_quality(*TEHRAN)
+    with httpx.Client(timeout=DEFAULT_TIMEOUT_SECONDS) as client:
+        provider = OpenMeteoAirQualityProvider(client)
+        air = provider.get_air_quality(*TEHRAN)
     assert air.provider == "open-meteo"
     assert air.aqi_us is not None and air.aqi_us >= 0

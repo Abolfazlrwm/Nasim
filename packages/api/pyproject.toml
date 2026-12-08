@@ -47,7 +47,7 @@ classifiers = [
 dependencies = [
     "nasim-core>=0.10.1",
     "fastapi>=0.115",
-    "uvicorn[standard]>=0.32",
+    "uvicorn[standard]>=0.55.0",
     "pydantic-settings>=2.6",
 ]
 

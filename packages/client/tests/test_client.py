@@ -11,9 +11,16 @@ BEFORE touching any network.
 
 from __future__ import annotations
 
+import email.message
+import io
 import sys
 import threading
+import types
+import urllib.error
+import urllib.request
+import urllib.response
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -22,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from asgi import asgi_transport, json_body
 from nasim_api.main import build_app
 from nasim_client import NasimApiError, NasimClient
+from nasim_client.client import urllib_stream_transport, urllib_transport
 
 
 @pytest.fixture
@@ -283,3 +291,46 @@ def test_national_directory_and_random_draw(client: NasimClient) -> None:
     assert entry["lat"] is None and client.directory_city(entry["admin_id"]) == entry
     first = client.draw_verse()
     assert client.draw_verse(first["card_id"])["card_id"] != first["card_id"]
+
+
+class _TrackedBody(io.BytesIO):
+    """A response body that records whether the transport closed it."""
+
+
+def _http_error(code: int, body: bytes) -> tuple[urllib.error.HTTPError, _TrackedBody]:
+    fp = _TrackedBody(body)
+    headers = email.message.Message()
+    headers["Content-Type"] = "application/json"
+    return urllib.error.HTTPError("http://nasim.test/x", code, "error", headers, fp), fp
+
+
+@pytest.mark.parametrize("make_transport", [urllib_transport, urllib_stream_transport])
+def test_http_error_bodies_are_read_and_closed(
+    monkeypatch: pytest.MonkeyPatch, make_transport: Any
+) -> None:
+    # Regression: an unclosed HTTPError keeps its connection open; Python
+    # 3.14 reports it as a ResourceWarning ("Implicitly cleaning up").
+    error, fp = _http_error(429, b'{"detail": {"code": "quota"}}')
+
+    def refuse(*_args: Any, **_kwargs: Any) -> Any:
+        raise error
+
+    monkeypatch.setattr(urllib.request, "urlopen", refuse)
+    status, _headers, body = make_transport()("GET", "http://nasim.test/x", {})
+    assert status == 429
+    text = body if isinstance(body, bytes) else "".join(body).encode()
+    assert b"quota" in text
+    assert fp.closed
+
+
+def test_stream_closes_the_connection_when_the_caller_stops_early(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    body = _TrackedBody(b"data: one\n\ndata: two\n\n")
+    response = urllib.response.addinfourl(body, email.message.Message(), "http://nasim.test", 200)
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *_a, **_k: response)
+    _status, _headers, lines = urllib_stream_transport()("POST", "http://nasim.test/x", {})
+    assert next(iter(lines)) == "data: one\n"
+    assert isinstance(lines, types.GeneratorType)
+    lines.close()
+    assert body.closed

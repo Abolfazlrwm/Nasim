@@ -9,6 +9,7 @@ project is fully open source (MIT) since v0.2.0.
 
 ### Fixed
 
+- `nasim-client` closed neither HTTP error responses nor streams that the caller stopped reading, leaking a connection per failed or abandoned request (Python 3.14 reports it as a `ResourceWarning`). Error bodies are now read and closed, and the chat stream closes its connection when it is exhausted, closed or dropped. Found by running the suite with warnings as errors.
 - Release integrity: v1.12.1 re-used the versions of four unchanged-looking packages whose READMEs had changed, so PyPI kept the files built from v1.12.0 while the GitHub release carried different files under the same names. The release workflow now runs `scripts/check_published.py`, which refuses to release any file whose version PyPI already has with different contents (`skip-existing` can no longer hide a forgotten version bump); CI shows the same check as a warning on every pull request.
 
 ### Security

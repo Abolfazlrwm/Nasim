@@ -22,7 +22,8 @@ how PyPI publishing is set up once, and how to verify or repair a release.
 
 ## Cut a release
 
-1. On a branch, bump the versions that changed (pyproject and module
+1. On a branch, bump the root version and `extension/manifest.json` (they
+   must match), bump the packages that changed (pyproject and module
    `__version__`), update the `nasim-core` floors if its minor version
    moved, run `uv lock`, and move the `Unreleased` notes into the new
    changelog section.

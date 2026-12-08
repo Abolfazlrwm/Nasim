@@ -7,6 +7,8 @@ project is fully open source (MIT) since v0.2.0.
 
 ## Unreleased
 
+- Companion: compare bookmarked cities using saved temperature and US AQI, with independent receipt times and no background fetch. Expired or malformed records are not rendered. Existing favorites are preserved.
+
 ## [1.12.2] - 2026-12-08
 
 Release-integrity and hardening patch. Package versions: `nasim-core` 0.10.2, `nasim-api` 0.18.2, `nasim-mcp` 0.8.2, `nasim-client` 0.4.2, `nasim-tgbot` 0.3.1. Every package moves so that PyPI and the GitHub release carry the same files again (see *Fixed*). No API or configuration changes; upgrading needs no action.

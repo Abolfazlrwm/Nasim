@@ -28,28 +28,47 @@ try {
   browser = await chromium.launch({ channel: process.env.NASIM_TEST_BROWSER || "chrome", headless:true });
   const context = await browser.newContext({ viewport:{ width:390, height:844 } });
   let airAvailable = true;
+  let weatherTemperature = 12;
+  let upstreamRequests = 0;
   const fulfill = (route, data) => route.fulfill({ contentType:"application/json", headers:{"Access-Control-Allow-Origin":"*"}, body: JSON.stringify(data) });
   await context.route("https://api.open-meteo.com/**", (route) => fulfill(route, {
-    current:{time:"2026-12-07T07:15", temperature_2m:17, wind_speed_10m:7, relative_humidity_2m:45},
+    current:{time:"2026-12-07T07:15", temperature_2m:weatherTemperature, wind_speed_10m:7, relative_humidity_2m:45},
     hourly:{time:["2026-12-07T09:00"], temperature_2m:[18], wind_speed_10m:[8], precipitation_probability:[5], is_day:[1]},
     daily:{time:["2026-12-07"], temperature_2m_min:[10], temperature_2m_max:[19], precipitation_probability_max:[5]},
   }));
   await context.route("https://air-quality-api.open-meteo.com/**", (route) => airAvailable
     ? fulfill(route, { current:{time:"2026-12-07T07:00", us_aqi:55} }) : route.abort());
   const page = await context.newPage();
+  page.on("request", (request) => {
+    if (new URL(request.url()).hostname.endsWith(".open-meteo.com")) upstreamRequests++;
+  });
   const errors = [];
   page.on("pageerror", (err) => errors.push(err.message));
   const url = `http://127.0.0.1:${server.address().port}/companion/index.html`;
   await page.goto(url);
   await page.waitForFunction(() => document.querySelector("#weatherStatus").textContent.includes("به‌روز"));
-  assert.equal(await page.locator("#temp").innerText(), "۱۷°");
+  assert.equal(await page.locator("#temp").innerText(), "۱۲°");
   assert.match(await page.locator("#walk").innerText(), /۰۹:۰۰/);
+  await page.waitForFunction(() => !document.querySelector("#refresh").disabled);
+  const requestsBeforeBoard = upstreamRequests;
+  await page.locator("#savedBoard summary").click();
+  assert.match(await page.locator("#savedRows").innerText(), /ابتدا یک شهر/);
+  await page.locator("#star").click();
+  const firstCity = await page.locator("#cities").inputValue();
+  assert.match(await page.locator("#savedRows article").innerText(), /دما: ۱۲°/);
+  assert.equal(upstreamRequests, requestsBeforeBoard);
+  weatherTemperature = 17;
   await page.locator("#search").fill("shiraz");
   assert.equal(await page.locator("#cities option").count(), 2);
   await page.locator("#cities").selectOption({index:1});
   await page.waitForFunction(() => document.querySelector("#airStatus").textContent.includes("به‌روز"));
   await page.locator("#star").click();
-  assert.equal(await page.locator("#favorites button").innerText(), "شیراز");
+  await page.waitForFunction(() => !document.querySelector("#refresh").disabled);
+  assert.equal(await page.locator("#favorites button").last().innerText(), "شیراز");
+  const rows = page.locator("#savedRows article");
+  assert.equal(await rows.count(), 2);
+  assert.match(await rows.last().innerText(), /دما: ۱۷°/);
+  assert.equal(await rows.last().locator("time").count(), 2);
   airAvailable = false;
   await page.locator("#refresh").click();
   await page.waitForFunction(() => document.querySelector("#airStatus").textContent.includes("ذخیره‌شده"));
@@ -76,9 +95,27 @@ try {
   assert.equal(await chat.locator("#log p").count(), 0);
   await chat.locator("#disconnect").click();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  // Offline: one expired source in the first city and one damaged forecast in the active city.
+  await page.evaluate((firstId) => {
+    const prefix = "nasim.companion.1.";
+    const firstAir = prefix + "air." + firstId;
+    const air = JSON.parse(localStorage.getItem(firstAir));
+    air.at -= 7 * 86400000;
+    localStorage.setItem(firstAir, JSON.stringify(air));
+    const weatherKey = prefix + "weather." + document.querySelector("#cities").value;
+    const weather = JSON.parse(localStorage.getItem(weatherKey));
+    weather.value.days = {};
+    localStorage.setItem(weatherKey, JSON.stringify(weather));
+  }, firstCity);
   await context.unrouteAll({behavior:"wait"});
   await context.setOffline(true);
   await page.reload();
+  await page.waitForFunction(() => document.querySelector("#weatherStatus").textContent.includes("داده‌ای دریافت نشد"));
+  await page.locator("#savedBoard summary").click();
+  assert.match(await rows.first().innerText(), /دما: ۱۲°/);
+  assert.match(await rows.first().innerText(), /شاخص هوای آمریکا: دادهٔ ذخیره‌شده ندارد/);
+  assert.match(await rows.last().innerText(), /دما: دادهٔ ذخیره‌شده ندارد/);
+  assert.match(await rows.last().innerText(), /شاخص هوای آمریکا: ۵۵/);
   await page.locator("#poemNumber").fill("1");
   await page.locator("#readPoem").click();
   assert.match(await page.locator("#verses").innerText(), /الا یا ایها الساقی/);
@@ -93,12 +130,27 @@ try {
   assert.equal(await page.locator("#falResult").innerText(), "");
   await page.locator("#drawFal").click();
   assert.notEqual(await page.locator("#falResult").getAttribute("data-card"), first);
-  const unlocated = await page.evaluate(() => window.NasimCatalog.cities.find((c) => c.lat === null).id);
-  await page.locator("#cities").selectOption(String(unlocated));
+  const withoutCoords = await page.evaluate(() => window.NasimCatalog.cities.filter((c) => c.lat === null).slice(0, 3).map((c) => c.id));
+  const requestsBeforePaging = upstreamRequests;
+  for (const id of withoutCoords) {
+    await page.locator("#cities").selectOption(String(id));
+    await page.locator("#star").click();
+  }
+  assert.equal(await rows.count(), 4);
+  await page.locator("#savedNext").click();
+  assert.equal(await rows.count(), 1);
+  assert.match(await rows.innerText(), /مختصات مستند ندارد/);
+  await page.locator("#savedPrev").click();
+  assert.equal(await rows.count(), 4);
+  await page.locator("#savedNext").click();
+  await page.locator("#star").click();
+  assert.equal(await rows.count(), 4);
+  assert.equal(await page.locator("#savedPages").isHidden(), true);
+  assert.equal(upstreamRequests, requestsBeforePaging);
   assert.match(await page.locator("#weatherStatus").innerText(), /مختصات مستند/);
   assert.equal(await page.locator("#temp").innerText(), "—");
   assert.deepEqual(errors, []);
-  console.log("Companion browser E2E passed: search, saved city, hourly plan, partial upstream failure, installed offline reload, Hafez and RTL mobile layout.");
+  console.log("Companion browser E2E passed: search, paged saved-city snapshots, invalid and expired offline data, hourly plan, partial upstream failure, installed offline reload, Hafez and RTL mobile layout.");
 } finally {
   if (browser) await browser.close();
   await new Promise((done) => server.close(done));

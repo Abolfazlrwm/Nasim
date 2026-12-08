@@ -5,7 +5,7 @@
 
 "use strict";
 
-const SHELL = "nasim-shell-v12";
+const SHELL = "nasim-shell-v13";
 const DATA = "nasim-data-v12";
 
 const SHELL_ASSETS = [

@@ -52,7 +52,8 @@ then:
 3. writes a CycloneDX SBOM of the locked runtime dependencies;
 4. records SLSA build provenance for every file
    (`actions/attest-build-provenance`);
-5. creates the GitHub release with the distributions and the SBOM;
+5. creates the GitHub release with the distributions, the SBOM and the
+   signed provenance bundle (`nasim-vX.Y.Z.intoto.jsonl`);
 6. publishes to PyPI, one job per package, when publishing is enabled
    (below). Each job waits for approval in its `pypi-<package>` environment.
 

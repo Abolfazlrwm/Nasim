@@ -32,6 +32,47 @@
     $("cities").replaceChildren(...options);
     $("cities").value = matches.some((c) => c.id === city.id) ? String(city.id) : "";
   }
+  const pageSize = 4;
+  let savedPage = 0;
+  let expiryTimer;
+  function renderSavedBoard() {
+    clearTimeout(expiryTimer);
+    if (!$("savedBoard").open || document.hidden) return;
+    const now = Date.now();
+    let nextExpiry = Infinity;
+    const pages = Math.ceil(favorites.length / pageSize);
+    savedPage = Math.min(Math.max(0, savedPage), Math.max(0, pages - 1));
+    const start = savedPage * pageSize;
+    const cards = favorites.slice(start, start + pageSize).map((id) => {
+      const c = catalogById.get(id);
+      const card = node("article");
+      card.append(node("h3", c.name_fa), node("small", `${c.province_fa} · ${c.county_fa}`));
+      if (!M.numeric(c.lat) || !M.numeric(c.lon)) {
+        card.append(node("p", "مختصات مستند ندارد؛ پیش‌بینی در دسترس نیست."));
+        return card;
+      }
+      for (const kind of ["weather", "air"]) {
+        const record = M.cacheEntry(kind, read(`${kind}.${id}`, null), now);
+        const label = kind === "weather" ? "دما" : "شاخص هوای آمریکا";
+        if (!record) {
+          card.append(node("p", `${label}: دادهٔ ذخیره‌شده ندارد`));
+          continue;
+        }
+        const value = kind === "weather" ? `${n(record.value.temp)}°` : n(record.value.aqi);
+        const received = node("time", `دریافت ${stamp.format(record.at)}`);
+        received.dateTime = new Date(record.at).toISOString();
+        card.append(node("p", `${label}: ${value}`), received);
+        nextExpiry = Math.min(nextExpiry, record.at + M.CACHE_LIFETIME);
+      }
+      return card;
+    });
+    $("savedRows").replaceChildren(...(cards.length ? cards : [node("p", "برای مقایسه، ابتدا یک شهر را نشان کنید.")]));
+    $("savedPages").hidden = pages < 2;
+    $("savedPrev").disabled = savedPage === 0;
+    $("savedNext").disabled = savedPage + 1 >= pages;
+    $("savedPage").textContent = pages > 1 ? `صفحهٔ ${n(savedPage + 1)} از ${n(pages)}` : "";
+    if (Number.isFinite(nextExpiry)) expiryTimer = setTimeout(renderSavedBoard, Math.max(1, nextExpiry - Date.now()));
+  }
   function stars() {
     const active = favorites.includes(city.id);
     $("star").setAttribute("aria-pressed", String(active));
@@ -43,6 +84,7 @@
       button.addEventListener("click", () => select(id));
       return button;
     }));
+    renderSavedBoard();
   }
   function select(id) {
     if (!catalogById.has(id)) return;
@@ -74,7 +116,7 @@
   }
   async function load(kind, current, token, force, signal) {
     const key = `${kind}.${current.id}`;
-    const cached = M.cacheEntry(read(key, null));
+    const cached = M.cacheEntry(kind, read(key, null));
     const status = $(kind === "air" ? "airStatus" : "weatherStatus");
     paint(kind, cached?.value);
     if (!force && cached && Date.now() - cached.at < 10 * 60000) {
@@ -90,6 +132,7 @@
       if (token !== generation) return;
       const at = Date.now();
       save(key, { at, value });
+      if (favorites.includes(current.id)) renderSavedBoard();
       paint(kind, value, true);
       status.textContent = `به‌روز شد · دریافت ${stamp.format(at)}`;
     } catch {
@@ -134,6 +177,16 @@
       return line;
     }));
   }
+  $("savedBoard").addEventListener("toggle", renderSavedBoard);
+  document.addEventListener("visibilitychange", renderSavedBoard);
+  $("savedPrev").addEventListener("click", () => {
+    savedPage--;
+    renderSavedBoard();
+  });
+  $("savedNext").addEventListener("click", () => {
+    savedPage++;
+    renderSavedBoard();
+  });
   $("search").addEventListener("input", listCities);
   $("cities").addEventListener("change", () => select(Number($("cities").value)));
   $("star").addEventListener("click", () => {

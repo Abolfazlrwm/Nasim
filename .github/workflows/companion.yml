@@ -20,33 +20,33 @@ jobs:
   web:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: python3 scripts/package_companion.py --check && node scripts/test_companion.mjs && node scripts/test_extension.mjs
       - run: python3 scripts/package_companion.py --stage dist/web
       - run: npm ci --ignore-scripts --prefix scripts/companion-e2e
       - run: node scripts/companion-e2e/companion.mjs dist/web
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: nasim-web, path: dist/web, if-no-files-found: error}
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: nasim-extension, path: extension, if-no-files-found: error}
   android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: {distribution: temurin, java-version: '17'}
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with: {gradle-version: '8.9'}
       - run: python3 scripts/package_companion.py --stage platforms/android/app/src/main/assets
       - run: gradle --no-daemon -p platforms/android :app:assembleDebug :app:lintDebug
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: nasim-android-preview, path: platforms/android/app/build/outputs/apk/debug/*.apk, if-no-files-found: error}
       - name: Enable KVM for the Android emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
           arch: x86_64
@@ -56,17 +56,17 @@ jobs:
   windows:
     runs-on: windows-2022
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with: {dotnet-version: '8.0.x'}
       - run: python scripts/package_companion.py --stage platforms/windows/Web
       - run: dotnet publish platforms/windows/Nasim.csproj -c Release -r win-x64 --self-contained true -o dist/windows
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: nasim-windows-x64, path: dist/windows, if-no-files-found: error}
   ios:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: python3 scripts/package_companion.py --stage platforms/ios/Web
       - run: command -v xcodegen || brew install xcodegen
       - working-directory: platforms/ios
@@ -77,7 +77,7 @@ jobs:
           mkdir -p ../../dist/ios
           ditto -ck --keepParent "$RUNNER_TEMP/sim/Build/Products/Release-iphonesimulator/NasimCompanion.app" ../../dist/ios/Nasim-iOS-Simulator.zip
           ditto -ck --keepParent "$RUNNER_TEMP/device/Build/Products/Release-iphoneos/NasimCompanion.app" ../../dist/ios/Nasim-iOS-Device-Unsigned.zip
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: {name: nasim-ios, path: dist/ios/*.zip, if-no-files-found: error}
       - name: Run the offline catalog inside an iPhone simulator
         working-directory: platforms/ios

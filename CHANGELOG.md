@@ -7,6 +7,10 @@ project is fully open source (MIT) since v0.2.0.
 
 ## Unreleased
 
+## [1.12.2] - 2026-12-08
+
+Release-integrity and hardening patch. Package versions: `nasim-core` 0.10.2, `nasim-api` 0.18.2, `nasim-mcp` 0.8.2, `nasim-client` 0.4.2, `nasim-tgbot` 0.3.1. Every package moves so that PyPI and the GitHub release carry the same files again (see *Fixed*). No API or configuration changes; upgrading needs no action.
+
 ### Fixed
 
 - `nasim-client` closed neither HTTP error responses nor streams that the caller stopped reading, leaking a connection per failed or abandoned request (Python 3.14 reports it as a `ResourceWarning`). Error bodies are now read and closed, and the chat stream closes its connection when it is exhausted, closed or dropped. Found by running the suite with warnings as errors.

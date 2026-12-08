@@ -27,7 +27,7 @@ uv run uvicorn nasim_api.app:app --reload   # PWA at :8000, API docs at :8000/do
 
 ```bash
 uv run pytest --cov=nasim --cov=nasim_mcp --cov=nasim_api \
-  --cov=nasim_client --cov=nasim_tgbot --cov-fail-under=85
+  --cov=nasim_client --cov=nasim_tgbot --cov-branch --cov-fail-under=85
 uv run mypy                    # strict
 uv run ruff check .            # lint
 uv run ruff format --check .   # formatting
@@ -76,13 +76,49 @@ add an action; Dependabot updates both together.
    `docs/decisions/` — follow the numbering, update the index in
    `mkdocs.yml`.
 
+## Coding standards
+
+The standards are enforced by tools, so a review never argues about style:
+
+- **Python:** [PEP 8](https://peps.python.org/pep-0008/) as implemented by
+  Ruff (`ruff check`, `ruff format`, line length 100, rules configured in
+  `pyproject.toml`; bare `except` is rejected) and strict mypy, so every
+  function is fully typed. Failures surface as typed exceptions or structured
+  error responses, never as swallowed errors.
+- **JavaScript:** dependency-free ES modules, `"use strict"`, DOM built with
+  `createElement`/`textContent` (HTML and code sinks are rejected by
+  `scripts/packaging_tests/test_web_sinks.py`).
+- **Workflows:** actions pinned to commit SHAs, explicit least-privilege
+  `permissions` (`scripts/packaging_tests/test_workflows.py`).
+- **Security:** follow the rules in [SECURITY.md](SECURITY.md) and the
+  [security assurance case](docs/security-assurance.md); compare secrets
+  with `secrets.compare_digest`, bind SQL parameters, never build URLs from
+  user input.
+
+## Test policy
+
+- Every new feature and every bug fix comes with automated tests in the same
+  pull request; a bug fix includes a regression test that fails without it.
+- Tests are offline and deterministic: inject fakes instead of calling the
+  network, and never depend on wall-clock timing margins that a slow runner
+  can miss.
+- The CI coverage floor (85% of lines and branches) must not go down; keep
+  new code at least as well covered as its surroundings.
+- Do not delete or skip a legitimate test to make a change pass.
+
 ## Commit and PR conventions
+
+- Contributions are accepted under the project's [MIT licence](LICENSE)
+  (inbound = outbound): by opening a pull request you confirm that you may
+  submit the work under that licence.
 
 - Conventional commits: `feat(api): …`, `fix(core): …`, `docs: …`,
   `test(mcp): …` (see `git log` for the existing style).
 - One PR = one coherent change; fill the PR checklist template.
-- Bug reports and feature requests use the issue templates; security
+- Bug reports and feature requests use the issue forms; security
   issues go the private route in [SECURITY.md](SECURITY.md).
+- Everyone follows the [Code of Conduct](CODE_OF_CONDUCT.md); how
+  decisions are made is described in [GOVERNANCE.md](GOVERNANCE.md).
 
 ## Releasing (maintainer)
 

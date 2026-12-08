@@ -9,7 +9,11 @@ how PyPI publishing is set up once, and how to verify or repair a release.
   section) follows the version in the root `pyproject.toml`.
 - Each **Python distribution** keeps its own SemVer version in
   `packages/<name>/pyproject.toml` and only moves when that package changes.
-  Its module `__version__` must match; tests enforce it.
+  "Changes" means anything in its sdist or wheel, including its tests and
+  README: PyPI never replaces a published file, so changed contents need a
+  new version. `scripts/check_published.py` compares the built files with
+  PyPI; CI warns and the release workflow refuses a release that forgets a
+  bump. Its module `__version__` must match; tests enforce it.
 - `nasim-api`, `nasim-mcp` and `nasim-tgbot` require the **current
   `nasim-core` minor series** (`nasim-core>=X.Y.Z` with the same `X.Y`);
   the packaging tests fail when the floor lags behind.
@@ -30,6 +34,7 @@ how PyPI publishing is set up once, and how to verify or repair a release.
     python -m unittest discover -s scripts/packaging_tests
     uv build --all-packages --out-dir dist
     uv run --no-project --with trove-classifiers python scripts/verify_distributions.py dist
+    python scripts/check_published.py dist   # no "conflict": every changed package was bumped
     ```
 
 3. Open a pull request and merge it once CI, CodeQL and (for UI or data
@@ -46,9 +51,10 @@ The [Release workflow](https://github.com/Abolfazlrwm/Nasim/actions/workflows/re
 then:
 
 1. checks the tag against the version and changelog;
-2. builds every sdist and wheel once, runs `twine check --strict`, and
-   installs the wheels into a clean environment
-   (`scripts/verify_distributions.py`);
+2. builds every sdist and wheel once, runs `twine check --strict`, refuses
+   any file whose version PyPI already has with different contents
+   (`scripts/check_published.py`), and installs the wheels into a clean
+   environment (`scripts/verify_distributions.py`);
 3. writes a CycloneDX SBOM of the locked runtime dependencies;
 4. records SLSA build provenance for every file
    (`actions/attest-build-provenance`);
@@ -117,6 +123,31 @@ python -m venv /tmp/check && /tmp/check/bin/pip install nasim-core
 
 On PyPI, each file uploaded by the workflow shows its provenance (a PEP 740
 attestation that names this repository and workflow).
+
+### Rebuild a release yourself
+
+The builds are reproducible: hatchling writes fixed timestamps and a stable
+file order, and CI builds everything twice and compares the bytes. Rebuilding
+a tag therefore reproduces the files on PyPI:
+
+```sh
+git switch --detach vX.Y.Z
+uv build --all-packages --out-dir /tmp/rebuild
+python scripts/check_published.py /tmp/rebuild   # every file: "published"
+```
+
+Sdists match PyPI byte for byte on any system; a wheel built on Windows or
+macOS differs only in the zip "made by" field, which the script ignores after
+comparing every entry's contents, mode and timestamp.
+
+> **Known exception, v1.12.1.** That release kept the versions of
+> `nasim-core` 0.10.1, `nasim-mcp` 0.8.1, `nasim-client` 0.4.1 and
+> `nasim-tgbot` 0.3.0 although their READMEs had changed. PyPI kept the
+> files from the first upload (built from `v1.12.0`), while the GitHub
+> release of v1.12.1 carries rebuilt files with the same names. Both sets are
+> attested by this repository's workflow; install from PyPI, or rebuild
+> `v1.12.0` to reproduce those four packages. The release gate above now
+> prevents this.
 
 ## When something goes wrong
 

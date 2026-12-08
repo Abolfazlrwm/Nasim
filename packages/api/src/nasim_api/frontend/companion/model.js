@@ -21,6 +21,30 @@
     return cities.filter((c) => [c.name_fa, c.name_en, c.province_fa, c.province_en, c.alias, c.county_fa]
       .some((field) => norm(field).includes(term)));
   }
+  function createVerseFinder(poems) {
+    const fold = (value) => norm(value).replace(/[\u0640\u064b-\u065f\u0670]/g, "");
+    const rows = poems.flatMap((poem) => poem.couplets.map((lines, i) => ({
+      poemId: poem.id, verse: i + 1, lines, keys: lines.map(fold),
+    })));
+    return (query) => {
+      const term = fold(query);
+      if (!term) return [];
+      const hits = [];
+      for (const row of rows) {
+        let score = 0;
+        let best = 0;
+        for (const [index, key] of row.keys.entries()) {
+          const rank = key === term ? 3 : key.startsWith(term) ? 2 : key.includes(term) ? 1 : 0;
+          if (rank > score) {
+            score = rank;
+            best = index;
+          }
+        }
+        if (score) hits.push({ poemId: row.poemId, verse: row.verse, line: row.lines[best], score });
+      }
+      return hits.sort((a, b) => b.score - a.score || a.poemId - b.poemId || a.verse - b.verse);
+    };
+  }
   function endpoint(kind, city) {
     if (!numeric(city.lat) || !numeric(city.lon)) throw new Error("unlocated city");
     const air = kind === "air";
@@ -94,5 +118,5 @@
         && numeric(walk.wind) && numeric(walk.rain))) return null;
     return record;
   }
-  globalThis.NasimCompanion = { CACHE_LIFETIME, search, endpoint, parse, category, todayPoem, cacheEntry, numeric, walkWindow };
+  globalThis.NasimCompanion = { CACHE_LIFETIME, search, createVerseFinder, endpoint, parse, category, todayPoem, cacheEntry, numeric, walkWindow };
 })();

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: گزارش آسیب‌پذیری امنیتی (Security vulnerability)
+    url: https://github.com/Abolfazlrwm/Nasim/security/advisories/new
+    about: محرمانه گزارش دهید، نه در issue عمومی — Report privately.
+  - name: مستندات (Documentation)
+    url: https://abolfazlrwm.github.io/Nasim/
+    about: راهنمای نصب، API، MCP و استقرار.

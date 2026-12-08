@@ -1,0 +1,37 @@
+name: درخواست قابلیت (Feature request)
+description: «اگر این هم بود عالی می‌شد» — پیشنهاد خود را بگویید
+labels: ["enhancement"]
+assignees: ["Abolfazlrwm"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        پیش از ارسال، [نقشه‌ی راه](https://github.com/Abolfazlrwm/Nasim/blob/main/ROADMAP.md) را ببینید.
+        نسیم فارسی‌محور، صادق در برچسب‌گذاری داده و بدون ذخیره‌ی حساب کاربری در API است
+        ([PRIVACY.md](https://github.com/Abolfazlrwm/Nasim/blob/main/PRIVACY.md)).
+  - type: textarea
+    id: problem
+    attributes:
+      label: مسئله‌ای که می‌خواهید حل شود (Problem)
+      description: چه سناریویی امروز پوشش داده نمی‌شود؟ مثلاً «دریافت هشدار آلودگی هوا برای تبریز».
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: راه‌حل پیشنهادی (Proposed solution)
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: جایگزین‌های در نظر گرفته‌شده (Alternatives considered)
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: اصول طراحی نسیم (Design principles)
+      options:
+        - label: پیام‌ها و برچسب‌های کاربر فارسی‌اند.
+          required: true
+        - label: برآورد مدل به‌عنوان اندازه‌گیری ایستگاه معرفی نمی‌شود.
+          required: true

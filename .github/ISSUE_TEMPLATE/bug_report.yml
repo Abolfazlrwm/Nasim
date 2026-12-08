@@ -1,0 +1,65 @@
+name: گزارش اشکال (Bug report)
+description: «چیزی خراب است» — بگویید چه چیزی، کجا و چگونه
+labels: ["bug"]
+assignees: ["Abolfazlrwm"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        گزارش‌های امنیتی را **عمومی** مطرح نکنید — از
+        [مسیر محرمانه‌ی SECURITY.md](https://github.com/Abolfazlrwm/Nasim/security/advisories/new) استفاده کنید.
+        Please do not report security problems here; use private vulnerability reporting.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: چه اتفاقی افتاد؟ (What happened?)
+      description: توضیح روشن و کوتاه از اشکال (فارسی یا انگلیسی).
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: مراحل بازتولید (Steps to reproduce)
+      placeholder: |
+        1. به «…» بروید
+        2. «…» را بزنید
+        3. خطای «…» ظاهر می‌شود
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: رفتار مورد انتظار (Expected behaviour)
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: بستر (Where)
+      multiple: true
+      options:
+        - وب‌اپ / PWA (web app)
+        - نسیم همراه (companion web)
+        - Android
+        - iOS
+        - Windows
+        - افزونه‌ی مرورگر (browser extension)
+        - HTTP API
+        - MCP server
+        - بات تلگرام / Mini App
+        - کتابخانه‌ی پایتون (nasim-core / nasim-client)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: نسخه (Version)
+      description: نسخه‌ی انتشار یا بسته، مثلاً v1.12.1 یا nasim-api 0.18.1
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: محیط و شواهد (Environment and evidence)
+      description: مرورگر و سیستم‌عامل، خروجی کنسول، و شناسه‌ی درخواست (`X-Request-ID`) اگر موجود است.
+      render: text

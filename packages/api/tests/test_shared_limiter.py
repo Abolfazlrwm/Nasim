@@ -150,13 +150,14 @@ class TestEventLoop:
         self, db_path: str, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         # BEGIN IMMEDIATE waits up to busy_timeout (5 s) for other workers;
-        # simulate that wait and check the server keeps serving meanwhile.
+        # simulate a 1 s wait: inline it freezes the loop for >= 1 s, off the
+        # loop the longest gap stays far below half of that, even under tracing.
         original_hit = SqliteSlidingWindowRateLimiter.hit
 
         def contended_hit(
             self: SqliteSlidingWindowRateLimiter, key: str, now: float | None = None
         ) -> tuple[bool, float]:
-            time.sleep(0.4)
+            time.sleep(1.0)
             return original_hit(self, key, now)
 
         monkeypatch.setattr(SqliteSlidingWindowRateLimiter, "hit", contended_hit)
@@ -179,7 +180,7 @@ class TestEventLoop:
         beats.append(time.perf_counter())
         assert response.status_code == 200
         longest_stall = max(later - earlier for earlier, later in pairwise(beats))
-        assert longest_stall < 0.2, f"event loop stalled for {longest_stall:.2f} s"
+        assert longest_stall < 0.5, f"event loop stalled for {longest_stall:.2f} s"
 
     def test_in_memory_limiter_stays_on_the_loop(self) -> None:
         # No I/O, no thread hop: the default store answers inline.

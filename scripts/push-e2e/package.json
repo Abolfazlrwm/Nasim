@@ -2,6 +2,6 @@
   "private": true,
   "description": "Dev-only harness that cross-validates NASIM's dependency-free push sender against the reference web-push implementation. Not part of any runtime.",
   "dependencies": {
-    "web-push": "^3.6.7"
+    "web-push": "^4.0.0"
   }
 }

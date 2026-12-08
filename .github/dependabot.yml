@@ -14,15 +14,27 @@ updates:
     commit-message:
       prefix: ci
 
-  # The locked Python workspace (uv.lock): runtime and development tools.
+  # The locked Python workspace. lockfile-only: refresh uv.lock (tested in
+  # CI) but never raise the published lower bounds in pyproject.toml, which
+  # would narrow what users of the libraries can install.
   - package-ecosystem: uv
     directory: /
+    versioning-strategy: lockfile-only
     schedule:
       interval: monthly
     open-pull-requests-limit: 3
     groups:
       python-minor-and-patch:
         update-types: [minor, patch]
+    commit-message:
+      prefix: build
+
+  # Digest-pinned base images of the API container.
+  - package-ecosystem: docker
+    directory: /packages/api
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
     commit-message:
       prefix: build
 

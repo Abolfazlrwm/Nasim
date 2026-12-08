@@ -1,6 +1,6 @@
 [project]
 name = "nasim-client"
-version = "0.4.1"
+version = "0.4.2"
 description = "Typed, dependency-free Python client for the NASIM (نسیم) HTTP API."
 readme = "README.md"
 requires-python = ">=3.11"

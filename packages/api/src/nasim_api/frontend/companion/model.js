@@ -21,6 +21,31 @@
     return cities.filter((c) => [c.name_fa, c.name_en, c.province_fa, c.province_en, c.alias, c.county_fa]
       .some((field) => norm(field).includes(term)));
   }
+  function passageLink(poem, verse = null) {
+    if (!Number.isSafeInteger(poem?.id) || poem.id < 1 || (verse !== null
+        && !(Number.isSafeInteger(verse) && verse >= 1 && verse <= poem.couplets.length))) {
+      throw new RangeError("invalid Hafez passage");
+    }
+    // Portable from a native WebView or private deployment; never reuse location.href.
+    const base = "https://abolfazlrwm.github.io/Nasim/demo/companion/index.html";
+    return `${base}#ghazal=${poem.id}${verse === null ? "" : `&verse=${verse}`}`;
+  }
+  function readPassage(hash, poems) {
+    const params = new URLSearchParams(hash.replace(/^#/, ""));
+    if (!params.has("ghazal") && !params.has("verse")) return { kind: "absent" };
+    function numberAt(key) {
+      const values = params.getAll(key);
+      if (values.length !== 1 || !/^[1-9]\d{0,8}$/.test(values[0])) return null;
+      return Number(values[0]);
+    }
+    const id = numberAt("ghazal");
+    const poem = poems.find((entry) => entry.id === id);
+    const verse = numberAt("verse");
+    if (!poem || (params.has("verse") && (verse === null || verse > poem.couplets.length))) {
+      return { kind: "invalid" };
+    }
+    return { kind: "passage", poem, verse };
+  }
   function createVerseFinder(poems) {
     const fold = (value) => norm(value).replace(/[\u0640\u064b-\u065f\u0670]/g, "");
     const rows = poems.flatMap((poem) => poem.couplets.map((lines, i) => ({
@@ -118,5 +143,5 @@
         && numeric(walk.wind) && numeric(walk.rain))) return null;
     return record;
   }
-  globalThis.NasimCompanion = { CACHE_LIFETIME, search, createVerseFinder, endpoint, parse, category, todayPoem, cacheEntry, numeric, walkWindow };
+  globalThis.NasimCompanion = { CACHE_LIFETIME, search, createVerseFinder, passageLink, readPassage, endpoint, parse, category, todayPoem, cacheEntry, numeric, walkWindow };
 })();

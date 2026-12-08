@@ -43,7 +43,18 @@
   <button type="button" id="prevVerses">نتایج قبلی</button>
   <button type="button" id="nextVerses">نتایج بعدی</button>
 </div>
-<div class="controls"><label>شمارهٔ غزل<input id="poemNumber" type="number" min="1" max="495" inputmode="numeric"></label><div class="actions"><button id="readPoem" type="button">خواندن</button><button id="today" type="button">غزل امروز</button></div></div><p id="poemTitle" role="status"></p><div id="verses"></div></section>
+<div class="controls"><label>شمارهٔ غزل<input id="poemNumber" type="number" min="1" max="495" inputmode="numeric"></label><div class="actions"><button id="readPoem" type="button">خواندن</button><button id="today" type="button">غزل امروز</button></div></div><p id="poemTitle" role="status" tabindex="-1"></p>
+<details id="passageShare" hidden>
+  <summary>فرستادن غزل یا بیت</summary>
+  <label>چه چیزی را می‌فرستی؟<select id="shareVerse"></select></label>
+  <label>پیوند عمومی نسیم<input id="passageUrl" type="url" dir="ltr" readonly></label>
+  <div class="actions">
+    <button id="copyPassage" type="button">کپی پیوند</button>
+    <button id="sendPassage" type="button" hidden>اشتراک‌گذاری با برنامه‌ها</button>
+  </div>
+  <p class="status" id="passageFeedback" role="status"></p>
+</details>
+<div id="verses"></div></section>
 <footer><p>هوا و کیفیت هوا: Open-Meteo؛ برآورد مدل، نه اندازه‌گیری محلی. برای دریافت داده فقط مختصات مستند شهر انتخابی ارسال می‌شود. نشان‌ها و آخرین داده‌ها روی همین دستگاه می‌مانند.</p><p>فهرست ۱٬۴۸۱ شهر: تقسیمات ۱۴۰۴ · مختصات: GeoNames (CC BY 4.0) · دیوان حافظ: متن در مالکیت عمومی · قلم: وزیرمتن (OFL)</p></footer></main>
 <script src="catalog.js" defer></script><script src="fal.js" defer></script><script src="model.js" defer></script><script src="screen.js" defer></script>
 </body></html>

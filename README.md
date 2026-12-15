@@ -16,6 +16,11 @@
 
 ## Start here
 
+**Directory vs forecast coverage.** All 1,481 listed cities are searchable;
+1,008 have documented coordinates. For the other 473, you can find and bookmark
+the city, but its name alone cannot supply a forecast. Weather and AQI are
+[model estimates](docs/data-sources.md), not readings from a local station.
+
 | I want to… | Where to go |
 | --- | --- |
 | Try or present the product | [Preview 02 review kit](docs/showcase.md): offline demo, four-slide Persian PDF and six downloads. [Successful kit builds on GitHub](https://github.com/Abolfazlrwm/Nasim/actions/workflows/showcase.yml). |

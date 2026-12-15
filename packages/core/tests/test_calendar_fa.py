@@ -123,3 +123,28 @@ class TestNamesAndFormatting:
     def test_out_of_range_year_rejected(self) -> None:
         with pytest.raises(ValueError, match="range"):
             JalaliDate(500, 1, 1)
+
+
+@pytest.mark.parametrize("month,day", [(0, 1), (13, 1), (1, 0), (7, 31), (12, 30)])
+def test_direct_conversion_rejects_invalid_dates(month: int, day: int) -> None:
+    with pytest.raises(ValueError, match=r"month|day"):
+        jalali_to_gregorian(1404, month, day)
+
+
+def test_final_supported_year_includes_the_winter_months() -> None:
+    from nasim.calendar_fa.jalali import MAX_JALALI_YEAR, MIN_JALALI_YEAR
+
+    last = JalaliDate(MAX_JALALI_YEAR, 12, jalali_month_length(MAX_JALALI_YEAR, 12))
+    first = JalaliDate(MIN_JALALI_YEAR, 1, 1)
+    assert gregorian_to_jalali(last.to_gregorian()) == last
+    assert gregorian_to_jalali(first.to_gregorian()) == first
+    with pytest.raises(ValueError):
+        gregorian_to_jalali(last.to_gregorian() + timedelta(days=1))
+    with pytest.raises(ValueError):
+        gregorian_to_jalali(first.to_gregorian() - timedelta(days=1))
+
+
+def test_winter_of_1632_does_not_gain_a_day_at_gregorian_new_year() -> None:
+    assert not is_jalali_leap(1632)
+    assert gregorian_to_jalali(date(2254, 1, 1)) == JalaliDate(1632, 10, 11)
+    assert jalali_to_gregorian(1632, 12, 29) + timedelta(days=1) == jalali_to_gregorian(1633, 1, 1)

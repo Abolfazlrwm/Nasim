@@ -30,7 +30,7 @@ _BREAKS = (
     1111,
     1181,
     1210,
-    1637,
+    1635,
     2060,
     2097,
     2192,
@@ -201,12 +201,18 @@ def _d2j(jdn: int) -> tuple[int, int, int]:
     """Julian Day Number -> Jalali (y, m, d)."""
     gy = _d2g(jdn)[0]
     jy = gy - 621
+    # January through Nowruz in the last supported winter fall in the
+    # next Gregorian year. Anchor those dates on the last valid Farvardin.
+    if jy == MAX_JALALI_YEAR + 1:
+        jy = MAX_JALALI_YEAR
     # ``leap`` counts years since the last leap year (0 = jy is leap), so
     # leap == 1 means the *previous* year was leap — the reference d2j uses
     # exactly this to stretch a date landing before 1 Farvardin.
-    leap, _gy, march = _jal_cal(jy)
-    jdn1f = _g2d(gy, 3, march)
+    leap, anchor_year, march = _jal_cal(jy)
+    jdn1f = _g2d(anchor_year, 3, march)
     k = jdn - jdn1f
+    if jy == MAX_JALALI_YEAR and k >= (366 if leap == 0 else 365):
+        raise ValueError("Jalali year outside supported range")
     if k >= 0:
         if k <= 185:
             return jy, 1 + _div(k, 31), _mod(k, 31) + 1
@@ -243,5 +249,8 @@ def gregorian_to_jalali(value: date) -> JalaliDate:
 
 def jalali_to_gregorian(jy: int, jm: int, jd: int) -> date:
     """Convert Jalali (y, m, d) to a Gregorian ``date``."""
-    gy, gm, gd = _d2g(_j2d(jy, jm, jd))
+    # Use the same day/month validation as the value object. Julian-day
+    # arithmetic alone would silently roll an invalid day into another month.
+    value = JalaliDate(jy, jm, jd)
+    gy, gm, gd = _d2g(_j2d(value.year, value.month, value.day))
     return date(gy, gm, gd)

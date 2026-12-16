@@ -142,6 +142,9 @@ class TestLookup:
         city = repo.get_by_name("یزد")
         assert city.province_fa == "یزد"
 
+    def test_pasted_rtl_label_uses_the_exact_city_key(self, repo: CityRepository) -> None:
+        assert repo.get_by_name("\u200fيزد\u200e") == repo.get_by_name("یزد")
+
     def test_get_by_name_unknown_raises(self, repo: CityRepository) -> None:
         with pytest.raises(CityNotFoundError):
             repo.get_by_name("نا‌موجود")

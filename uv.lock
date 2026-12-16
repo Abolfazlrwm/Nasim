@@ -1548,7 +1548,7 @@ docs = [{ name = "mkdocs-material", specifier = ">=9.5" }]
 
 [[package]]
 name = "nasim-api"
-version = "0.18.2"
+version = "0.19.0"
 source = { editable = "packages/api" }
 dependencies = [
     { name = "fastapi" },
@@ -1579,7 +1579,7 @@ source = { editable = "packages/client" }
 
 [[package]]
 name = "nasim-core"
-version = "0.10.2"
+version = "0.10.3"
 source = { editable = "packages/core" }
 dependencies = [
     { name = "httpx" },

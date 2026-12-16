@@ -2,20 +2,24 @@
 
 from __future__ import annotations
 
+from decimal import ROUND_HALF_UP, Decimal
+
 from nasim.text_fa.digits import to_persian_digits
 
 
 def format_temperature_fa(celsius: float) -> str:
-    """Format a temperature for Persian output, e.g. «۸.۴ درجه».
+    """Format a temperature for Persian output, e.g. «۸٫۴ درجه».
 
-    Rounds to one decimal, trims a trailing «,0», uses Persian digits and
+    Rounds decimal ties away from zero, trims «٫۰», uses Persian digits and
     the Persian decimal mark (٫). Negative values get «منفی» instead of a
     Latin minus sign.
     """
-    rounded = round(celsius, 1)
-    whole = int(abs(rounded))
-    frac = round(abs(rounded) - whole, 1)
-    text = str(whole) if frac == 0 else f"{whole}٫{str(frac).split('.')[1]}"
+    # Round the decimal the provider sent, not its closest binary float.
+    value = Decimal(str(celsius))
+    if not value.is_finite():
+        raise ValueError("Temperature must be finite")
+    rounded = value.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    text = format(abs(rounded), "f").removesuffix(".0").replace(".", "٫")
     sign = "منفی " if rounded < 0 else ""
     return f"{sign}{to_persian_digits(text)} درجه"
 

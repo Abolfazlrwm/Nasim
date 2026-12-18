@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import unicodedata
 
+from nasim.text_fa.digits import to_english_digits
+
 # Arabic letters that Persian keyboards/users may emit; map to Persian forms.
 _CHAR_MAP = {
     "\u064a": "\u06cc",  # Arabic Yeh ي -> Persian Yeh ی
@@ -22,7 +24,8 @@ _CHAR_MAP = {
 _ZWNJ = "\u200c"
 _TATWEEL = "\u0640"
 _DIACRITICS = frozenset("\u064b\u064c\u064d\u064e\u064f\u0650\u0651\u0652\u0670") | {_TATWEEL}
-_DIGIT_MAP = str.maketrans("٠١٢٣٤٥٦٧٨۹۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+# Direction markers copied from RTL interfaces are not part of a search key.
+_DIRECTION_MARKS = frozenset("\u200e\u200f\u061c")
 _CHAR_TRANSLATION = str.maketrans(_CHAR_MAP)
 
 
@@ -34,8 +37,10 @@ def normalize_fa(text: str) -> str:
     whitespace collapsing. The result is safe for equality checks and
     prefix search.
     """
-    text = unicodedata.normalize("NFKC", text).translate(_DIGIT_MAP)
+    text = to_english_digits(unicodedata.normalize("NFKC", text))
     text = text.translate(_CHAR_TRANSLATION)
-    text = "".join(ch for ch in text if ch not in _DIACRITICS and ch != _ZWNJ)
+    text = "".join(
+        ch for ch in text if ch not in _DIACRITICS and ch != _ZWNJ and ch not in _DIRECTION_MARKS
+    )
     text = " ".join(text.casefold().split())
     return text

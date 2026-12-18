@@ -7,6 +7,8 @@ project is fully open source (MIT) since v0.2.0.
 
 ## Unreleased
 
+- Companion: share the whole Hafez ghazal or an individual couplet using a public link that contains only passage numbers. Supported browsers offer the system share sheet; a selectable URL remains available if clipboard access is denied.
+
 - Companion: find a remembered Hafez line offline, browse ranked couplets, and open the exact verse in the full ghazal from either a result or a fal card. Invalid poem numbers no longer leave unrelated verses on screen.
 
 - Companion: compare bookmarked cities using saved temperature and US AQI, with independent receipt times and no background fetch. Expired or malformed records are not rendered. Existing favorites are preserved.

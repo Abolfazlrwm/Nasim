@@ -52,6 +52,8 @@ try {
   await page.waitForFunction(() => !document.querySelector("#refresh").disabled);
   const requestsBeforeBoard = upstreamRequests;
   await page.locator("#savedBoard summary").click();
+  // <details> dispatches toggle asynchronously; inspect the rendered empty state, not a blank frame.
+  await page.getByText("برای مقایسه، ابتدا یک شهر را نشان کنید.", { exact: true }).waitFor();
   assert.match(await page.locator("#savedRows").innerText(), /ابتدا یک شهر/);
   await page.locator("#star").click();
   const firstCity = await page.locator("#cities").inputValue();
@@ -158,6 +160,24 @@ try {
   const falLines = await page.locator("#falResult blockquote p").allTextContents();
   await page.locator("#openFalPoem").click();
   assert.deepEqual(await page.locator("#verses .selected-verse:focus span").allTextContents(), falLines);
+  const sharedFal = await page.locator("#passageUrl").inputValue();
+  const expectedFal = await page.evaluate(() => {
+    const id = Number(document.querySelector("#falResult").dataset.card);
+    const [ghazal, verse] = window.NasimCatalog.fal.cards[id];
+    return `#ghazal=${ghazal}&verse=${verse}`;
+  });
+  assert.equal(new URL(sharedFal).hash, expectedFal);
+  await page.locator("#passageShare summary").click();
+  await page.locator("#shareVerse").selectOption("");
+  assert.equal(new URL(await page.locator("#passageUrl").inputValue()).hash, expectedFal.split("&")[0]);
+  // Deterministic denial: the test must never touch the operator's system clipboard.
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: {
+    writeText: async () => { throw new DOMException("Denied", "NotAllowedError"); },
+  } }));
+  await page.locator("#copyPassage").click();
+  assert.match(await page.locator("#passageFeedback").innerText(), /دستی کپی/);
+  assert.equal(await page.locator("#passageUrl").evaluate((el) =>
+    document.activeElement === el && el.selectionStart === 0 && el.selectionEnd === el.value.length), true);
   assert.deepEqual(networkRequests, []);
   page.off("request", recordRequest);
   const first = await page.locator("#falResult").getAttribute("data-card");

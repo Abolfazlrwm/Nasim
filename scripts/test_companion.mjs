@@ -81,3 +81,20 @@ test("verse finder ranks complete lines first, retains source spelling and dedup
   assert.deepEqual(find(" ِ ـ  "), []);
   assert.deepEqual(find("دل یاد"), []); // Do not join unrelated hemistichs.
 });
+
+test("public passage links round-trip without including local state", () => {
+  const poems = [{ id: 5, couplets: [["دل", "یاد"], ["سحر", "دریا"]] }];
+  for (const verse of [null, 1, 2]) {
+    const link = new URL(M.passageLink(poems[0], verse));
+    assert.equal(link.origin + link.pathname, "https://abolfazlrwm.github.io/Nasim/demo/companion/index.html");
+    assert.equal(link.search, "");
+    assert.deepEqual(M.readPassage(link.hash, poems), { kind: "passage", poem: poems[0], verse });
+  }
+  assert.deepEqual(M.readPassage("#q=shiraz", poems), { kind: "absent" });
+  for (const hash of ["#verse=1", "#ghazal=1", "#ghazal=", "#ghazal=5&verse=0",
+    "#ghazal=5&verse=3", "#ghazal=5&verse=01", "#ghazal=5&verse=1.5",
+    "#ghazal=5&ghazal=5", "#ghazal=5&verse=2&verse=1"]) {
+    assert.deepEqual(M.readPassage(hash, poems), { kind: "invalid" }, hash);
+  }
+  assert.throws(() => M.passageLink(poems[0], 3), RangeError);
+});
